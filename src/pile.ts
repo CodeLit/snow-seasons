@@ -1,0 +1,58 @@
+// The maths of snow piling up on letters. No imports, so it runs anywhere. The idea (a hidden collision mask of the text, where a flake that
+// reaches a glyph pixel stays) is after "Catchy snow text and elements" by codump, CC BY 4.0:
+// https://codump.github.io/code/catchy-snow-text-and-elements. The code is written from scratch.
+
+/** Width of one pile column, in CSS px. */
+export const COLUMN = 2
+/** The tallest a pile gets, in CSS px: the letters under it stay readable. */
+export const PILE_CAP = 4
+/** How far above its surface a flake still counts as landing on it, in CSS px. */
+export const CATCH = 6
+
+const OPAQUE = 128
+
+/**
+ * The collision mask of a text: for every column, the row of the first glyph pixel from the top, or -1 where the
+ * column holds none. `rgba` is the mask canvas's `getImageData().data`.
+ */
+export const surfaceOf = (rgba: Uint8ClampedArray, width: number, height: number): Int16Array => {
+  const columns = Math.ceil(width / COLUMN)
+  const surface = new Int16Array(columns).fill(-1)
+  for (let column = 0; column < columns; column++) {
+    const to = Math.min(width, (column + 1) * COLUMN)
+    scan: for (let y = 0; y < height; y++) {
+      for (let x = column * COLUMN; x < to; x++) {
+        if (rgba[(y * width + x) * 4 + 3]! >= OPAQUE) {
+          surface[column] = y
+          break scan
+        }
+      }
+    }
+  }
+  return surface
+}
+
+/**
+ * The column a flake at `x`, `y` (relative to the mask) lands on, or -1: it has to be just above the pile's top
+ * there, so a flake that is already inside a letter falls through it.
+ */
+export const landingColumn = (surface: Int16Array, heights: Float32Array, x: number, y: number): number => {
+  const column = Math.floor(x / COLUMN)
+  const surfaceY = surface[column]
+  if (surfaceY === undefined || surfaceY < 0) return -1
+  const top = surfaceY - heights[column]!
+  return y >= top && y < top + CATCH ? column : -1
+}
+
+/** Settles a flake of this radius on a column and its neighbours, up to the cap. Returns whether any column grew. */
+export const deposit = (heights: Float32Array, column: number, radius: number): boolean => {
+  let grew = false
+  const reach = Math.max(1, Math.round(radius / COLUMN))
+  for (let c = Math.max(0, column - reach); c <= Math.min(heights.length - 1, column + reach); c++) {
+    const share = 1 - Math.abs(c - column) / (reach + 1)
+    const next = Math.min(PILE_CAP, heights[c]! + radius * 0.8 * share)
+    if (next > heights[c]!) grew = true
+    heights[c] = next
+  }
+  return grew
+}
