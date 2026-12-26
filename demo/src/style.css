@@ -1,4 +1,4 @@
-/* The tokens snow-and-seasons reads: a page provides these in light and dark. */
+/* The tokens snow-seasons reads: a page provides these in light and dark. */
 :root {
   --season-snow: #8fa6c1;
   --season-snow-edge: rgba(15, 23, 42, 0.35);

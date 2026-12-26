@@ -27,7 +27,7 @@ First release.
 
 ### Added
 
-- `createSeasonFx` (framework-agnostic core) and the `SeasonFx` Vue component (`snow-and-seasons/vue`).
+- `createSeasonFx` (framework-agnostic core) and the `SeasonFx` Vue component (`snow-seasons/vue`).
 - Five seasons: Christmas snow, Halloween, Valentine, Easter and Carnaval, resolved from the local date (Easter by the Meeus computus), with `?season=<id>|off` and `?snow=1` URL overrides.
 - Snow that settles on page headings (4 px cap), rebuilt only when a heading's text, font or size changes.
 - Cursor reaction that holds still while a button is down, during native drags, wheel, zoom and scroll, and on touch pointers.

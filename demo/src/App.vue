@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { SEASONS, type Season } from 'snow-and-seasons'
-import { SeasonFx } from 'snow-and-seasons/vue'
+import { SEASONS, type Season } from 'snow-seasons'
+import { SeasonFx } from 'snow-seasons/vue'
 import { siGithub, siNpm } from 'simple-icons'
 import {
   CalendarDays, Check, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
@@ -45,7 +45,7 @@ const snippet = computed(() => {
   if (!cursor.value) props.push(':cursor="false"')
   if (!piles.value && season.value === 'christmas') props.push(':piles="false"')
   if (!melt.value) props.push(':melt="false"')
-  return `<script setup>\nimport { SeasonFx } from 'snow-and-seasons/vue'\n<\/script>\n\n<template>\n  <SeasonFx ${props.join(' ')} />\n</template>`
+  return `<script setup>\nimport { SeasonFx } from 'snow-seasons/vue'\n<\/script>\n\n<template>\n  <SeasonFx ${props.join(' ')} />\n</template>`
 })
 
 const highlighted = computed(() => highlight(snippet.value))
@@ -63,10 +63,10 @@ const copy = async () => {
   <div class="layout">
     <main>
       <nav class="links" aria-label="Project links">
-        <a class="icon-link" href="https://github.com/CodeLit/season-fx" aria-label="snow-and-seasons on GitHub">
+        <a class="icon-link" href="https://github.com/CodeLit/season-fx" aria-label="snow-seasons on GitHub">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="siGithub.path" /></svg>
         </a>
-        <a class="icon-link" href="https://www.npmjs.com/package/snow-and-seasons" aria-label="snow-and-seasons on npm">
+        <a class="icon-link" href="https://www.npmjs.com/package/snow-seasons" aria-label="snow-seasons on npm">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="siNpm.path" /></svg>
         </a>
       </nav>
@@ -75,7 +75,7 @@ const copy = async () => {
         <p class="byline">by <a href="https://github.com/CodeLit">Codelit</a></p>
       </div>
       <p class="lede">
-        snow-and-seasons puts a seasonal effect behind your page: falling flakes at Christmas, bats at Halloween, hearts, petals. At Christmas the
+        snow-seasons puts a seasonal effect behind your page: falling flakes at Christmas, bats at Halloween, hearts, petals. At Christmas the
         flakes settle on the tops of your headings.
       </p>
       <p>Move the mouse through the flakes. Hold a button and drag: they hold still. Scroll or zoom: still. Let go and they glide again.</p>

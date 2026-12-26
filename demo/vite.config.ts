@@ -8,6 +8,6 @@ const src = (file: string) => fileURLToPath(new URL(`../src/${file}`, import.met
 export default defineConfig({
   base: './',
   plugins: [vue()],
-  resolve: { alias: [{ find: /^snow-and-seasons\/vue$/, replacement: src('vue.ts') }, { find: /^snow-and-seasons$/, replacement: src('index.ts') }] },
+  resolve: { alias: [{ find: /^snow-seasons\/vue$/, replacement: src('vue.ts') }, { find: /^snow-seasons$/, replacement: src('index.ts') }] },
   build: { outDir: '../dist-demo', emptyOutDir: true }
 })
