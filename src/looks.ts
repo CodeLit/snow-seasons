@@ -23,7 +23,7 @@ export interface Tuning {
 
 type Range = { min: number; max: number }
 type Variant = { count: number; size: Range }
-type Emoji = { emoji: string[]; phone: Variant; wide: Variant; speed: Range; opacity: Range; drift: number }
+type Emoji = { emoji: string[]; phone: Variant; wide: Variant; speed: Range; opacity: Range }
 
 export const WIDE_FROM = 768
 /** The level at which the look is the reference one; 1 doubles the particle count, 0 is off. */
@@ -33,8 +33,8 @@ export const DEFAULT_INTENSITY = 0.5
 // near ones larger and brighter.
 const FAR = { count: { phone: 28, wide: 70 }, size: { min: 2, max: 4 }, opacity: { min: 0.3, max: 0.55 }, speed: 1.2 }
 const NEAR = { count: { phone: 12, wide: 30 }, size: { min: 5, max: 9 }, opacity: { min: 0.6, max: 0.9 }, speed: 2.5 }
-const SNOW_DRIFT = 0.6
 const SPIN_SPEED = 8
+// Never set `move.drift`: tsParticles integrates it as a constant acceleration, so flakes keep speeding up until the page reloads.
 
 // One arm of a six-armed flake: a spoke with two forked tips, repeated three times, 60 degrees apart.
 const SPOKE = 'M0-9V9M0-5.5l-2.4-2.4M0-5.5l2.4-2.4M0 5.5l-2.4 2.4M0 5.5l2.4 2.4'
@@ -42,20 +42,19 @@ const ARM_STEP_DEG = 60
 const VIEWBOX = 20
 
 // An emoji comes out about 1.85x its size (size 12-14 is 22-26 px, 15-17 is 28-32 px).
-const emojiLook = (emoji: string[], speed: [number, number], drift: number): Emoji => ({
+const emojiLook = (emoji: string[], speed: [number, number]): Emoji => ({
   emoji,
   phone: { count: 8, size: { min: 12, max: 14 } },
   wide: { count: 18, size: { min: 15, max: 17 } },
   speed: { min: speed[0], max: speed[1] },
-  opacity: { min: 0.5, max: 0.7 },
-  drift
+  opacity: { min: 0.5, max: 0.7 }
 })
 
 export const EMOJI_LOOKS: Record<Exclude<Season, 'christmas'>, Emoji> = {
-  halloween: emojiLook(['🦇', '🍂', '🍁'], [0.3, 0.8], 1.2),
-  valentine: emojiLook(['💗', '💕', '🩷'], [0.4, 1], 0.5),
-  easter: emojiLook(['🌸', '🌼', '🌷'], [0.4, 1], 0.8),
-  carnaval: emojiLook(['🎭', '🎉', '🎊'], [0.4, 1.1], 1)
+  halloween: emojiLook(['🦇', '🍂', '🍁'], [0.3, 0.8]),
+  valentine: emojiLook(['💗', '💕', '🩷'], [0.4, 1]),
+  easter: emojiLook(['🌸', '🌼', '🌷'], [0.4, 1]),
+  carnaval: emojiLook(['🎭', '🎉', '🎊'], [0.4, 1.1])
 }
 
 /** The flake glyph with the colour baked in, as a data URI: no request, so a strict connect-src still allows it. */
@@ -129,7 +128,6 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
           enable: true,
           direction: 'bottom',
           speed: FAR.speed * speed,
-          drift: { min: -SNOW_DRIFT, max: SNOW_DRIFT },
           straight: false,
           outModes: { default: 'out' }
         },
@@ -160,7 +158,6 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
         direction: 'bottom',
         size: true,
         speed: scale(look.speed, speed),
-        drift: { min: -look.drift, max: look.drift },
         straight: false,
         outModes: { default: 'out' }
       }

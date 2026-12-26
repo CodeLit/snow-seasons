@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Snow no longer speeds up the longer the page stays open. The `move.drift` option was a constant sideways acceleration, so flakes kept gaining speed until they streaked across the screen; a reload hid it. The option is gone (flakes still start at a random angle). Playwright tests now check the speed after five minutes, after a pointer sweep and after a long hidden tab.
+
 ## [0.1.0] - 2026-12-25
 
 First release.
