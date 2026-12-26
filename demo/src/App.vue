@@ -69,6 +69,7 @@ const copy = async () => {
         </a>
       </nav>
       <h1>Snow that sticks</h1>
+      <p class="byline">by <a href="https://github.com/CodeLit">Codelit</a></p>
       <p class="lede">
         season-fx puts a seasonal effect behind your page: falling flakes at Christmas, bats at Halloween, hearts, petals. At Christmas the
         flakes settle on the tops of your headings.
@@ -139,4 +140,5 @@ const copy = async () => {
       </aside>
     </div>
   </div>
+  <footer class="foot">by <a href="https://github.com/CodeLit">Codelit</a></footer>
 </template>

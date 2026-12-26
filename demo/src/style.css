@@ -86,3 +86,9 @@ main h2 .ico { margin-right: 0.35em; color: var(--accent); }
 .hljs-string { color: var(--hl-string); }
 .hljs-keyword, .hljs-built_in { color: var(--hl-keyword); }
 .hljs-comment { color: var(--hl-comment); font-style: italic; }
+
+.byline { margin: 0 0 16px; font-size: 0.95rem; }
+.byline a, .foot a { color: var(--accent); text-decoration: none; }
+.byline a:hover, .foot a:hover { text-decoration: underline; }
+.byline a:focus-visible, .foot a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.foot { max-width: 1180px; margin: 0 auto; padding: 0 16px 32px; font-size: 0.9rem; color: var(--muted); }
