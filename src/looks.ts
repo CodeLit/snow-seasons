@@ -34,6 +34,8 @@ export const DEFAULT_INTENSITY = 0.5
 const FAR = { count: { phone: 28, wide: 70 }, size: { min: 2, max: 4 }, opacity: { min: 0.3, max: 0.55 }, speed: 1.2 }
 const NEAR = { count: { phone: 12, wide: 30 }, size: { min: 5, max: 9 }, opacity: { min: 0.6, max: 0.9 }, speed: 2.5 }
 const SPIN_SPEED = 8
+// tsParticles draws an emoji into a bitmap exactly one em box big, and colour emoji glyphs overflow it (up to a fifth of the box on a side). It pads by this share of the radius.
+const EMOJI_PADDING = 0.2
 // Never set `move.drift`: tsParticles integrates it as a constant acceleration, so flakes keep speeding up until the page reloads.
 
 // One arm of a six-armed flake: a spoke with two forked tips, repeated three times, 60 degrees apart.
@@ -102,12 +104,14 @@ export interface BuildInput extends Omit<Tuning, 'density'> {
   season: Season
   wide: boolean
   snow: string
+  /** The canvas pixel ratio, which scales the emoji bitmap's padding like it scales the radius. */
+  pixelRatio: number
   /** Hover state at build time, so the first frame already respects a held button. */
   hover: boolean
 }
 
 export const buildOptions = (input: BuildInput): ISourceOptions => {
-  const { season, wide, density, size, speed } = input
+  const { season, wide, density, size, speed, pixelRatio } = input
   const at = wide ? 'wide' : 'phone'
   const counts = groupCounts(season, wide, density)
   const hover = input.cursor ? { interactivity: interactivity((season === 'christmas' ? NEAR.size.max : EMOJI_LOOKS[season].wide.size.max) * size, input.hover) } : {}
@@ -150,7 +154,7 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
     ...hover,
     particles: {
       number: { value: counts.far, density: { enable: false } },
-      shape: { type: 'emoji', options: { emoji: { value: look.emoji } } },
+      shape: { type: 'emoji', options: { emoji: { value: look.emoji, padding: Math.ceil(variant.size.max * size * pixelRatio * EMOJI_PADDING) } } },
       opacity: { value: look.opacity },
       size: { value: scale(variant.size, size) },
       move: {

@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Emoji flakes (Halloween, Valentine, Easter, Carnaval) are no longer cropped at the edges. tsParticles cached each glyph in a bitmap exactly one em box big, and colour emoji overflow that box; the bitmap now has padding, scaled by the pixel ratio.
 - Snow no longer speeds up the longer the page stays open. The `move.drift` option was a constant sideways acceleration, so flakes kept gaining speed until they streaked across the screen; a reload hid it. The option is gone (flakes still start at a random angle). Playwright tests now check the speed after five minutes, after a pointer sweep and after a long hidden tab.
 
 ## [0.1.0] - 2026-12-25

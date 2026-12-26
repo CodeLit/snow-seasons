@@ -168,6 +168,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       size: options.size,
       speed: options.speed,
       cursor: options.cursor,
+      pixelRatio: window.devicePixelRatio || 1,
       hover: Boolean(gate?.allowed())
     })
 
