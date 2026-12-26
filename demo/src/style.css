@@ -9,6 +9,8 @@
   --muted: #526078;
   --line: #d6deea;
   --accent: #2563eb;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --on-accent: #fff;
   --hl-tag: #1d4ed8;
   --hl-attr: #0f766e;
   --hl-string: #b45309;
@@ -26,6 +28,7 @@
   --muted: #9aabc6;
   --line: #2a3a58;
   --accent: #7aa7ff;
+  --on-accent: #0f172a;
   --hl-tag: #7aa7ff;
   --hl-attr: #5eead4;
   --hl-string: #fbbf77;
@@ -76,9 +79,7 @@ main h2 .ico { margin-right: 0.35em; color: var(--accent); }
 .label { display: flex; align-items: center; gap: 6px; }
 .check .ico { margin-left: -2px; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
-.lang { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); }
-.lang select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; }
-.lang select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-slot { width: 11rem; margin-left: auto; }
 .icon-link { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); }
 .icon-link:hover { border-color: var(--accent); color: var(--accent); }
 .icon-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

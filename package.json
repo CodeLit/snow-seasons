@@ -81,6 +81,7 @@
     "@vitest/coverage-v8": "^2.1.9",
     "happy-dom": "^15.11.0",
     "highlight.js": "^11.13.0",
+    "langie": "2.3.0",
     "lucide-vue-next": "^1.0.0",
     "simple-icons": "^16.41.0",
     "typescript": "^5.7.0",

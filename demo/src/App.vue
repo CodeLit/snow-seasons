@@ -5,11 +5,11 @@ import { SeasonFx } from 'snow-seasons/vue'
 import { siGithub, siNpm } from 'simple-icons'
 import {
   CalendarDays, Check, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
-  Languages, LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sun, SunMoon, Volume2, VolumeX, Zap
+  LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sun, SunMoon, Volume2, VolumeX, Wind, Zap
 } from 'lucide-vue-next'
 import { highlight } from './highlight'
-import { LANGS, isLang } from './i18n'
-import { lang, setLang, t } from './i18n/runtime'
+import LangSwitch from './LangSwitch.vue'
+import { t } from './i18n/runtime'
 
 const SEASON_ICON = { christmas: Snowflake, halloween: Ghost, valentine: Heart, easter: Egg, carnaval: PartyPopper }
 
@@ -29,12 +29,8 @@ const speed = ref(1)
 const cursor = ref(true)
 const piles = ref(true)
 const melt = ref(true)
+const meltHover = ref(false)
 const copied = ref(false)
-
-const pickLang = (event: Event) => {
-  const value = (event.target as HTMLSelectElement).value
-  if (isLang(value)) setLang(value)
-}
 
 watch(theme, (value) => (document.documentElement.dataset.theme = value), { immediate: true })
 // For the headless checks in scripts/evidence.mjs.
@@ -56,6 +52,7 @@ const snippet = computed(() => {
   if (!cursor.value) props.push(':cursor="false"')
   if (!piles.value && season.value === 'christmas') props.push(':piles="false"')
   if (!melt.value) props.push(':melt="false"')
+  else if (meltHover.value) props.push('melt="hover"')
   if (band.value) props.push('area="band"')
   if (brand.value) props.push(`:tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }"`)
   return `<script setup>\nimport { SeasonFx } from 'snow-seasons/vue'\n<\/script>\n\n<template>\n  <SeasonFx ${props.join(' ')} />\n</template>`
@@ -71,7 +68,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="melt" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="melt && meltHover ? 'hover' : melt" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -82,7 +79,7 @@ const copy = async () => {
         <a class="icon-link" href="https://www.npmjs.com/package/snow-seasons" :aria-label="t.npmLabel">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="siNpm.path" /></svg>
         </a>
-        <label class="lang"><Languages class="ico" aria-hidden="true" /><select :value="lang" :aria-label="t.language" data-testid="lang" @change="pickLang"><option v-for="l in LANGS" :key="l.code" :value="l.code">{{ l.name }}</option></select></label>
+        <LangSwitch class="lang-slot" :dark="theme === 'dark'" />
       </nav>
       <div class="title">
         <h1>{{ t.title }}</h1>
@@ -138,6 +135,7 @@ const copy = async () => {
           <label class="check"><input v-model="piles" type="checkbox" :disabled="season !== 'christmas'" data-testid="piles" /><Mountain class="ico" aria-hidden="true" />{{ t.pilesOption }}</label>
           <p v-if="season !== 'christmas'" class="hint">{{ t.pilesHint }}</p>
           <label class="check"><input v-model="melt" type="checkbox" data-testid="melt" /><Droplets class="ico" aria-hidden="true" />{{ t.melt }}</label>
+          <label class="check"><input v-model="meltHover" type="checkbox" :disabled="!melt" data-testid="melt-hover" /><Wind class="ico" aria-hidden="true" />{{ t.meltHover }}</label>
           <label class="check"><input v-model="band" type="checkbox" data-testid="band" /><LayoutPanelTop class="ico" aria-hidden="true" />{{ t.band }}</label>
           <label class="check"><input v-model="brand" type="checkbox" :disabled="season !== 'christmas'" data-testid="brand" /><Palette class="ico" aria-hidden="true" />{{ t.brand }}</label>
         </section>
