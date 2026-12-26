@@ -13,7 +13,8 @@
 Seasonal effects for any site: plain JavaScript, React, Next.js, Vue and Nuxt. Add one line and the page gets falling snow in late December, bats at Halloween,
 hearts on Valentine's Day, petals at Easter and confetti for Carnaval. Outside those dates it does nothing and downloads nothing.
 
-At Christmas the flakes settle on the tops of your headings and build small drifts, up to 4 px high. The flakes glide round the mouse
+The flakes settle on the tops of your headings and build small drifts, up to 4 px high: snow at Christmas, leaves, hearts, petals or
+confetti in the other seasons. The flakes glide round the mouse
 cursor and hold still the moment you grab the page.
 
 It is built on [tsParticles](https://github.com/tsparticles/tsparticles). The effect sits behind your content, so nothing you have
@@ -159,7 +160,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `area`         | `'page' \| 'band'`                                            | `'page'`            | `'band'` keeps the effect in a strip at the top of the page: flakes fade in at its top and are gone before its bottom edge, so nothing crosses the text below. Piles are off in a band. |
 | `bandHeight`   | `number`                                                      | `240`               | Height of the band in CSS px. The flake count follows the band's share of the viewport.            |
 | `bandAnchor`   | `string`                                                      |                     | A CSS selector: the band starts at the top of that element instead of the top of the page.         |
-| `piles`        | `boolean`                                                     | `true`              | Christmas snow settles on headings.                                                                |
+| `piles`        | `boolean`                                                     | `true`              | Pieces settle on headings: snow at Christmas, leaves, hearts, petals or confetti in the other seasons (bats do not rest). |
 | `melt`         | `boolean \| 'click' \| 'hover'`                               | `true`              | A click or tap on a flake melts it (0.4 s) and a new one falls in; `'hover'` also melts flakes and piled snow under the pointer. Selecting text melts the snow on it. A drag melts nothing; the click still reaches the page. |
 | `keepPiles`    | `false \| 'session' \| 'local'`                               | `'session'`         | Piled snow survives a reload: kept per tab (`'session'`) or across visits (`'local'`), for 24 hours, only on the same page and season, at most 50 KB. Melted snow stays melted. `false` keeps nothing. |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
@@ -270,7 +271,8 @@ Each matching heading is painted once on an offscreen canvas where the browser l
 number of flakes stays constant. The pile is a canvas inside the heading, so it scrolls with the text. The heading gets
 `position: relative` while the effect runs, and its own value back when it stops.
 
-The pile is white. Its edge is a `drop-shadow` from `--season-snow-edge`.
+The Christmas pile is white. Its edge is a `drop-shadow` from `--season-snow-edge`. In the other seasons the drift is a row of the
+season's own pieces (maple leaves and leaves, hearts, flowers and petals, confetti and ribbons), tilted at random but the same on every redraw.
 
 ## Development
 

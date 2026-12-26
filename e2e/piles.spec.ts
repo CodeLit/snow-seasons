@@ -151,12 +151,18 @@ test.describe('snow on headings', () => {
     expect((await headings()).every((position) => position === '')).toBe(true)
   })
 
-  test('leaving Christmas removes the piles too', async ({ page }) => {
+  test('a new season starts piles of its own, and the piles switch removes them', async ({ page }) => {
     await boot(page)
     await page.waitForFunction(() => document.querySelectorAll('canvas.season-fx-pile').length > 0)
+    const count = () => page.evaluate(() => document.querySelectorAll('canvas.season-fx-pile').length)
+    const before = await count()
     await page.getByRole('button', { name: 'Halloween', exact: true }).click()
     await page.waitForTimeout(FADE_MS + 800)
-    expect(await page.evaluate(() => document.querySelectorAll('canvas.season-fx-pile').length)).toBe(0)
+    // The snow piles are gone and one canvas per heading was built again, so the count is the same, not doubled.
+    expect(await count()).toBe(before)
+    await page.getByTestId('piles').uncheck()
+    await page.waitForTimeout(FADE_MS + 800)
+    expect(await count()).toBe(0)
   })
 })
 
@@ -349,4 +355,38 @@ test.describe('snow kept over a reload', () => {
     expect(before).toBeGreaterThan(8)
     expect((await reloaded(page)).tallest).toBeLessThan(before / 2)
   })
+})
+
+test.describe('resting pieces in the other seasons', () => {
+  test.setTimeout(6 * 60 * SECOND)
+
+  // The pieces drawn on the heading canvases: how many opaque pixels there are and their mean colour.
+  const pieces = (page: Page) =>
+    page.evaluate(() => {
+      let pixels = 0
+      const sum = [0, 0, 0]
+      for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas.season-fx-pile')) {
+        const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3]! < 128) continue
+          pixels++
+          for (let c = 0; c < 3; c++) sum[c]! += data[i + c]!
+        }
+      }
+      return { pixels, mean: sum.map((v) => (pixels ? v / pixels : 0)) }
+    })
+
+  for (const [name, hue] of [['Halloween', 'red'], ['Valentine', 'red'], ['Easter', 'any'], ['Carnaval', 'any']] as const) {
+    test(`${name} leaves its own pieces on the headings, not snow`, async ({ page }) => {
+      await bootFast(page)
+      await page.getByRole('button', { name }).evaluate((el) => (el as HTMLElement).click())
+      await page.waitForFunction(() => document.querySelector('canvas.season-fx-pile'), undefined, { polling: 100 })
+      await run(page, 120)
+      const seen = await pieces(page)
+      expect(seen.pixels).toBeGreaterThan(40)
+      // Snow is near-white (about 245 on every channel); a piece has a colour of its own.
+      expect(Math.max(...seen.mean) - Math.min(...seen.mean)).toBeGreaterThan(20)
+      if (hue === 'red') expect(seen.mean[0]).toBeGreaterThan(seen.mean[2]!)
+    })
+  }
 })

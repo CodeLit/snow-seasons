@@ -6,7 +6,7 @@ const decode = (src: string) => decodeURIComponent(src.slice(src.indexOf(',') + 
 
 describe('artSources', () => {
   it.each([
-    ['halloween', 8],
+    ['halloween', 12],
     ['valentine', 3],
     ['easter', 10],
     ['carnaval', 8]

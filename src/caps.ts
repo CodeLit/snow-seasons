@@ -1,4 +1,5 @@
 import type { Container, Particle } from '@tsparticles/engine'
+import type { Source } from './art.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
 import { keyOf as keepKey, load, resample, save, type KeepMode } from './keep.js'
 import { COLUMN, PILE_CAP, deposit, landingColumn, outline, surfaceOf, type Run } from './pile.js'
@@ -91,9 +92,15 @@ const maskOf = (el: HTMLElement, box: DOMRect) => {
 
 const keyOf = (el: HTMLElement, box: DOMRect) => `${el.textContent}|${getComputedStyle(el).font}|${box.width}x${box.height}`
 
-const draw = (pile: Pile, edge: string) => {
+const draw = (pile: Pile, edge: string, pieces?: Piece[]) => {
   const ctx = pile.canvas.getContext('2d')!
   ctx.clearRect(0, 0, pile.canvas.width, pile.canvas.height)
+  if (pieces) {
+    lay(ctx, pile, pieces)
+    pile.dirty = false
+    pile.drawnAt = performance.now()
+    return
+  }
   ctx.fillStyle = PILE_COLOR
   // A canvas shadow is not scaled by the transform. The edge colour is transparent on a dark page, so there is no rim there.
   ctx.shadowColor = edge
@@ -102,6 +109,35 @@ const draw = (pile: Pile, edge: string) => {
   outline(pile.surface, pile.heights, pile.jump).forEach((run) => fill(ctx, run))
   pile.dirty = false
   pile.drawnAt = performance.now()
+}
+
+type Piece = { image: HTMLImageElement; ratio: number }
+
+// A stable pseudo-random number in [0, 1) for a position, so a redraw never shuffles the pieces.
+const noise = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
+/** Columns between two resting pieces. */
+const PIECE_STEP = 3
+
+/** The drift of a season that is not snow: pieces of its own art, tilted every which way along the run, instead of one smooth shape. */
+const lay = (ctx: CanvasRenderingContext2D, pile: Pile, pieces: Piece[]) => {
+  const ready = pieces.filter(({ image }) => image.complete && image.naturalWidth > 0)
+  if (!ready.length) return
+  for (const { x, top, base } of outline(pile.surface, pile.heights, pile.jump)) {
+    for (let i = 0; i < x.length; i += PIECE_STEP) {
+      const luck = noise(x[i]!)
+      const { image, ratio } = ready[Math.floor(luck * ready.length)]!
+      const size = 6 + noise(x[i]! + 1) * 5
+      const [w, h] = ratio >= 1 ? [size, size / ratio] : [size * ratio, size]
+      ctx.save()
+      ctx.translate(x[i]!, (top[i]! + base[i]!) / 2 - size * 0.15)
+      ctx.rotate((luck * 2 - 1) * Math.PI)
+      ctx.drawImage(image, -w / 2, -h / 2, w, h)
+      ctx.restore()
+    }
+  }
 }
 
 /** One filled shape per run: a curve through the snow tops, back along the glyph tops. */
@@ -161,6 +197,7 @@ const release = (pile: Pick<Pile, 'el' | 'canvas' | 'positioned'>) => {
  * `rate` scales how fast the piles grow, read at every landing so a live change applies at once.
  * `meltMs` is how long a melt takes; 0 clears at once. Selecting a heading's text melts its pile and keeps it bare until the selection moves on.
  * `keep` stores each pile (about every 2 s and when the page is left) and puts it back when the page opens again.
+ * `rest` makes the piles drifts of those images (a season that is not snow) instead of snow.
  */
 export const startCaps = (
   getContainer: () => Container | undefined,
@@ -169,7 +206,8 @@ export const startCaps = (
   busy: () => boolean,
   rate: () => number = () => 1,
   meltMs: () => number = () => MELT_MS,
-  keep?: { mode: KeepMode; season: string }
+  keep?: { mode: KeepMode; season: string },
+  rest?: Source[]
 ): Caps => {
   const piles = new Map<HTMLElement, Pile>()
   const melting = new Set<Pile>()
@@ -184,8 +222,14 @@ export const startCaps = (
     unsaved = false
     save(keep.mode, keep.season, new Map([...piles.values()].filter((pile) => pile.keep).map((pile) => [pile.keep!, bare(pile)])))
   }
+  const pieces = rest?.map(({ src, width, height }): Piece => {
+    const image = new Image()
+    image.onload = () => piles.forEach((pile) => (pile.dirty = true))
+    image.src = src
+    return { image, ratio: width / height }
+  })
   const paint = (pile: Pile) => {
-    draw(pile, edgeColor)
+    draw(pile, edgeColor, pieces)
     unsaved = true
   }
 

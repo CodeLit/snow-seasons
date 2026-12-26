@@ -67,6 +67,26 @@ describe('heading piles', () => {
     expect(Math.max(...again)).toBeCloseTo(2, 1)
   })
 
+  it('lays pieces of the season\'s art, not a snow shape, when it is given images', () => {
+    sessionStorage.clear()
+    const h = heading()
+    save('session', 'halloween', new Map([[keepKey(h, 0), new Float32Array(60).fill(3)]]))
+    const container = { retina: { pixelRatio: 1 }, canvas: { size: { width: 120 } }, particles: { filter: () => [] } } as unknown as Container
+    const calls: string[] = []
+    const note = (name: string) => () => void calls.push(name)
+    // Every pixel of the mask is ink, so each column is a surface.
+    getContext = () => ({ ...ctx2d(), getImageData: (_x: number, _y: number, w: number, h2: number) => ({ data: new Uint8ClampedArray(w * h2 * 4).fill(255) }), save() {}, restore() {}, translate() {}, rotate() {}, drawImage: note('drawImage'), moveTo: note('moveTo'), quadraticCurveTo() {}, lineTo() {}, closePath() {}, fill() {}, beginPath() {} })
+    vi.stubGlobal('Image', class { complete = true; naturalWidth = 24; onload?: () => void; set src(_: string) {} })
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+    const caps = startCaps(() => container, 'h1', 'rgba(0,0,0,.3)', () => false, () => 1, () => 0, { mode: 'session', season: 'halloween' }, [{ src: 'x', width: 24, height: 24 }])
+    frames.splice(0).forEach((cb) => cb(0))
+    caps.stop()
+    vi.unstubAllGlobals()
+    expect(calls).toContain('drawImage')
+    expect(calls).not.toContain('moveTo')
+  })
+
   it('saves nothing when keeping is off', () => {
     sessionStorage.clear()
     heading()

@@ -227,6 +227,8 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     layer.host.append(canvasHost)
     gate ??= createHoverGate(applyHover)
     const container = await tsParticles.load({ element: canvasHost, options: await optionsFor(layer) })
+    // Awaited before the staleness check below, so a switch made meanwhile cannot leave piles behind.
+    const rest = season === 'christmas' ? undefined : (await import('./art.js')).restSources(season)
     if (mine !== run || !container) {
       container?.destroy()
       layer.host.remove()
@@ -240,9 +242,9 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     // The level may have moved while the engine was loading.
     adjust()
     repace()
-    if (season === 'christmas' && options.piles && options.pileSelector && !inBand()) {
+    if (options.piles && options.pileSelector && !inBand()) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined)
+        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest)
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
       }

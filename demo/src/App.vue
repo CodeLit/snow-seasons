@@ -51,7 +51,7 @@ const snippet = computed(() => {
   if (size.value !== 1) props.push(`:size="${size.value}"`)
   if (speed.value !== 1) props.push(`:speed="${speed.value}"`)
   if (!cursor.value) props.push(':cursor="false"')
-  if (!piles.value && season.value === 'christmas') props.push(':piles="false"')
+  if (!piles.value) props.push(':piles="false"')
   if (!melt.value) props.push(':melt="false"')
   else if (meltHover.value) props.push('melt="hover"')
   if (!keep.value) props.push(':keep-piles="false"')
@@ -134,11 +134,10 @@ const copy = async () => {
             <output>{{ s.model.value }}×</output>
           </label>
           <label class="check"><input v-model="cursor" type="checkbox" data-testid="cursor" /><MousePointer2 class="ico" aria-hidden="true" />{{ t.cursor }}</label>
-          <label class="check"><input v-model="piles" type="checkbox" :disabled="season !== 'christmas'" data-testid="piles" /><Mountain class="ico" aria-hidden="true" />{{ t.pilesOption }}</label>
-          <p v-if="season !== 'christmas'" class="hint">{{ t.pilesHint }}</p>
+          <label class="check"><input v-model="piles" type="checkbox" data-testid="piles" /><Mountain class="ico" aria-hidden="true" />{{ t.pilesOption }}</label>
           <label class="check"><input v-model="melt" type="checkbox" data-testid="melt" /><Droplets class="ico" aria-hidden="true" />{{ t.melt }}</label>
           <label class="check"><input v-model="meltHover" type="checkbox" :disabled="!melt" data-testid="melt-hover" /><Wind class="ico" aria-hidden="true" />{{ t.meltHover }}</label>
-          <label class="check"><input v-model="keep" type="checkbox" :disabled="season !== 'christmas'" data-testid="keep" /><History class="ico" aria-hidden="true" />{{ t.keepPiles }}</label>
+          <label class="check"><input v-model="keep" type="checkbox" data-testid="keep" /><History class="ico" aria-hidden="true" />{{ t.keepPiles }}</label>
           <label class="check"><input v-model="band" type="checkbox" data-testid="band" /><LayoutPanelTop class="ico" aria-hidden="true" />{{ t.band }}</label>
           <label class="check"><input v-model="brand" type="checkbox" :disabled="season !== 'christmas'" data-testid="brand" /><Palette class="ico" aria-hidden="true" />{{ t.brand }}</label>
         </section>
