@@ -21,11 +21,11 @@
   "author": "CodeLit",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CodeLit/season-fx.git"
+    "url": "git+https://github.com/CodeLit/snow-seasons.git"
   },
-  "homepage": "https://codelit.github.io/season-fx/",
+  "homepage": "https://codelit.github.io/snow-seasons/",
   "bugs": {
-    "url": "https://github.com/CodeLit/season-fx/issues"
+    "url": "https://github.com/CodeLit/snow-seasons/issues"
   },
   "type": "module",
   "sideEffects": false,

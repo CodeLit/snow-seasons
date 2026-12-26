@@ -13,6 +13,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Heading piles are drawn as one smoothed, off-white outline with a soft shadow under it, redrawn at most every 100 ms and never measuring the page each frame. No dark rim on dark pages, no stair steps.
 - The demo credit sits beside the title.
+- The package, the repository and the demo are all called snow-seasons. The demo moved to https://codelit.github.io/snow-seasons/; the old Pages URL under `season-fx` no longer resolves.
 
 ### Fixed
 

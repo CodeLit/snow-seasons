@@ -1,11 +1,11 @@
 # snow-seasons
 
-[![build](https://github.com/CodeLit/season-fx/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeLit/season-fx/actions/workflows/ci.yml)
-[![tests](https://github.com/CodeLit/season-fx/actions/workflows/test.yml/badge.svg)](https://github.com/CodeLit/season-fx/actions/workflows/test.yml)
+[![build](https://github.com/CodeLit/snow-seasons/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeLit/snow-seasons/actions/workflows/ci.yml)
+[![tests](https://github.com/CodeLit/snow-seasons/actions/workflows/test.yml/badge.svg)](https://github.com/CodeLit/snow-seasons/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/snow-seasons)](https://www.npmjs.com/package/snow-seasons)
 [![license](https://img.shields.io/npm/l/snow-seasons)](LICENSE)
 
-**[Live demo and playground](https://codelit.github.io/season-fx/)**
+**[Live demo and playground](https://codelit.github.io/snow-seasons/)**
 
 ![Snow falling behind a page, gliding round the cursor, piling up on the headings](docs/demo.gif)
 

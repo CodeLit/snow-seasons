@@ -63,7 +63,7 @@ const copy = async () => {
   <div class="layout">
     <main>
       <nav class="links" aria-label="Project links">
-        <a class="icon-link" href="https://github.com/CodeLit/season-fx" aria-label="snow-seasons on GitHub">
+        <a class="icon-link" href="https://github.com/CodeLit/snow-seasons" aria-label="snow-seasons on GitHub">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="siGithub.path" /></svg>
         </a>
         <a class="icon-link" href="https://www.npmjs.com/package/snow-seasons" aria-label="snow-seasons on npm">
