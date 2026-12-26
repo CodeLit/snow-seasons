@@ -25,7 +25,7 @@ export const useSeasonFx = (options: SeasonFxOptions = {}): Controller | null =>
   const { intensity, muted, onChange: _onChange, storageKey: _storageKey, date: _date, loadEngine: _loadEngine, ...look } = options
   // `tokens` and the like are usually inline objects: compare by content, not identity.
   const lookKey = JSON.stringify(look)
-  useEffect(() => fx?.setOptions(look), [fx, lookKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => fx?.setOptions({ ...look, tokens: look.tokens }), [fx, lookKey]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (fx && intensity !== undefined) fx.setIntensity(intensity)
   }, [fx, intensity])

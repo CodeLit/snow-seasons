@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { SEASONS, type Season } from 'snow-seasons'
+import { SEASONS, type MeltOption, type Season, type SeasonList } from 'snow-seasons'
 import { SeasonFx } from 'snow-seasons/vue'
 import { siGithub, siNpm } from 'simple-icons'
 import {
   CalendarDays, Check, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
-  LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sun, SunMoon, Volume2, VolumeX, Wind, Zap
+  LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sparkles, Sun, SunMoon, TextCursorInput, Volume2, VolumeX, Wind, Zap
 } from 'lucide-vue-next'
+import changelog from '../../CHANGELOG.md?raw'
+import { entryHtml, parseChangelog } from './changelog'
 import { highlight } from './highlight'
 import LangSwitch from './LangSwitch.vue'
 import { t } from './i18n/runtime'
@@ -20,6 +22,18 @@ const muted = ref<boolean>()
 const season = ref<Season | null>(new URLSearchParams(location.search).has('calendar') ? null : 'christmas')
 const theme = ref<'light' | 'dark'>(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 const band = ref(false)
+// The seasons allowed by date. A forced season ignores the list, so ticking one hands the choice back to the date.
+const onDate = ref<Season[]>([...SEASONS])
+const toggleDate = (id: Season) => {
+  onDate.value = onDate.value.includes(id) ? onDate.value.filter((s) => s !== id) : SEASONS.filter((s) => s === id || onDate.value.includes(s))
+  season.value = null
+}
+// The shorter of the two forms: a short list, or all but a few.
+const seasonsValue = computed<SeasonList | undefined>(() => {
+  if (onDate.value.length === SEASONS.length) return undefined
+  const left = SEASONS.filter((s) => !onDate.value.includes(s))
+  return onDate.value.length <= left.length ? onDate.value : { except: left }
+})
 const brand = ref(false)
 // A page's own palette: three brand colours, each with a darker edge so the flakes read on light and dark.
 const BRAND = { snow: ['#2563eb', '#7c3aed', '#ffffff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }
@@ -30,6 +44,13 @@ const cursor = ref(true)
 const piles = ref(true)
 const melt = ref(true)
 const meltHover = ref(false)
+const meltSelect = ref(true)
+// The shortest `melt` value for the three toggles: the default and the 0.x forms where they say the same thing, else the list.
+const meltValue = computed<MeltOption>(() => {
+  const on = (['click', 'hover', 'select'] as const).filter((k) => ({ click: melt.value, hover: meltHover.value, select: meltSelect.value })[k])
+  const same = (list: string[]) => on.length === list.length && on.every((k, i) => k === list[i])
+  return same(['click', 'select']) ? true : same(['click', 'hover', 'select']) ? 'hover' : on.length ? on : false
+})
 const keep = ref(true)
 const roofs = ref(true)
 const copied = ref(false)
@@ -44,25 +65,54 @@ const sliders = [
   { key: 'speed', icon: Zap, model: speed, min: 0.25, max: 3, step: 0.25 }
 ] as const
 
-// Only what differs from the defaults, so the snippet stays the shortest that reproduces the page.
-const snippet = computed(() => {
-  const props = season.value ? [`season="${season.value}"`] : []
-  if (intensity.value !== undefined && intensity.value !== 0.5) props.push(`:intensity="${intensity.value}"`)
-  if (density.value !== 1) props.push(`:density="${density.value}"`)
-  if (size.value !== 1) props.push(`:size="${size.value}"`)
-  if (speed.value !== 1) props.push(`:speed="${speed.value}"`)
-  if (!cursor.value) props.push(':cursor="false"')
-  if (!piles.value) props.push(':piles="false"')
-  if (!melt.value) props.push(':melt="false"')
-  else if (meltHover.value) props.push('melt="hover"')
-  if (!keep.value) props.push(':keep-piles="false"')
-  if (roofs.value) props.push('roofs=".card"')
-  if (band.value) props.push('area="band"')
-  if (brand.value) props.push(`:tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }"`)
-  return `<script setup>\nimport { SeasonFx } from 'snow-seasons/vue'\n<\/script>\n\n<template>\n  <SeasonFx ${props.join(' ')} />\n</template>`
+// Only what differs from the defaults, so the snippet stays the shortest that reproduces the page. Values are JavaScript source: a quoted string or an expression.
+const settings = computed(() => {
+  const list: [key: string, src: string][] = []
+  if (season.value) list.push(['season', `'${season.value}'`])
+  const names = (list: Season[]) => `[${list.map((s) => `'${s}'`).join(', ')}]`
+  if (seasonsValue.value) list.push(['seasons', Array.isArray(seasonsValue.value) ? names(seasonsValue.value) : `{ except: ${names(seasonsValue.value.except)} }`])
+  if (intensity.value !== undefined && intensity.value !== 0.5) list.push(['intensity', String(intensity.value)])
+  if (density.value !== 1) list.push(['density', String(density.value)])
+  if (size.value !== 1) list.push(['size', String(size.value)])
+  if (speed.value !== 1) list.push(['speed', String(speed.value)])
+  if (!cursor.value) list.push(['cursor', 'false'])
+  if (!piles.value) list.push(['piles', 'false'])
+  if (meltValue.value !== true) list.push(['melt', JSON.stringify(meltValue.value).replaceAll('"', "'")])
+  if (!keep.value) list.push(['keepPiles', 'false'])
+  if (roofs.value) list.push(['roofs', "'.card'"])
+  if (band.value) list.push(['area', "'band'"])
+  if (brand.value) list.push(['tokens', "{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }"])
+  return list
 })
 
-const highlighted = computed(() => highlight(snippet.value))
+const releases = parseChangelog(changelog)
+const CHANGELOG_URL = 'https://github.com/CodeLit/snow-seasons/blob/main/CHANGELOG.md'
+
+const FRAMEWORKS = [
+  { id: 'vue', label: 'Vue', language: 'xml' },
+  { id: 'react', label: 'React', language: 'javascript' },
+  { id: 'js', label: 'JavaScript', language: 'javascript' }
+] as const
+const framework = ref<(typeof FRAMEWORKS)[number]['id']>('vue')
+
+const snippet = computed(() => {
+  const list = settings.value
+  const quoted = (src: string) => src.startsWith("'")
+  if (framework.value === 'react') {
+    const props = list.map(([key, src]) => ` ${key}=${quoted(src) ? `"${src.slice(1, -1)}"` : `{${src}}`}`)
+    return `import { SeasonFx } from 'snow-seasons/react'\n\nexport const Snow = () => <SeasonFx${props.join('')} />`
+  }
+  if (framework.value === 'js') {
+    return `import { createSeasonFx } from 'snow-seasons'\n\ncreateSeasonFx(${list.length ? `{ ${list.map(([key, src]) => `${key}: ${src}`).join(', ')} }` : ''})`
+  }
+  const props = list.map(([key, src]) => {
+    const name = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+    return ` ${quoted(src) ? `${name}="${src.slice(1, -1)}"` : `:${name}="${src}"`}`
+  })
+  return `<script setup>\nimport { SeasonFx } from 'snow-seasons/vue'\n<\/script>\n\n<template>\n  <SeasonFx${props.join('')} />\n</template>`
+})
+
+const highlighted = computed(() => highlight(snippet.value, FRAMEWORKS.find((f) => f.id === framework.value)!.language))
 
 const copy = async () => {
   await navigator.clipboard.writeText(snippet.value)
@@ -72,7 +122,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="melt && meltHover ? 'hover' : melt" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -120,6 +170,10 @@ const copy = async () => {
           <div class="row">
             <button v-for="id in SEASONS" :key="id" class="btn" type="button" :aria-pressed="season === id" @click="season = id"><component :is="SEASON_ICON[id]" class="ico" aria-hidden="true" />{{ t[id] }}</button>
           </div>
+          <span class="label">{{ t.byDateHead }}</span>
+          <div class="row">
+            <label v-for="id in SEASONS" :key="id" class="check"><input type="checkbox" :checked="onDate.includes(id)" :data-testid="`date-${id}`" @change="toggleDate(id)" />{{ t[id] }}</label>
+          </div>
         </section>
 
         <section>
@@ -146,7 +200,8 @@ const copy = async () => {
           <label class="check"><input v-model="cursor" type="checkbox" data-testid="cursor" /><MousePointer2 class="ico" aria-hidden="true" />{{ t.cursor }}</label>
           <label class="check"><input v-model="piles" type="checkbox" data-testid="piles" /><Mountain class="ico" aria-hidden="true" />{{ t.pilesOption }}</label>
           <label class="check"><input v-model="melt" type="checkbox" data-testid="melt" /><Droplets class="ico" aria-hidden="true" />{{ t.melt }}</label>
-          <label class="check"><input v-model="meltHover" type="checkbox" :disabled="!melt" data-testid="melt-hover" /><Wind class="ico" aria-hidden="true" />{{ t.meltHover }}</label>
+          <label class="check"><input v-model="meltHover" type="checkbox" data-testid="melt-hover" /><Wind class="ico" aria-hidden="true" />{{ t.meltHover }}</label>
+          <label class="check"><input v-model="meltSelect" type="checkbox" data-testid="melt-select" /><TextCursorInput class="ico" aria-hidden="true" />{{ t.meltSelect }}</label>
           <label class="check"><input v-model="roofs" type="checkbox" data-testid="roofs" /><Home class="ico" aria-hidden="true" />{{ t.roofsOption }}</label>
           <label class="check"><input v-model="keep" type="checkbox" data-testid="keep" /><History class="ico" aria-hidden="true" />{{ t.keepPiles }}</label>
           <label class="check"><input v-model="band" type="checkbox" data-testid="band" /><LayoutPanelTop class="ico" aria-hidden="true" />{{ t.band }}</label>
@@ -158,7 +213,22 @@ const copy = async () => {
             <h3><Code class="ico" aria-hidden="true" />{{ t.codePanel }}</h3>
             <button class="btn" type="button" data-testid="copy" @click="copy"><component :is="copied ? Check : Copy" class="ico" aria-hidden="true" />{{ copied ? t.copied : t.copy }}</button>
           </div>
+          <div class="code-tabs" role="group" :aria-label="t.codePanel">
+            <button v-for="f in FRAMEWORKS" :key="f.id" class="btn" type="button" :aria-pressed="framework === f.id" :data-testid="`code-${f.id}`" @click="framework = f.id">{{ f.label }}</button>
+          </div>
           <pre data-testid="snippet"><code class="hljs" v-html="highlighted" /></pre>
+        </section>
+
+        <section class="news" data-testid="whats-new">
+          <h3><Sparkles class="ico" aria-hidden="true" />{{ t.whatsNew }}</h3>
+          <details v-for="r in releases" :key="r.version">
+            <summary>v{{ r.version }} <span class="hint">{{ r.date }}</span></summary>
+            <template v-for="g in r.groups" :key="g.name">
+              <span v-if="g.name" class="label">{{ g.name }}</span>
+              <ul><li v-for="item in g.items" :key="item" v-html="entryHtml(item)" /></ul>
+            </template>
+          </details>
+          <a :href="CHANGELOG_URL" target="_blank" rel="noopener noreferrer">{{ t.changelogLink }}</a>
         </section>
       </aside>
     </div>

@@ -6,6 +6,16 @@ export const MELT_REACH = 12
 export const CLICK_SLOP = 6
 export const MELT_MS = 400
 
+/** What melts snow: a click or tap on a flake, a pointer passing over snow, a text selection over a pile. */
+export type MeltTrigger = 'click' | 'hover' | 'select'
+export type MeltOption = boolean | MeltTrigger | MeltTrigger[]
+
+const LEGACY = { click: ['click', 'select'], hover: ['click', 'hover', 'select'] } as const
+
+/** The triggers a `melt` option stands for. `true` and the 0.x strings keep their meaning; an array picks exactly those. */
+export const meltTriggers = (melt: MeltOption = true): readonly MeltTrigger[] =>
+  melt === true ? LEGACY.click : !melt ? [] : Array.isArray(melt) ? melt : melt === 'select' ? ['select'] : LEGACY[melt]
+
 const gapTo = (p: Particle, ratio: number, x: number, y: number) =>
   Math.hypot((p.position.x + p.offset.x) / ratio - x, (p.position.y + p.offset.y) / ratio - y) - p.getRadius() / ratio
 
@@ -96,7 +106,7 @@ export const startMelt = (
     for (let i = 1; i <= steps; i++) {
       const x = start.x + ((point.x - start.x) * i) / steps
       const y = start.y + ((point.y - start.y) * i) / steps
-      if (container && enabled()) flakesAt(container, x, y).forEach((flake) => melt(flake, ms(), onMelted))
+      if (container) flakesAt(container, x, y).forEach((flake) => melt(flake, ms(), onMelted))
       hover.also(x + window.scrollX, y + window.scrollY)
     }
   }

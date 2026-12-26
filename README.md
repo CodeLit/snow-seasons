@@ -150,6 +150,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `intensity`    | `number` (0 to 1)                                             | stored level, `0.5` | A volume knob for the flake count, the fall speed above `0.5` and how fast snow piles up. `0.5` is the reference look. Changes apply live: flakes are added or removed, nothing restarts. `0` mutes. Bind with `v-model:intensity`. |
 | `muted`        | `boolean`                                                     | stored, `false`     | Fades the effect out over 0.8 s and back in at the remembered intensity. Raising `intensity` above 0 while muted unmutes. Bind with `v-model:muted`. |
 | `season`       | `'christmas' \| 'halloween' \| 'valentine' \| 'easter' \| 'carnaval' \| 'off'` | by date | Forces a season, or `'off'`. Without it the local date decides.                      |
+| `seasons`      | `Season[]`                                                    | all five            | The seasons that may start by date. A season left out has no effect on its days (the next matching one starts instead); `season` and the URL override still win. `[]` means none by date. |
 | `urlOverride`  | `boolean`                                                     | `true`              | Honour `?season=<id>` and `?season=off` in the URL; `?snow=1` means Christmas.                      |
 | `storageKey`   | `string`                                                      | `'seasonFx'`        | The `localStorage` key of the saved intensity and mute.                                                    |
 | `tokens`       | `{ snow?, snowRim?, snowEdge?, glow? }`                                 | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
@@ -161,13 +162,20 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `bandHeight`   | `number`                                                      | `240`               | Height of the band in CSS px. The flake count follows the band's share of the viewport.            |
 | `bandAnchor`   | `string`                                                      |                     | A CSS selector: the band starts at the top of that element instead of the top of the page.         |
 | `piles`        | `boolean`                                                     | `true`              | Pieces settle on headings: snow at Christmas, leaves, hearts, petals or confetti in the other seasons (bats do not rest). |
-| `melt`         | `boolean \| 'click' \| 'hover'`                               | `true`              | A click or tap on a flake melts it (0.4 s) and a new one falls in; `'hover'` also melts flakes and piled snow under the pointer. Selecting text melts the snow on it. A drag melts nothing; the click still reaches the page. |
+| `melt`         | `boolean \| 'click' \| 'hover' \| MeltTrigger[]`              | `true`              | What melts snow. `'click'`: a click or tap on a flake melts it (0.4 s) and a new one falls in. `'hover'`: flakes and piled snow under a fine pointer. `'select'`: selecting a heading's text melts its pile. `true` and `'click'` mean `['click', 'select']`, `'hover'` means all three, `false` none; an array picks exactly those. A drag melts nothing; the click still reaches the page. |
 | `keepPiles`    | `false \| 'session' \| 'local'`                               | `'session'`         | Piled snow survives a reload: kept per tab (`'session'`) or across visits (`'local'`), for 24 hours, only on the same page and season, at most 50 KB. Melted snow stays melted. `false` keeps nothing. |
 | `roofs`        | `string`                                                      | none                | Which boxes (cards, panels) get a snow roof on their top edge. Christmas only. See Roofs.          |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
 | `date` *core*  | `Date`                                                        | now                 | The date to resolve the season for.                                                                |
 | `onChange` *core* | `(state: { intensity: number; muted: boolean }) => void`   |                     | Called when either changes. The component emits `update:intensity` and `update:muted` instead.     |
 | `loadEngine` *core* | `() => Promise<Engine>`                                  | tsParticles         | Replaces the dynamic import of tsParticles. Meant for tests.                                       |
+
+Melting, for example: no selection melting, or melting only under the pointer.
+
+```js
+createSeasonFx({ melt: ['click'] })
+createSeasonFx({ melt: ['hover'] })
+```
 
 **Fall speed.** Snow falls at about 60 px/s on screen at the default `intensity` (mean over 10 s on a 1728 px wide display), calm enough to read
 through. Raising `intensity` to 1 speeds it up to about 209 px/s as well as doubling the count; below 0.5 only the count drops. The other
@@ -191,6 +199,15 @@ The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` 
 Easter comes from the Meeus/Jones/Butcher computus. Where windows overlap (Carnaval and Valentine in some years) the order is
 Carnaval, Easter, Valentine, Halloween, Christmas. A season is resolved when the effect starts; it does not flip at midnight on a page
 left open.
+
+To run only some of them, list those:
+
+```js
+createSeasonFx({ seasons: ['christmas', 'halloween'] }) // nothing at Valentine, Easter or Carnaval
+createSeasonFx({ seasons: { except: ['halloween', 'valentine'] } }) // all the others
+```
+
+A season you force with `season` or `?snow=1` ignores the list. An unknown name logs a warning and is ignored.
 
 ## Theme tokens
 
@@ -223,7 +240,7 @@ still read on a light page. It works in page mode and in a band.
 <SeasonFx area="band" :tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }" />
 ```
 
-Missing tokens fall back to `#e2e8f0` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow).
+Missing tokens fall back to `#e2e8f0` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow). On a light page (the library reads the background behind the middle of the screen) a missing `snow` is a blue-grey `#94a3b8` with a `#64748b` rim, and the piles match it, so the snow shows on white.
 
 ### Where the layer sits
 
@@ -297,9 +314,11 @@ npm run size             # the gzip numbers above
 with the button free and held, flake count after off then on, pile pixels during a drag, frames per second). It needs a
 `playwright-core` install; see the header of the script.
 
-Releasing: bump `version` in `package.json` and add its section to `CHANGELOG.md`, then commit.
-Run `git tag vX.Y.Z && git push --tags`; the `publish` workflow checks the tag against `package.json`, runs typecheck, tests and build,
+Releasing: bump `version` in `package.json` and put the version's entries in `CHANGELOG.md` (every user-visible change gets its line in
+the same commit as the change). When `main` is green, CI tags that commit and publishes: the `publish` workflow runs after `tests` and
+`build` pass, skips a version that is already tagged, fails on a CHANGELOG section with no entries, then runs typecheck, tests and build,
 publishes with `npm publish --provenance` (npm trusted publishing) and opens a GitHub release from the CHANGELOG section.
+`task release` does the same check and tags by hand (`scripts/release.sh`); a pushed `v*` tag starts the same publish.
 The very first publish is manual, because the trusted publisher can only be set up once the package exists.
 
 ## Credits

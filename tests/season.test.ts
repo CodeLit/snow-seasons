@@ -1,7 +1,43 @@
-import { describe, expect, it } from 'vitest'
-import { activeSeason, easterSunday, seasonOverride } from '../src/season'
+import { describe, expect, it, vi } from 'vitest'
+import { activeSeason, allowedSeasons, easterSunday, seasonOverride } from '../src/season'
 
 const on = (y: number, m: number, d: number) => activeSeason(new Date(y, m - 1, d))
+
+describe('allowed seasons', () => {
+  const christmas = new Date(2026, 11, 25)
+  it('only the listed seasons start by date; an empty list means never', () => {
+    expect(activeSeason(christmas, null, ['christmas', 'halloween'])).toBe('christmas')
+    expect(activeSeason(christmas, null, ['halloween'])).toBeNull()
+    expect(activeSeason(christmas, null, [])).toBeNull()
+  })
+
+  it('{ except } allows all the others', () => {
+    expect(allowedSeasons({ except: ['halloween', 'valentine'] })).toEqual(['christmas', 'easter', 'carnaval'])
+    expect(activeSeason(christmas, null, allowedSeasons({ except: ['christmas'] }))).toBeNull()
+    expect(activeSeason(christmas, null, allowedSeasons({ except: ['halloween'] }))).toBe('christmas')
+    expect(allowedSeasons(undefined)).toHaveLength(5)
+  })
+
+  it('an unknown name warns and is ignored', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(allowedSeasons(['christmas', 'nope' as never])).toEqual(['christmas'])
+    expect(allowedSeasons({ except: ['nope' as never] })).toHaveLength(5)
+    expect(warn).toHaveBeenCalledTimes(2)
+    warn.mockRestore()
+  })
+
+  it('a forced season ignores the list', () => {
+    expect(activeSeason(christmas, 'easter', [])).toBe('easter')
+    expect(activeSeason(christmas, 'off', ['christmas'])).toBeNull()
+  })
+
+  it('a season left out steps aside for the next one that matches the day', () => {
+    // 10 Feb 2029 is the first day of carnaval and of Valentine alike.
+    const day = new Date(2029, 1, 10)
+    expect(activeSeason(day)).toBe('carnaval')
+    expect(activeSeason(day, null, ['valentine', 'christmas'])).toBe('valentine')
+  })
+})
 
 describe('easter', () => {
   it.each([

@@ -110,6 +110,10 @@ const pick = (picked: { code: string } | null) => {
 .lang :deep(.multiselect-option) {
   min-height: 2.75rem;
 }
+/* The caret sits over the right end of the label: the label stops before it. The SDK's own padding is `!important`. */
+.lang :deep(.multiselect-single-label) {
+  padding-inline-end: 2.25rem !important;
+}
 .lang :deep(.language-text) {
   color: var(--text) !important;
   font-size: 0.833rem;

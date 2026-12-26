@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# Tasks delegate to the package.json scripts and scripts/, so each command lives in one place.
+
+version: '3'
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  test:
+    desc: Unit tests with the coverage gate (at most two workers)
+    cmds:
+      - npm test
+
+  e2e:
+    desc: Playwright suite against the demo (pass spec files after --)
+    cmds:
+      - npx playwright test {{.CLI_ARGS}}
+
+  demo:
+    desc: Start the demo dev server
+    cmds:
+      - npm run demo
+
+  release:
+    desc: Tag the newest green commit on origin/main with its package.json version; refuses an already tagged version or a CHANGELOG section with no entries
+    cmds:
+      - bash scripts/release.sh

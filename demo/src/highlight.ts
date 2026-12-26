@@ -7,4 +7,4 @@ hljs.registerLanguage('javascript', javascript)
 hljs.registerLanguage('xml', xml)
 
 /** HTML for the snippet, with every character escaped and wrapped in `hljs-*` spans. */
-export const highlight = (code: string): string => hljs.highlight(code, { language: 'xml' }).value
+export const highlight = (code: string, language: 'xml' | 'javascript' = 'xml'): string => hljs.highlight(code, { language }).value

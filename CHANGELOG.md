@@ -4,9 +4,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-26
+## [1.1.0] - 2026-12-26
 
-First stable release: the public API (createSeasonFx, snow-seasons/vue, snow-seasons/react, options) now follows semver.
+First stable release: the public API (createSeasonFx, snow-seasons/vue, snow-seasons/react, options) now follows semver. Version 1.0.0 was skipped, so this entry covers everything since 0.1.1.
 
 ### Added
 
@@ -14,11 +14,13 @@ First stable release: the public API (createSeasonFx, snow-seasons/vue, snow-sea
 - `keepPiles` option (`false | 'session' | 'local'`, default `'session'`): piled snow comes back after a reload, on the same page and season, for 24 hours. Melted snow stays melted.
 - `roofs` option: a CSS selector for boxes that get a thick snow roof on their top edge, following rounded corners, with a short overhang and a few icicles. A chunk of a full roof breaks off now and then and falls, and a few flakes burst up where it lands. Christmas only.
 - Piles in every season: Halloween, Valentine, Easter and Carnaval leave a drift of their own pieces (maple leaves, hearts, flowers, confetti) on the headings. Halloween gains a filled maple leaf.
-- `melt` takes `'click'` or `'hover'` as well as a boolean; selecting text melts the snow under the selection.
+- `melt` takes `'click'` or `'hover'` as well as a boolean; selecting text melts the snow under the selection. It also takes a list of what melts, from `'click'`, `'hover'` and `'select'` (`melt: ['click']` leaves selected headings alone); `true`, `'click'` and `'hover'` keep their meaning, and `false` now turns selection melting off too.
+- `seasons` option, also a Vue prop: the seasons that may start by date, as a list (`['christmas', 'halloween']`) or `{ except: ['valentine'] }`. A forced `season` or `?snow=1` ignores it; unknown names log a warning.
+- The demo has a "What's new" section built from this file, a row of by-date season checkboxes, a toggle for selection melting, and tabs that show the generated snippet for Vue, React and plain JavaScript.
 - Changing the season morphs the field: flakes stay where they are and take the new look.
 - `area: 'band'` with `bandHeight` and `bandAnchor`: the effect stays in a strip at the top of the page (or of an element), fading in at its top and out over its last fifth, with the flake count scaled to the strip. Heading piles are off in a band.
 - `snow` tokens take a list of colours, each flake picks one, and the new `snowRim` token adds a thin edge in the same order. Works in page mode too.
-- The demo has a language picker in 12 languages.
+- The demo has a language picker in 12 languages; its label stops before the chevron and the field stays inside the screen from 320 px up.
 
 ### Changed
 
@@ -28,8 +30,11 @@ First stable release: the public API (createSeasonFx, snow-seasons/vue, snow-sea
 
 ### Fixed
 
+- The demo's credit follows the last line of the title, and drops under it only when the line is full. Its page description now names plain JS, React and Vue.
 - Flakes added after the field was thinned out came in with the size, opacity and speed of the far layer; the near layer now keeps its own.
 - A heading that wraps onto several lines gets a pile on every line, and the hover melt sweeps along the path the pointer took.
+- On a light page the default snow was invisible: the flakes were pale grey and the piles were the same white as the page. When the page leaves the colours out, a light page (read from its own background) now gets blue-grey flakes with a darker rim and a matching pile, about 2.3:1 against white. Colours a page sets itself are kept.
+- `setOptions({ tokens: undefined })` (and a React or Vue `tokens` prop that goes away) now puts the colours back to the page's CSS variables; before, the old colours stayed.
 
 ## [0.1.1] - 2026-12-25
 

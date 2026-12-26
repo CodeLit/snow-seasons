@@ -55,7 +55,8 @@ type Pile = {
 }
 
 export interface Caps {
-  setEdge(color: string): void
+  /** The snow's edge colour, and its fill when the page's brightness changed. */
+  setEdge(color: string, fill?: string): void
   /** `fade` lets the piles dissolve over FADE_MS; either way the flakes stop landing at once. */
   stop(fade?: boolean): void
   /** Melts the pile columns within reach of a page point, so a pointer can draw through the snow. */
@@ -122,7 +123,7 @@ const roofSurface = (width: number, inner: number, radius: number) => {
   return surface
 }
 
-const draw = (pile: Pile, edge: string, pieces?: Piece[]) => {
+const draw = (pile: Pile, edge: string, paintColor: string, pieces?: Piece[]) => {
   const ctx = pile.canvas.getContext('2d')!
   ctx.clearRect(0, 0, pile.canvas.width, pile.canvas.height)
   if (pieces) {
@@ -131,7 +132,7 @@ const draw = (pile: Pile, edge: string, pieces?: Piece[]) => {
     pile.drawnAt = performance.now()
     return
   }
-  ctx.fillStyle = PILE_COLOR
+  ctx.fillStyle = paintColor
   // A canvas shadow is not scaled by the transform. The edge colour is transparent on a dark page, so there is no rim there.
   ctx.shadowColor = edge
   ctx.shadowBlur = window.devicePixelRatio || 1
@@ -246,7 +247,7 @@ const release = (pile: Pick<Pile, 'el' | 'canvas' | 'positioned'>) => {
  * Starts settling the flakes of the running container on the elements matching `selector`.
  * `busy` holds everything still while the page is dragged, zoomed or scrolled: no landing, no rebuild, no redraw.
  * `rate` scales how fast the piles grow, read at every landing so a live change applies at once.
- * `meltMs` is how long a melt takes; 0 clears at once. Selecting a heading's text melts its pile and keeps it bare until the selection moves on.
+ * `meltMs` is how long a melt takes; 0 clears at once. While `onSelect` says yes, selecting a heading's text melts its pile and keeps it bare until the selection moves on.
  * `keep` stores each pile (about every 2 s and when the page is left) and puts it back when the page opens again.
  * `rest` makes the piles drifts of those images (a season that is not snow) instead of snow.
  * `roofSelector` puts a snow roof on the top edge of those elements, following their rounded corners (snow only).
@@ -261,11 +262,14 @@ export const startCaps = (
   meltMs: () => number = () => MELT_MS,
   keep?: { mode: KeepMode; season: string },
   rest?: Source[],
-  roofSelector?: string
+  roofSelector?: string,
+  fill = PILE_COLOR,
+  onSelect: () => boolean = () => true
 ): Caps => {
   const piles = new Map<HTMLElement, Pile>()
   const melting = new Set<Pile>()
   let edgeColor = edge
+  let fillColor = fill
   let selectionMoved = false
   const kept = keep ? load(keep.mode, keep.season) : new Map<string, Float32Array>()
   let unsaved = false
@@ -283,7 +287,7 @@ export const startCaps = (
     return { image, ratio: width / height }
   })
   const paint = (pile: Pile) => {
-    draw(pile, edgeColor, pieces)
+    draw(pile, edgeColor, fillColor, pieces)
     unsaved = true
   }
 
@@ -360,7 +364,7 @@ export const startCaps = (
     const chunk = document.createElement('div')
     chunk.className = 'season-fx-chunk'
     chunk.setAttribute('aria-hidden', 'true')
-    chunk.style.cssText = `position:absolute;pointer-events:none;left:${left}px;top:${top}px;width:${CHUNK_COLUMNS * COLUMN}px;height:6px;border-radius:50%;background:${PILE_COLOR};box-shadow:0 1px 0 ${edgeColor}`
+    chunk.style.cssText = `position:absolute;pointer-events:none;left:${left}px;top:${top}px;width:${CHUNK_COLUMNS * COLUMN}px;height:6px;border-radius:50%;background:${fillColor};box-shadow:0 1px 0 ${edgeColor}`
     pile.el.append(chunk)
     const drift = (Math.random() - 0.5) * 24
     const fall = chunk.animate(
@@ -407,7 +411,7 @@ export const startCaps = (
   }
 
   const applySelection = () => {
-    const selection = getSelection()
+    const selection = onSelect() ? getSelection() : null
     for (const pile of piles.values()) {
       const covered = Boolean(selection?.rangeCount) && !selection!.isCollapsed && selection!.getRangeAt(0).intersectsNode(pile.el)
       if (covered && !pile.held) meltColumns(pile, 0, pile.heights.length - 1)
@@ -448,8 +452,9 @@ export const startCaps = (
   frame = requestAnimationFrame(step)
 
   const caps: Caps = {
-    setEdge(color) {
+    setEdge(color, fill = fillColor) {
       edgeColor = color
+      fillColor = fill
       piles.forEach((pile) => (pile.dirty = true))
     },
     meltAt(x, y) {

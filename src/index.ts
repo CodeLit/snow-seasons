@@ -1,5 +1,6 @@
 export { createSeasonFx } from './controller.js'
 export type { Engine, SeasonFx, SeasonFxOptions, SeasonFxState } from './controller.js'
 export { SEASONS, activeSeason, easterSunday, seasonOverride } from './season.js'
-export type { Season, SeasonOverride } from './season.js'
+export type { MeltOption, MeltTrigger } from './melt.js'
+export type { Season, SeasonList, SeasonOverride } from './season.js'
 export type { Tokens, Tuning } from './looks.js'

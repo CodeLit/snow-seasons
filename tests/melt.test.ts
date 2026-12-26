@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { Container, Particle } from '@tsparticles/engine'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLICK_SLOP, MELT_REACH, flakeAt, melt, startMelt } from '../src/melt'
+import { CLICK_SLOP, MELT_REACH, flakeAt, melt, meltTriggers, startMelt } from '../src/melt'
 
 const flake = (x: number, y: number, radius = 4) => {
   const p = { position: { x, y }, offset: { x: 0, y: 0 }, size: { value: radius }, opacity: { value: 0.8 }, destroyed: false, getRadius: () => p.size.value, destroy: () => { p.destroyed = true } }
@@ -142,6 +142,22 @@ describe('startMelt', () => {
   })
 })
 
+describe('meltTriggers', () => {
+  it.each([
+    [undefined, ['click', 'select']],
+    [true, ['click', 'select']],
+    ['click', ['click', 'select']],
+    ['hover', ['click', 'hover', 'select']],
+    ['select', ['select']],
+    [false, []],
+    [[], []],
+    [['click'], ['click']],
+    [['hover'], ['hover']]
+  ] as const)('%j means %j', (option, triggers) => {
+    expect(meltTriggers(option as never)).toEqual(triggers)
+  })
+})
+
 describe('startMelt on hover', () => {
   const fine = (matches = true) => ({ matches }) as MediaQueryList
   const move = (x: number, y: number, init: PointerEventInit = {}) => document.body.dispatchEvent(pointer('pointermove', x, y, init))
@@ -158,6 +174,15 @@ describe('startMelt on hover', () => {
     expect(under.destroyed).toBe(true)
     expect(beside.destroyed).toBe(true)
     expect(away.destroyed).toBe(false)
+    stop()
+  })
+
+  it('melts the flakes under the pointer even when click melting is off', () => {
+    const under = flake(100, 100)
+    const stop = startMelt(() => field([under]), () => false, () => 0, vi.fn(), { on: () => true, also: vi.fn(), fine: fine() })
+    move(100, 100)
+    advance(16)
+    expect(under.destroyed).toBe(true)
     stop()
   })
 

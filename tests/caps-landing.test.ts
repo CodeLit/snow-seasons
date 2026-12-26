@@ -233,6 +233,19 @@ describe('flakes landing on headings', () => {
       caps.stop()
     })
 
+    it('leaves a selected heading alone when selection melting is off', () => {
+      const el = heading()
+      const flakes = [...Array(10)].map(() => flake())
+      const caps = startCaps(() => field(flakes), 'h1', '#fff', () => false, () => 1, () => 0, undefined, undefined, undefined, undefined, () => false)
+      snowOn(flakes)
+      select(el)
+      document.dispatchEvent(new Event('selectionchange'))
+      frame()
+      snowOn(flakes)
+      expect(inked(el)).toBe(true)
+      caps.stop()
+    })
+
     it('clears at once for a zero melt time (reduced motion), even while the page is busy', () => {
       const el = heading()
       const flakes = [flake(), flake(), flake()]

@@ -1,6 +1,17 @@
 export const SEASONS = ['christmas', 'halloween', 'valentine', 'easter', 'carnaval'] as const
 export type Season = (typeof SEASONS)[number]
 export type SeasonOverride = Season | 'off' | null
+/** The seasons allowed by date: only these, or all but the listed ones. */
+export type SeasonList = Season[] | { except: Season[] }
+
+/** The names a `seasons` option allows; an unknown name is reported and ignored. */
+export const allowedSeasons = (list?: SeasonList): readonly Season[] => {
+  if (!list) return SEASONS
+  const names: string[] = Array.isArray(list) ? list : list.except
+  const unknown = names.filter((name) => !SEASONS.includes(name as Season))
+  if (unknown.length) console.warn(`snow-seasons: unknown season in \`seasons\`: ${unknown.join(', ')}`)
+  return SEASONS.filter((name) => names.includes(name) === Array.isArray(list))
+}
 
 // Inclusive windows as month * 100 + day; from > to crosses the year end. Easter and carnaval move, so they are computed.
 const FIXED = {
@@ -45,20 +56,25 @@ export const seasonOverride = (search: string): SeasonOverride => {
 }
 
 /**
- * The season a local date falls in, or null. An override wins over the calendar.
- * Overlaps resolve carnaval, easter, valentine, halloween, christmas.
+ * The season a local date falls in, or null. An override wins over the calendar and over `allowed`.
+ * Overlaps resolve carnaval, easter, valentine, halloween, christmas; a season outside `allowed` steps aside for the next one that matches.
  */
-export const activeSeason = (date: Date, override: SeasonOverride = null): Season | null => {
+export const activeSeason = (date: Date, override: SeasonOverride = null, allowed: readonly Season[] = SEASONS): Season | null => {
   if (override) return override === 'off' ? null : override
   const fromEaster = daysFromEaster(date)
-  // Saturday before carnaval to Ash Wednesday.
-  if (fromEaster >= -50 && fromEaster <= -46) return 'carnaval'
-  // Good Friday to Easter Monday.
-  if (fromEaster >= -2 && fromEaster <= 1) return 'easter'
   const md = (date.getMonth() + 1) * 100 + date.getDate()
-  for (const name of ['valentine', 'halloween', 'christmas'] as const) {
+  const fixed = (name: keyof typeof FIXED) => {
     const [from, to] = FIXED[name]
-    if (from <= to ? md >= from && md <= to : md >= from || md <= to) return name
+    return from <= to ? md >= from && md <= to : md >= from || md <= to
   }
-  return null
+  const on: Record<Season, boolean> = {
+    // Saturday before carnaval to Ash Wednesday.
+    carnaval: fromEaster >= -50 && fromEaster <= -46,
+    // Good Friday to Easter Monday.
+    easter: fromEaster >= -2 && fromEaster <= 1,
+    valentine: fixed('valentine'),
+    halloween: fixed('halloween'),
+    christmas: fixed('christmas')
+  }
+  return (['carnaval', 'easter', 'valentine', 'halloween', 'christmas'] as const).find((name) => on[name] && allowed.includes(name)) ?? null
 }

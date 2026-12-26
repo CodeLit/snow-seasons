@@ -1,7 +1,8 @@
 import { defineComponent, onBeforeUnmount, onMounted, watch, type PropType } from 'vue'
 import { createSeasonFx, type SeasonFx as Controller, type SeasonFxOptions } from './controller.js'
 import type { Tokens } from './looks.js'
-import type { SeasonOverride } from './season.js'
+import type { MeltOption } from './melt.js'
+import type { SeasonList, SeasonOverride } from './season.js'
 
 /**
  * Renders nothing: the effect lives in its own fixed layer on `<body>`. Safe in SSR, since everything starts in `onMounted`.
@@ -13,6 +14,7 @@ export const SeasonFx = defineComponent({
     intensity: { type: Number, default: undefined },
     muted: { type: Boolean, default: undefined },
     season: { type: String as PropType<SeasonOverride>, default: null },
+    seasons: { type: [Array, Object] as PropType<SeasonList>, default: undefined },
     urlOverride: { type: Boolean, default: true },
     storageKey: { type: String, default: 'seasonFx' },
     tokens: { type: Object as PropType<Partial<Tokens>>, default: undefined },
@@ -24,7 +26,7 @@ export const SeasonFx = defineComponent({
     bandHeight: { type: Number, default: 240 },
     bandAnchor: { type: String, default: undefined },
     piles: { type: Boolean, default: true },
-    melt: { type: [Boolean, String] as PropType<boolean | 'click' | 'hover'>, default: true },
+    melt: { type: [Boolean, String, Array] as PropType<MeltOption>, default: true },
     keepPiles: { type: [Boolean, String] as PropType<false | 'session' | 'local'>, default: 'session' },
     pileSelector: { type: String, default: 'main h1, main h2' },
     roofs: { type: String, default: undefined }
@@ -34,6 +36,7 @@ export const SeasonFx = defineComponent({
     let fx: Controller | undefined
     const live = () => ({
       season: props.season,
+      seasons: props.seasons,
       urlOverride: props.urlOverride,
       tokens: props.tokens,
       density: props.density,

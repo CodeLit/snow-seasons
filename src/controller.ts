@@ -1,11 +1,12 @@
 import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
+import { pageIsLight } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
-import { MELT_MS, startMelt } from './melt.js'
+import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
 import type { KeepMode } from './keep.js'
 import { carryOver, snapshot, type Spot } from './morph.js'
 import { DEFAULT_INTENSITY, WIDE_FROM, buildOptions, countScale, groupCounts, paceScale, type Tokens, type Tuning } from './looks.js'
-import { activeSeason, seasonOverride, type Season, type SeasonOverride } from './season.js'
+import { activeSeason, allowedSeasons, seasonOverride, type Season, type SeasonList, type SeasonOverride } from './season.js'
 
 /** The slice of the tsParticles engine the controller uses; a test passes a fake one. */
 export interface Engine {
@@ -15,6 +16,8 @@ export interface Engine {
 export interface SeasonFxOptions extends Partial<Tuning> {
   /** Forces a season, or `'off'`. Default: the season of today's date. */
   season?: SeasonOverride
+  /** The seasons that may start by date: `['christmas']` runs only those, `{ except: ['halloween'] }` all but those. A forced `season` and the URL override still win. Default all five; `[]` means none by date. */
+  seasons?: SeasonList
   /** Read `?season=<id>|off` and `?snow=1` from the URL. Default true. */
   urlOverride?: boolean
   /** How much of the effect, 0 to 1, like a volume knob. 0.5 is the reference look; 1 doubles the flakes and the pile growth. Default: the stored level, else 0.5. */
@@ -34,10 +37,11 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   /** Heading piles at Christmas. Default true. Off in a band, which does not cover the headings. */
   piles?: boolean
   /**
-   * A click or tap on a flake melts it, and a new one falls in its place; selecting a heading's text melts its pile. `'hover'` also
-   * melts the flakes the pointer passes over and the piles under it (a fine pointer only). `true` is `'click'`, `false` turns melting off.
+   * What melts snow, from `'click'` (a click or tap on a flake; a new one falls in its place), `'hover'` (the flakes and piles a fine
+   * pointer passes over) and `'select'` (selecting a heading's text melts its pile). An array picks exactly those. `true` and `'click'`
+   * are `['click', 'select']`, `'hover'` is all three, `false` turns melting off.
    */
-  melt?: boolean | 'click' | 'hover'
+  melt?: MeltOption
   /** Where the heading piles are kept, so a reload does not clear them: this tab (`'session'`, the default), the browser (`'local'`), or nowhere (`false`). A pile older than a day is dropped. */
   keepPiles?: false | KeepMode
   /** Which elements the snow piles on. Default `main h1, main h2`. */
@@ -81,11 +85,14 @@ export interface SeasonFx {
 
 const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowRim: '--season-snow-rim', snowEdge: '--season-snow-edge', glow: '--season-glow' }
 const TOKEN_FALLBACK = { snow: '#e2e8f0', snowRim: '', snowEdge: 'rgba(15, 23, 42, 0.35)', glow: 'rgba(249, 115, 22, 0.25)' }
+// On a light page white snow vanishes: the default is a slate blue-grey with a darker rim, and the pile matches it (about 2.3:1 on white).
+const LIGHT_FALLBACK = { snow: '#94a3b8', snowRim: '#64748b', pile: '#94a3b8' }
+const DARK_PILE = '#f4f7fb'
 const BAND_HEIGHT = 240
 // Transparent at the top and over the last fifth, so flakes ease in and are gone before the text below.
 const BAND_MASK = 'linear-gradient(to bottom, transparent, #000 12%, #000 80%, transparent)'
 
-type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; glow: string }
+type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; glow: string; pile: string }
 // A CSS value is one colour or a comma-separated list; commas inside rgb( ) or hsl( ) do not split it.
 const colours = (value: string | string[] | undefined): string[] =>
   (Array.isArray(value) ? value : (value ?? '').split(/,(?![^(]*\))/)).map((c) => c.trim()).filter(Boolean)
@@ -133,14 +140,18 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
 
   const resolveTokens = (): Resolved => {
     const style = getComputedStyle(document.documentElement)
-    const pick = (key: keyof Tokens) => options.tokens?.[key] || style.getPropertyValue(TOKEN_VARS[key]).trim() || TOKEN_FALLBACK[key]
-    return { snow: colours(pick('snow')), snowRim: colours(pick('snowRim')), snowEdge: String(pick('snowEdge')), glow: String(pick('glow')) }
+    const given = (key: keyof Tokens) => options.tokens?.[key] || style.getPropertyValue(TOKEN_VARS[key]).trim()
+    const light = pageIsLight()
+    // The light defaults replace only what the page left out: a snow colour it chose keeps no rim it did not ask for.
+    const plain = light && !given('snow')
+    const pick = (key: keyof Tokens) => given(key) || (plain && key in LIGHT_FALLBACK ? LIGHT_FALLBACK[key as 'snow' | 'snowRim'] : TOKEN_FALLBACK[key])
+    return { snow: colours(pick('snow')), snowRim: colours(pick('snowRim')), snowEdge: String(pick('snowEdge')), glow: String(pick('glow')), pile: light ? LIGHT_FALLBACK.pile : DARK_PILE }
   }
   let tokens = resolveTokens()
 
   const resolveSeason = (): Season | null => {
     const url = options.urlOverride ? seasonOverride(location.search) : null
-    return activeSeason(options.date ?? new Date(), options.season ?? url)
+    return activeSeason(options.date ?? new Date(), options.season ?? url, allowedSeasons(options.seasons))
   }
 
   let run = 0
@@ -246,7 +257,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     repace()
     if (options.piles && (options.pileSelector || options.roofs) && !inBand()) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs)
+        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs, tokens.pile, () => melts('select'))
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
       }
@@ -304,7 +315,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   const recolour = async () => {
     const layer = current
     if (!layer?.container) return
-    layer.caps?.setEdge(tokens.snowEdge)
+    layer.caps?.setEdge(tokens.snowEdge, tokens.pile)
     if (layer.glow) layer.glow.style.background = `linear-gradient(to top,${tokens.glow},transparent)`
     if (layer.season !== 'christmas') return
     const mine = run
@@ -333,8 +344,9 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   darkQuery.addEventListener('change', refreshTokens)
   document.addEventListener('visibilitychange', syncPause)
   const meltMs = () => (reducedQuery.matches ? 0 : MELT_MS)
-  const stopMelt = startMelt(() => current?.container, () => options.melt !== false, meltMs, adjust, {
-    on: () => options.melt === 'hover',
+  const melts = (trigger: MeltTrigger) => meltTriggers(options.melt).includes(trigger)
+  const stopMelt = startMelt(() => current?.container, () => melts('click'), meltMs, adjust, {
+    on: () => melts('hover'),
     also: (x, y) => current?.caps?.meltAt(x, y)
   })
 
@@ -387,10 +399,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     setOptions(next) {
       const before = options
       options = { ...options, ...next }
-      if (next.tokens) refreshTokens()
+      // `tokens: undefined` is a change too: the colours go back to the page's CSS variables.
+      if ('tokens' in next) refreshTokens()
       const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'roofs', 'area', 'bandHeight', 'bandAnchor'] as const
       // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
-      if (looks.some((k) => before[k] !== options[k])) sync(resolveSeason() !== current?.season)
+      // The list is compared by content: a framework hands over a new array on every render.
+      if (looks.some((k) => before[k] !== options[k]) || JSON.stringify(before.seasons) !== JSON.stringify(options.seasons)) sync(resolveSeason() !== current?.season)
     },
     refreshTokens,
     destroy() {

@@ -545,9 +545,69 @@ describe('theme tokens', () => {
     expect(after).toEqual(before)
     expect(snowOf([...engine.live][0]!)).toContain('#eeeeee')
   })
+
+  it('gives a light page grey-blue snow with a rim, and a dark one the pale snow', async () => {
+    document.documentElement.style.removeProperty('--season-snow')
+    document.body.style.background = 'rgb(244, 247, 251)'
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    expect(snowOf([...engine.live][0]!)).toContain('fill="#94a3b8" stroke="#64748b"')
+    document.body.style.background = 'rgb(15, 23, 42)'
+    fx!.refreshTokens()
+    await flush()
+    expect(snowOf([...engine.live][0]!)).toContain('fill="#e2e8f0"')
+    expect(snowOf([...engine.live][0]!)).not.toContain('stroke')
+    document.body.style.background = ''
+  })
+
+  it('keeps a snow colour the page chose free of the light rim', async () => {
+    document.documentElement.style.setProperty('--season-snow', '#445566')
+    document.body.style.background = '#ffffff'
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    expect(snowOf([...engine.live][0]!)).not.toContain('stroke')
+    document.body.style.background = ''
+  })
+
+  it('tokens set to undefined put the colours back to the page variables', async () => {
+    const engine = makeEngine()
+    document.documentElement.style.setProperty('--season-snow', '#abcdef')
+    start(engine, { tokens: { snow: '#111111' } })
+    await flush()
+    expect(snowOf([...engine.live][0]!)).toContain('#111111')
+    fx!.setOptions({ tokens: undefined })
+    await flush()
+    expect(snowOf([...engine.live][0]!)).toContain('#abcdef')
+    expect(snowOf([...engine.live][0]!)).not.toContain('#111111')
+  })
 })
 
 describe('look options', () => {
+  it('seasons: a date season outside the list starts nothing, a forced one still does, and a change applies live', async () => {
+    const engine = makeEngine()
+    start(engine, { seasons: ['halloween'] })
+    await flush()
+    expect(fx!.season).toBeNull()
+    expect(engine.live.size).toBe(0)
+    fx!.setOptions({ seasons: ['halloween', 'christmas'] })
+    await flush()
+    expect(fx!.season).toBe('christmas')
+    fx!.setOptions({ seasons: [] })
+    await flush()
+    expect(fx!.season).toBeNull()
+    fx!.setOptions({ seasons: { except: ['halloween'] } })
+    await flush()
+    expect(fx!.season).toBe('christmas')
+    fx!.setOptions({ seasons: { except: ['christmas'] } })
+    await flush()
+    expect(fx!.season).toBeNull()
+    fx!.setOptions({ season: 'easter' })
+    await flush()
+    expect(fx!.season).toBe('easter')
+  })
+
   it('density, size and speed scale the look and restart it', async () => {
     const engine = makeEngine()
     start(engine)
