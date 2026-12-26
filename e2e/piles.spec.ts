@@ -239,3 +239,80 @@ test.describe('melting piles', () => {
     expect(await inkOf(page, FIRST)).toBeGreaterThanOrEqual(before * 0.8)
   })
 })
+
+// Snow on a heading that wraps, and on letters that carry a mark.
+test.describe('wrapped headings and marks', () => {
+  test.setTimeout(4 * 60 * SECOND)
+
+  // The heading takes the text and width, and gets snow for a while. Returns its line count.
+  const snowOn = async (page: Page, text: string, width: number) => {
+    await pileUp(page)
+    const lines = await page.locator(FIRST).evaluate(
+      (h, { text, width }) => {
+        h.textContent = text
+        ;(h as HTMLElement).style.maxWidth = `${width}px`
+        const range = document.createRange()
+        range.selectNodeContents(h)
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+      },
+      { text, width }
+    )
+    await run(page, 40)
+    return lines
+  }
+
+  // The tallest stack of lit pixels in any column of the heading's pile, in css px.
+  const thickest = (page: Page) =>
+    page.locator(FIRST).evaluate((h) => {
+      const canvas = h.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')!
+      const { width, height } = canvas
+      const scale = width / parseFloat(canvas.style.width)
+      const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+      let most = 0
+      for (let x = 0; x < width; x++) {
+        let rows = 0
+        for (let y = 0; y < height; y++) if (data[(y * width + x) * 4 + 3]! >= 64) rows++
+        most = Math.max(most, rows / scale)
+      }
+      return most
+    })
+
+  // The highest lit row over a word, relative to the heading's top, in css px.
+  const topOver = (page: Page, word: string) =>
+    page.locator(FIRST).evaluate((h, word) => {
+      const node = h.firstChild!
+      const at = node.textContent!.indexOf(word)
+      const range = document.createRange()
+      range.setStart(node, at)
+      range.setEnd(node, at + word.length)
+      const rect = range.getBoundingClientRect()
+      const box = h.getBoundingClientRect()
+      const canvas = h.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')!
+      const scale = canvas.width / parseFloat(canvas.style.width)
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+      let top = Infinity
+      for (let x = Math.floor((rect.left - box.left) * scale); x < Math.ceil((rect.right - box.left) * scale); x++) {
+        for (let y = 0; y < canvas.height; y++) {
+          if (data[(y * canvas.width + x) * 4 + 3]! >= 64) {
+            top = Math.min(top, y / scale - 4)
+            break
+          }
+        }
+      }
+      return top
+    }, word)
+
+  test('a heading on two lines never gets a streak or a slab between them', async ({ page }) => {
+    expect(await snowOn(page, 'Снег, который остаётся', 330)).toBeGreaterThanOrEqual(2)
+    // A cap next to a lowercase letter is a step of about 12 css px, which the snow follows; a bridged line is 40 or more.
+    expect(await thickest(page)).toBeLessThanOrEqual(16)
+  })
+
+  test('snow lies on a letter with a mark as on the letter under it', async ({ page }) => {
+    await snowOn(page, 'ййййй ииииии', 2000)
+    const withMark = await topOver(page, 'ййййй')
+    const plain = await topOver(page, 'ииииии')
+    expect(Number.isFinite(withMark) && Number.isFinite(plain)).toBe(true)
+    expect(Math.abs(withMark - plain)).toBeLessThan(3)
+  })
+})

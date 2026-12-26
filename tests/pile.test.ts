@@ -90,4 +90,20 @@ describe('soft pile outline', () => {
     expect(runs).toHaveLength(2)
     expect(runs.flatMap((run) => run.x).some((x) => x > 10 && x < 14)).toBe(false)
   })
+
+  it('ends a run at a step taller than a line edge instead of bridging two lines', () => {
+    // Two columns of one line, then four on the line 40 px below: a 40 px step is another line, a 6 px one a letter edge.
+    const surface = Int16Array.of(10, 10, 10, 10, 10, 10, 50, 50, 50, 50, 50, 50)
+    const heights = new Float32Array(12).fill(4)
+    expect(outline(surface, heights, 20).map((run) => run.base[0])).toEqual([11, 51])
+    expect(outline(surface, heights)).toHaveLength(1)
+    const step = Int16Array.of(10, 10, 10, 10, 10, 10, 16, 16, 16, 16, 16, 16)
+    expect(outline(step, heights, 20)).toHaveLength(1)
+  })
+
+  it('never lets the smoothed top rise above the snow a column can hold', () => {
+    const step = Int16Array.of(10, 10, 10, 10, 10, 10, 30, 30, 30, 30, 30, 30)
+    const heights = new Float32Array(12).fill(4)
+    for (const { top, base } of outline(step, heights, 40)) top.forEach((y, i) => expect(base[i]! - y).toBeLessThanOrEqual(PILE_CAP + 1))
+  })
 })

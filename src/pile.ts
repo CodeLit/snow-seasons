@@ -78,24 +78,34 @@ export const smooth = (heights: Float32Array, passes = 3): Float32Array => {
   return from
 }
 
-/** Blurs the top of the snow along the run so it bridges the small steps between letters instead of copying them; it never sinks below the glyph. */
+/** Blurs the top of the snow along the run so it bridges the small steps between letters instead of copying them. It never sinks below the glyph nor rises above its own thickness. */
 const level = (run: Run): Run => {
   const top = smooth(Float32Array.from(run.top), 2)
-  return { ...run, top: run.top.map((_, i) => Math.min(top[i]!, run.base[i]! - MIN_HEIGHT)) }
+  return { ...run, top: run.top.map((_, i) => Math.max(run.base[i]! - PILE_CAP - SINK, Math.min(top[i]!, run.base[i]! - MIN_HEIGHT))) }
 }
 
-/** The smoothed pile as continuous runs, each ready to be drawn as one curve. */
-export const outline = (surface: Int16Array, heights: Float32Array): Run[] => {
+/**
+ * The smoothed pile as continuous runs, each ready to be drawn as one curve. A step between neighbouring columns taller than `jump`
+ * (CSS px) is another line of text, not a letter edge: the run ends there instead of bridging it.
+ */
+export const outline = (surface: Int16Array, heights: Float32Array, jump = Infinity): Run[] => {
   const soft = smooth(heights)
   const runs: Run[] = []
   let run: Run | undefined
+  let before = 0
   for (let column = 0; column <= soft.length; column++) {
     const rest = surface[column]
-    if (column < soft.length && rest !== undefined && rest >= 0 && soft[column]! >= MIN_HEIGHT) {
+    const covered = column < soft.length && rest !== undefined && rest >= 0 && soft[column]! >= MIN_HEIGHT
+    if (covered && run && Math.abs(rest! - before) > jump) {
+      if (run.x.length >= MIN_RUN) runs.push(level(run))
+      run = undefined
+    }
+    if (covered) {
+      before = rest!
       run ??= { x: [], top: [], base: [] }
       run.x.push((column + 0.5) * COLUMN)
-      run.top.push(rest - soft[column]!)
-      run.base.push(rest + SINK)
+      run.top.push(rest! - soft[column]!)
+      run.base.push(rest! + SINK)
     } else if (run) {
       if (run.x.length >= MIN_RUN) runs.push(level(run))
       run = undefined

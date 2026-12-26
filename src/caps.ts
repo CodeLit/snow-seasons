@@ -25,6 +25,8 @@ type Pile = {
   height: number
   /** Whether this module made the heading `position: relative`, so it can be put back. */
   positioned: boolean
+  /** The tallest step between neighbouring columns that still belongs to one line of text, in CSS px. */
+  jump: number
   /** Height each melting column loses per millisecond; 0 for a column that is not melting. */
   rate: Float32Array
   /** The selection covers the heading: no snow settles on it until the selection moves away. */
@@ -40,6 +42,9 @@ export interface Caps {
 }
 
 /** Paints each word of the element where the browser laid it out, so the mask follows wraps and fonts. */
+// Letters on the next line are about a line pitch (1 em or more) away; a cap next to a lowercase letter is a quarter of that.
+const LINE_STEP_EM = 0.6
+
 const paintText = (ctx: CanvasRenderingContext2D, el: HTMLElement, box: DOMRect) => {
   const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   const range = document.createRange()
@@ -50,7 +55,9 @@ const paintText = (ctx: CanvasRenderingContext2D, el: HTMLElement, box: DOMRect)
     for (const word of node.nodeValue!.matchAll(/\S+/g)) {
       range.setStart(node, word.index)
       range.setEnd(node, word.index + word[0].length)
-      const text = style.textTransform === 'uppercase' ? word[0].toUpperCase() : word[0]
+      // Marks (the breve of й, the dots of ё) are not surfaces: snow rests on the letter under them.
+      const shown = word[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
+      const text = style.textTransform === 'uppercase' ? shown.toUpperCase() : shown
       const ascent = ctx.measureText(text).fontBoundingBoxAscent
       for (const rect of range.getClientRects()) ctx.fillText(text, rect.left - box.left, rect.top - box.top + ascent + PILE_CAP)
     }
@@ -88,7 +95,7 @@ const draw = (pile: Pile, edge: string) => {
   ctx.shadowColor = edge
   ctx.shadowBlur = window.devicePixelRatio || 1
   ctx.shadowOffsetY = window.devicePixelRatio || 1
-  outline(pile.surface, pile.heights).forEach((run) => fill(ctx, run))
+  outline(pile.surface, pile.heights, pile.jump).forEach((run) => fill(ctx, run))
   pile.dirty = false
   pile.drawnAt = performance.now()
 }
@@ -134,7 +141,7 @@ const build = (el: HTMLElement, existing?: Pile): Pile => {
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box), surface, heights: new Float32Array(surface.length), dirty: false, drawnAt: 0, ...place(box), positioned, rate: new Float32Array(surface.length), held: false }
+  return { el, canvas, key: keyOf(el, box), surface, heights: new Float32Array(surface.length), dirty: false, drawnAt: 0, ...place(box), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false }
 }
 
 const place = (box: DOMRect) => ({ left: box.left + window.scrollX, top: box.top + window.scrollY, width: box.width, height: box.height })

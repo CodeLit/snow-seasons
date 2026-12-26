@@ -40,6 +40,14 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('heading piles', () => {
+  it('masks a letter with a mark as its base letter, so the mark is no surface', () => {
+    const painted: string[] = []
+    getContext = () => ({ ...ctx2d(), fillText: (text: string) => painted.push(text) })
+    heading('Снег, который остаётся 한글')
+    start().stop()
+    expect(painted).toEqual(['Снег,', 'которыи', 'остается', '한글'])
+  })
+
   it('skips a heading that takes no room instead of throwing', () => {
     boxed = false
     getContext = () => {
