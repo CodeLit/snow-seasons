@@ -3,6 +3,10 @@ name: demo
 on:
   push:
     branches: [main]
+  schedule:
+    # The social card switches to the Christmas one on Dec 20 and back on Jan 8 (demo/og-image.ts).
+    - cron: '0 6 20 12 *'
+    - cron: '0 6 8 1 *'
   workflow_dispatch:
 
 permissions:
