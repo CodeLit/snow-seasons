@@ -138,6 +138,19 @@ describe('on/off switch', () => {
     expect(hosts()).toBe(0)
   })
 
+  it('still fades out a layer that was made by a restart, without a fade-in', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    fx!.setOptions({ density: 2 })
+    await flush()
+    const host = document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
+    expect(host.style.opacity).toBe('1')
+    fx!.setEnabled(false)
+    expect(host.style.opacity).toBe('0')
+    expect(host.style.transition).toContain(`${FADE_MS}ms`)
+  })
+
   it('persists the off switch under the key, and a stored off keeps it off on the next visit', async () => {
     const engine = makeEngine()
     start(engine, { storageKey: 'mySwitch' })

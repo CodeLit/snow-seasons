@@ -117,8 +117,9 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   const makeHost = (fade: boolean) => {
     const host = document.createElement('div')
     host.setAttribute('aria-hidden', 'true')
-    // z -1: over the page background only, so content and sheets draw over the flakes.
-    host.style.cssText = `position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:${fade ? 0 : 1};transition:opacity ${fade ? FADE_MS : 0}ms ease`
+    // z -1: over the page background only, so content and sheets draw over the flakes. The transition is always on, so a layer made
+    // without a fade-in (a restart) still fades out when it is switched off.
+    host.style.cssText = `position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:${fade ? 0 : 1};transition:opacity ${FADE_MS}ms ease`
     document.body.append(host)
     if (fade) {
       void host.offsetWidth
