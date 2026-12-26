@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildOptions, type BuildInput } from '../src/looks.js'
 import { SEASONS } from '../src/season.js'
 
-const input: BuildInput = { season: 'christmas', wide: true, density: 1, size: 1, speed: 1, cursor: true, snow: '#fff', pixelRatio: 1, hover: false }
+const input: BuildInput = { season: 'christmas', wide: true, density: 1, size: 1, speed: 1, cursor: true, flakes: [], pixelRatio: 1, hover: false }
 const EMOJI_SEASONS = SEASONS.filter((season) => season !== 'christmas')
 
 describe('buildOptions', () => {

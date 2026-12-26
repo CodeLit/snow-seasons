@@ -33,15 +33,11 @@ export const DEFAULT_INTENSITY = 0.5
 // near ones larger and brighter.
 const FAR = { count: { phone: 28, wide: 70 }, size: { min: 2, max: 4 }, opacity: { min: 0.3, max: 0.55 }, speed: 1.2 }
 const NEAR = { count: { phone: 12, wide: 30 }, size: { min: 5, max: 9 }, opacity: { min: 0.6, max: 0.9 }, speed: 2.5 }
-const SPIN_SPEED = 8
+// About a turn per ten seconds.
+const SPIN_SPEED = 7
 // tsParticles draws an emoji into a bitmap exactly one em box big, and colour emoji glyphs overflow it (up to a fifth of the box on a side). It pads by this share of the radius.
 const EMOJI_PADDING = 0.2
 // Never set `move.drift`: tsParticles integrates it as a constant acceleration, so flakes keep speeding up until the page reloads.
-
-// One arm of a six-armed flake: a spoke with two forked tips, repeated three times, 60 degrees apart.
-const SPOKE = 'M0-9V9M0-5.5l-2.4-2.4M0-5.5l2.4-2.4M0 5.5l-2.4 2.4M0 5.5l2.4 2.4'
-const ARM_STEP_DEG = 60
-const VIEWBOX = 20
 
 // An emoji comes out about 1.85x its size (size 12-14 is 22-26 px, 15-17 is 28-32 px).
 const emojiLook = (emoji: string[], speed: [number, number]): Emoji => ({
@@ -57,13 +53,6 @@ export const EMOJI_LOOKS: Record<Exclude<Season, 'christmas'>, Emoji> = {
   valentine: emojiLook(['💗', '💕', '🩷'], [0.4, 1]),
   easter: emojiLook(['🌸', '🌼', '🌷'], [0.4, 1]),
   carnaval: emojiLook(['🎭', '🎉', '🎊'], [0.4, 1.1])
-}
-
-/** The flake glyph with the colour baked in, as a data URI: no request, so a strict connect-src still allows it. */
-export const flakeSrc = (color: string): string => {
-  const arms = [0, 1, 2].map((a) => `<path transform="rotate(${a * ARM_STEP_DEG})" d="${SPOKE}"/>`).join('')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round">${arms}</svg>`
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
 const scale = (range: Range, factor: number): Range => ({ min: range.min * factor, max: range.max * factor })
@@ -103,7 +92,8 @@ export interface BuildInput extends Omit<Tuning, 'density'> {
   density: number
   season: Season
   wide: boolean
-  snow: string
+  /** The Christmas flake images (`flakeSources` in glyphs.ts, loaded on demand); each flake picks one at random. */
+  flakes: { src: string; width: number; height: number }[]
   /** The canvas pixel ratio, which scales the emoji bitmap's padding like it scales the radius. */
   pixelRatio: number
   /** Hover state at build time, so the first frame already respects a held button. */
@@ -124,7 +114,7 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
       particles: {
         // The total; the near group takes its share first, the rest are far flakes.
         number: { value: far + near, density: { enable: false } },
-        shape: { type: 'image', options: { image: { src: flakeSrc(input.snow), width: VIEWBOX, height: VIEWBOX } } },
+        shape: { type: 'image', options: { image: input.flakes } },
         rotate: { value: { min: 0, max: 360 }, direction: 'random', animation: { enable: true, speed: SPIN_SPEED } },
         opacity: { value: FAR.opacity },
         size: { value: scale(FAR.size, size) },

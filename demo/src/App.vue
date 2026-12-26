@@ -4,7 +4,7 @@ import { SEASONS, type Season } from 'season-fx'
 import { SeasonFx } from 'season-fx/vue'
 import { siGithub, siNpm } from 'simple-icons'
 import {
-  CalendarDays, Check, Code, Copy, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
+  CalendarDays, Check, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
   PartyPopper, SlidersHorizontal, Snowflake, Sun, SunMoon, Volume2, VolumeX, Zap
 } from 'lucide-vue-next'
 import { highlight } from './highlight'
@@ -22,6 +22,7 @@ const size = ref(1)
 const speed = ref(1)
 const cursor = ref(true)
 const piles = ref(true)
+const melt = ref(true)
 const copied = ref(false)
 
 watch(theme, (value) => (document.documentElement.dataset.theme = value), { immediate: true })
@@ -43,6 +44,7 @@ const snippet = computed(() => {
   if (speed.value !== 1) props.push(`:speed="${speed.value}"`)
   if (!cursor.value) props.push(':cursor="false"')
   if (!piles.value && season.value === 'christmas') props.push(':piles="false"')
+  if (!melt.value) props.push(':melt="false"')
   return `<script setup>\nimport { SeasonFx } from 'season-fx/vue'\n<\/script>\n\n<template>\n  <SeasonFx ${props.join(' ')} />\n</template>`
 })
 
@@ -56,7 +58,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="melt" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -68,8 +70,10 @@ const copy = async () => {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="siNpm.path" /></svg>
         </a>
       </nav>
-      <h1>Snow that sticks</h1>
-      <p class="byline">by <a href="https://github.com/CodeLit">Codelit</a></p>
+      <div class="title">
+        <h1>Snow that sticks</h1>
+        <p class="byline">by <a href="https://github.com/CodeLit">Codelit</a></p>
+      </div>
       <p class="lede">
         season-fx puts a seasonal effect behind your page: falling flakes at Christmas, bats at Halloween, hearts, petals. At Christmas the
         flakes settle on the tops of your headings.
@@ -128,6 +132,7 @@ const copy = async () => {
           <label class="check"><input v-model="cursor" type="checkbox" data-testid="cursor" /><MousePointer2 class="ico" aria-hidden="true" />Flakes react to the cursor</label>
           <label class="check"><input v-model="piles" type="checkbox" :disabled="season !== 'christmas'" data-testid="piles" /><Mountain class="ico" aria-hidden="true" />Snow piles up on headings</label>
           <p v-if="season !== 'christmas'" class="hint">Piles are a Christmas thing.</p>
+          <label class="check"><input v-model="melt" type="checkbox" data-testid="melt" /><Droplets class="ico" aria-hidden="true" />Click a flake to melt it</label>
         </section>
 
         <section>

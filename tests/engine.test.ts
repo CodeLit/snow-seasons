@@ -29,6 +29,7 @@ vi.mock('@tsparticles/slim', () => ({
 
 const { loadSlim } = await import('@tsparticles/slim')
 const { createSeasonFx } = await import('../src/controller')
+await import('../src/glyphs')
 
 beforeEach(() => {
   vi.useFakeTimers()

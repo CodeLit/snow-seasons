@@ -1,0 +1,84 @@
+import { expect, test, type Page } from '@playwright/test'
+
+test.use({ viewport: { width: 1000, height: 700 } })
+
+// Client coordinates of the flake nearest the middle of the viewport, as the pointer would see it.
+const aim = (page: Page) =>
+  page.evaluate(() => {
+    const container = (window as any).__seasonFx.container()
+    const ratio = container.retina.pixelRatio
+    const flakes = container.particles.filter(() => true)
+    let best: any
+    let bestGap = Infinity
+    for (const p of flakes) {
+      const x = (p.position.x + p.offset.x) / ratio
+      const y = (p.position.y + p.offset.y) / ratio
+      const gap = Math.hypot(x - 500, y - 350)
+      if (gap < bestGap) [best, bestGap] = [{ x, y, radius: p.getRadius() / ratio }, gap]
+    }
+    return best as { x: number; y: number; radius: number }
+  })
+
+const count = (page: Page) => page.evaluate(() => (window as any).__seasonFx.container().particles.count as number)
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    ;(window as any).__clicks = 0
+    document.addEventListener('click', () => (window as any).__clicks++)
+  })
+  await page.waitForFunction(() => (window as any).__seasonFx?.container?.()?.particles?.count > 0, undefined, { polling: 50 })
+})
+
+test('a click on a flake melts it, the page still gets the click, and the field refills', async ({ page }) => {
+  const before = await count(page)
+  const { x, y } = await aim(page)
+  await page.mouse.click(x, y)
+  await expect.poll(() => page.evaluate(() => (window as any).__clicks)).toBe(1)
+  await page.waitForTimeout(700)
+  // The melted flake is gone and a new one has taken its place at the top.
+  await expect.poll(() => count(page), { timeout: 5000 }).toBe(before)
+})
+
+test('a click on a flake takes it out of the field while it melts', async ({ page }) => {
+  const { x, y } = await aim(page)
+  const sizes = await page.evaluate(
+    async ({ x, y }) => {
+      const container = (window as any).__seasonFx.container()
+      const ratio = container.retina.pixelRatio
+      const target = container.particles.filter(() => true).find((p: any) => Math.hypot((p.position.x + p.offset.x) / ratio - x, (p.position.y + p.offset.y) / ratio - y) < 2)
+      const start = target.size.value
+      await new Promise<void>((resolve) => {
+        document.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, isPrimary: true }))
+        document.dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, pointerId: 1, isPrimary: true }))
+        setTimeout(resolve, 150)
+      })
+      return { start, mid: target.size.value, gone: target.destroyed }
+    },
+    { x, y }
+  )
+  expect(sizes.mid).toBeLessThan(sizes.start)
+  expect(sizes.gone).toBe(false)
+})
+
+test('a drag across a flake leaves it alone', async ({ page }) => {
+  const before = await count(page)
+  const { x, y } = await aim(page)
+  await page.mouse.move(x - 40, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 40, y, { steps: 8 })
+  await page.mouse.up()
+  await page.waitForTimeout(700)
+  expect(await count(page)).toBe(before)
+})
+
+test('with melt off a click leaves the flake alone', async ({ page }) => {
+  await page.getByTestId('melt').uncheck()
+  const { x, y } = await aim(page)
+  const before = await page.evaluate(() => (window as any).__seasonFx.container().particles.filter(() => true).map((p: any) => p.size.value))
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(600)
+  const after = await page.evaluate(() => (window as any).__seasonFx.container().particles.filter(() => true).map((p: any) => p.size.value))
+  expect(after.length).toBe(before.length)
+  expect(Math.min(...after)).toBeGreaterThan(0.5)
+})

@@ -1,0 +1,69 @@
+import type { Container, Particle } from '@tsparticles/engine'
+
+/** How near a click has to be to a flake's edge, in CSS px. */
+export const MELT_REACH = 12
+/** The most a pointer may travel between press and release and still be a click, in CSS px. */
+export const CLICK_SLOP = 6
+export const MELT_MS = 400
+
+/** The flake whose edge is nearest to the point and within MELT_REACH of it. Positions are canvas px; `ratio` is the pixel ratio. */
+export const flakeAt = (container: Container, x: number, y: number): Particle | undefined => {
+  const ratio = container.retina.pixelRatio
+  let best: Particle | undefined
+  let bestGap = MELT_REACH
+  // One pass over the field at the moment of the click: with the density the layer has (about a hundred) a spatial index buys nothing.
+  for (const p of container.particles.filter(() => true)) {
+    const gap = Math.hypot((p.position.x + p.offset.x) / ratio - x, (p.position.y + p.offset.y) / ratio - y) - p.getRadius() / ratio
+    if (gap <= bestGap) {
+      best = p
+      bestGap = gap
+    }
+  }
+  return best
+}
+
+/** Shrinks and fades the flake, then removes it. A zero duration removes it at once. */
+export const melt = (particle: Particle, ms: number, done: () => void) => {
+  const size = particle.size.value
+  const opacity = particle.opacity?.value ?? 1
+  const start = performance.now()
+  const tick = (now: number) => {
+    const left = ms > 0 ? 1 - Math.min(1, (now - start) / ms) : 0
+    if (left > 0 && !particle.destroyed) {
+      particle.size.value = size * left
+      if (particle.opacity) particle.opacity.value = opacity * left
+      return void requestAnimationFrame(tick)
+    }
+    if (!particle.destroyed) particle.destroy()
+    done()
+  }
+  tick(start)
+}
+
+/**
+ * Melts the flake under a click or tap. Listens on the document in the capture phase and passively, and never stops or prevents anything,
+ * so the page's own handlers see every event. Returns the function that removes the listeners.
+ */
+export const startMelt = (getContainer: () => Container | undefined, enabled: () => boolean, ms: () => number, onMelted: () => void): (() => void) => {
+  let down: { id: number; x: number; y: number } | undefined
+  const press = (e: PointerEvent) => (down = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : undefined)
+  const release = (e: PointerEvent) => {
+    const start = down
+    down = undefined
+    const container = getContainer()
+    if (!start || start.id !== e.pointerId || !container || !enabled()) return
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > CLICK_SLOP) return
+    const flake = flakeAt(container, e.clientX, e.clientY)
+    if (flake) melt(flake, ms(), onMelted)
+  }
+  const cancel = () => (down = undefined)
+  const options = { capture: true, passive: true }
+  document.addEventListener('pointerdown', press, options)
+  document.addEventListener('pointerup', release, options)
+  document.addEventListener('pointercancel', cancel, options)
+  return () => {
+    document.removeEventListener('pointerdown', press, options)
+    document.removeEventListener('pointerup', release, options)
+    document.removeEventListener('pointercancel', cancel, options)
+  }
+}

@@ -1,6 +1,7 @@
 import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
+import { MELT_MS, startMelt } from './melt.js'
 import { DEFAULT_INTENSITY, WIDE_FROM, buildOptions, countScale, groupCounts, type Tokens, type Tuning } from './looks.js'
 import { activeSeason, seasonOverride, type Season, type SeasonOverride } from './season.js'
 
@@ -24,6 +25,8 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   tokens?: Partial<Tokens>
   /** Heading piles at Christmas. Default true. */
   piles?: boolean
+  /** A click or tap on a flake melts it, and a new one falls in its place. Default true. */
+  melt?: boolean
   /** Which elements the snow piles on. Default `main h1, main h2`. */
   pileSelector?: string
   /** The date to resolve the season for. Default now. */
@@ -78,7 +81,7 @@ const defaultEngine = (): Promise<Engine> =>
   }))
 
 export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
-  let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, pileSelector: DEFAULT_SELECTOR, urlOverride: true, ...input }
+  let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, melt: true, pileSelector: DEFAULT_SELECTOR, urlOverride: true, ...input }
   const storageKey = input.storageKey ?? 'seasonFx'
   const loadEngine = input.loadEngine ?? defaultEngine
 
@@ -159,11 +162,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     return glow
   }
 
-  const optionsFor = (season: Season, wide: boolean): ISourceOptions =>
+  // The flake glyphs are a chunk of their own: only Christmas downloads them.
+  const optionsFor = async (season: Season, wide: boolean): Promise<ISourceOptions> =>
     buildOptions({
       season,
       wide,
-      snow: tokens.snow,
+      flakes: season === 'christmas' ? (await import('./glyphs.js')).flakeSources(tokens.snow) : [],
       density: countScale(options.density, intensity),
       size: options.size,
       speed: options.speed,
@@ -181,7 +185,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     if (season === 'halloween') layer.host.append((layer.glow = glowOf(tokens.glow)))
     layer.host.append(canvasHost)
     gate ??= createHoverGate(applyHover)
-    const container = await tsParticles.load({ element: canvasHost, options: optionsFor(season, layer.wide) })
+    const container = await tsParticles.load({ element: canvasHost, options: await optionsFor(season, layer.wide) })
     if (mine !== run || !container) {
       container?.destroy()
       layer.host.remove()
@@ -208,8 +212,10 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const container = layer?.container
     if (!layer || !container) return
     const want = groupCounts(layer.season, layer.wide, countScale(options.density, intensity))
-    const near = container.particles.filter((p) => p.group === 'near').length
-    const have = { near, far: container.particles.count - near }
+    // A flake that was just destroyed stays in the list until the engine's next frame.
+    const alive = container.particles.filter((p) => !p.destroyed)
+    const near = alive.filter((p) => p.group === 'near').length
+    const have = { near, far: alive.length - near }
     for (const [name, group] of [['far', undefined], ['near', 'near']] as const) {
       for (let i = have[name]; i < want[name]; i++) {
         container.particles.addParticle({ x: Math.random() * container.canvas.size.width, y: 0 }, undefined, group)
@@ -238,7 +244,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const spots = layer.container.particles.filter(() => true).map((p) => ({ x: p.position.x, y: p.position.y }))
     layer.container.destroy()
     layer.container = undefined
-    const next = await (await loadEngine()).load({ element: layer.canvasHost, options: optionsFor(layer.season, layer.wide) })
+    const next = await (await loadEngine()).load({ element: layer.canvasHost, options: await optionsFor(layer.season, layer.wide) })
     if (mine !== run || !next) return next?.destroy()
     next.particles.filter(() => true).forEach((p, i) => spots[i] && Object.assign(p.position, spots[i]))
     layer.container = next
@@ -259,6 +265,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   reducedQuery.addEventListener('change', onReduced)
   darkQuery.addEventListener('change', refreshTokens)
   document.addEventListener('visibilitychange', syncPause)
+  const stopMelt = startMelt(() => current?.container, () => options.melt !== false, () => (reducedQuery.matches ? 0 : MELT_MS), adjust)
 
   // A change of level or mute: remembered, reported, then shown. Crossing between running and not fades; a level change inside running is live.
   const commit = (wasRunning: boolean) => {
@@ -321,6 +328,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       reducedQuery.removeEventListener('change', onReduced)
       darkQuery.removeEventListener('change', refreshTokens)
       document.removeEventListener('visibilitychange', syncPause)
+      stopMelt()
     }
   }
 }

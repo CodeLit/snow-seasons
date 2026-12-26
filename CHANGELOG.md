@@ -4,7 +4,19 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `melt` option (default on): a click or tap on a flake melts it away in 0.4 s. The page still gets the click, and a drag never melts anything.
+- Christmas flakes are six snowflake outlines at random angles and slow spin, in two depths, instead of one shape.
+
+### Changed
+
+- Heading piles are drawn as one smoothed, off-white outline with a soft shadow under it, redrawn at most every 100 ms and never measuring the page each frame. No dark rim on dark pages, no stair steps.
+- The demo credit sits beside the title.
+
 ### Fixed
+
+- The field refills after a flake is removed from outside the intensity control (a melted flake no longer leaves a permanent gap).
 
 - Emoji flakes (Halloween, Valentine, Easter, Carnaval) are no longer cropped at the edges. tsParticles cached each glyph in a bitmap exactly one em box big, and colour emoji overflow that box; the bitmap now has padding, scaled by the pixel ratio.
 - Snow no longer speeds up the longer the page stays open. The `move.drift` option was a constant sideways acceleration, so flakes kept gaining speed until they streaked across the screen; a reload hid it. The option is gone (flakes still start at a random angle). Playwright tests now check the speed after five minutes, after a pointer sweep and after a long hidden tab.

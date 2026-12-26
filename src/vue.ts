@@ -21,6 +21,7 @@ export const SeasonFx = defineComponent({
     speed: { type: Number, default: 1 },
     cursor: { type: Boolean, default: true },
     piles: { type: Boolean, default: true },
+    melt: { type: Boolean, default: true },
     pileSelector: { type: String, default: 'main h1, main h2' }
   },
   emits: { 'update:intensity': (_value: number) => true, 'update:muted': (_muted: boolean) => true },
@@ -35,6 +36,7 @@ export const SeasonFx = defineComponent({
       speed: props.speed,
       cursor: props.cursor,
       piles: props.piles,
+      melt: props.melt,
       pileSelector: props.pileSelector
     })
 

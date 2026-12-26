@@ -103,6 +103,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `speed`        | `number`                                                      | `1`                 | Multiplies fall speed.                                                                             |
 | `cursor`       | `boolean`                                                     | `true`              | Flakes glide round the mouse and lean with it. Mouse and trackpad only.                            |
 | `piles`        | `boolean`                                                     | `true`              | Christmas snow settles on headings.                                                                |
+| `melt`         | `boolean`                                                     | `true`              | A click or tap on a flake melts it (0.4 s) and a new one falls in. A drag melts nothing; the click still reaches the page. |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
 | `date` *core*  | `Date`                                                        | now                 | The date to resolve the season for.                                                                |
 | `onChange` *core* | `(state: { intensity: number; muted: boolean }) => void`   |                     | Called when either changes. The component emits `update:intensity` and `update:muted` instead.     |
@@ -117,7 +118,7 @@ The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` 
 
 | Season     | Window (local date)                                   | Look                               |
 | ---------- | ----------------------------------------------------- | ---------------------------------- |
-| Christmas  | 20 Dec to 7 Jan                                       | six-armed snowflakes, two depths   |
+| Christmas  | 20 Dec to 7 Jan                                       | six snowflake outlines, two depths |
 | Halloween  | 25 Oct to 1 Nov                                       | bats and leaves, a glow at the bottom |
 | Valentine  | 10 to 14 Feb                                          | hearts                             |
 | Easter     | Good Friday to Easter Monday                          | blossoms                           |
@@ -134,7 +135,7 @@ The effect takes its colours from three CSS custom properties on `<html>`. Defin
 ```css
 :root {
   --season-snow: #8fa6c1;                       /* flakes: pale blue-grey reads on a light page */
-  --season-snow-edge: rgba(15, 23, 42, 0.35);   /* drop shadow under the heading piles */
+  --season-snow-edge: rgba(15, 23, 42, 0.35);   /* soft shadow under the heading piles; transparent on a dark page */
   --season-glow: rgba(249, 115, 22, 0.28);      /* Halloween glow along the bottom edge */
 }
 :root[data-theme='dark'] {
@@ -187,8 +188,9 @@ Measured with `npm run size` (gzip, minified):
 
 | What                                          | Size         | When it loads                    |
 | --------------------------------------------- | ------------ | -------------------------------- |
-| season-fx core (dates, looks, piles, gate)    | 7.0 kB       | with your app                    |
+| season-fx core (dates, looks, piles, gate)    | 7.6 kB       | with your app                    |
 | tsParticles engine and slim bundle, 11 chunks | 69.7 kB      | only inside a season window      |
+| Snowflake outlines                            | 5.9 kB       | only for Christmas               |
 
 ## Heading piles
 
@@ -223,6 +225,7 @@ Releases: tag `vX.Y.Z` and the `publish` workflow runs `npm publish --provenance
   codump, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): a hidden collision mask of the text, where a flake that
   reaches a glyph pixel stays. The code here is written from scratch, and the algorithm is adapted: columns, a capped height and a
   landing line instead of a pixel-exact mask.
+- The six snowflake outlines are from [magic-snowflakes](https://github.com/hcodes/snowflakes) 7.1.0 by hcodes (MIT).
 
 ## License
 
