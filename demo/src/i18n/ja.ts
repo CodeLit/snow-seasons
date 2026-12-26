@@ -38,6 +38,7 @@ export const ja: Messages = {
   pilesHint: '雪が積もるのはクリスマスだけです。',
   melt: '雪をクリックして溶かす',
   meltHover: 'ホバーで溶かす',
+  keepPiles: '再読み込み後も雪を残す',
   band: '上部の帯の中だけに表示する',
   brand: 'ブランドカラーと細い縁を使う',
   copy: 'コピー',

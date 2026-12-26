@@ -38,6 +38,7 @@ export const zh: Messages = {
   pilesHint: '积雪只在圣诞节出现。',
   melt: '点击雪花使其融化',
   meltHover: '悬停融化',
+  keepPiles: '刷新后保留积雪',
   band: '只在顶部一条区域显示效果',
   brand: '使用带细边的品牌色',
   copy: '复制',

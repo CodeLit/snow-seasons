@@ -38,6 +38,7 @@ export const pt: Messages = {
   pilesHint: 'Os montes são coisa de Natal.',
   melt: 'Clique em um floco para derretê-lo',
   meltHover: 'Derreter ao passar o mouse',
+  keepPiles: 'Manter a neve ao recarregar',
   band: 'Efeito só em uma faixa no topo',
   brand: 'Cores da marca com borda fina',
   copy: 'Copiar',

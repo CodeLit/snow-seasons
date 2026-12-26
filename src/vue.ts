@@ -25,6 +25,7 @@ export const SeasonFx = defineComponent({
     bandAnchor: { type: String, default: undefined },
     piles: { type: Boolean, default: true },
     melt: { type: [Boolean, String] as PropType<boolean | 'click' | 'hover'>, default: true },
+    keepPiles: { type: [Boolean, String] as PropType<false | 'session' | 'local'>, default: 'session' },
     pileSelector: { type: String, default: 'main h1, main h2' }
   },
   emits: { 'update:intensity': (_value: number) => true, 'update:muted': (_muted: boolean) => true },
@@ -43,6 +44,7 @@ export const SeasonFx = defineComponent({
       bandAnchor: props.bandAnchor,
       piles: props.piles,
       melt: props.melt,
+      keepPiles: props.keepPiles,
       pileSelector: props.pileSelector
     })
 

@@ -38,6 +38,7 @@ export const de: Messages = {
   pilesHint: 'Schneehaufen gibt es nur zu Weihnachten.',
   melt: 'Flocke anklicken, um sie zu schmelzen',
   meltHover: 'Beim Überfahren schmelzen',
+  keepPiles: 'Schnee beim Neuladen behalten',
   band: 'Effekt nur in einem Streifen oben',
   brand: 'Markenfarben mit dünnem Rand',
   copy: 'Kopieren',

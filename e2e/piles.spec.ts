@@ -321,3 +321,32 @@ test.describe('wrapped headings and marks', () => {
     expect(Math.abs(withMark - plain)).toBeLessThan(3)
   })
 })
+
+test.describe('snow kept over a reload', () => {
+  test.setTimeout(4 * 60 * SECOND)
+
+  // The reload runs the page's pagehide flush; the fresh page then builds from the saved columns on its first scan.
+  const reloaded = async (page: Page) => {
+    await page.reload()
+    await page.waitForFunction(() => (window as any).__seasonFx?.container?.()?.particles?.count > 0, undefined, { polling: 50 })
+    await run(page, 1)
+    return ink(page)
+  }
+
+  test('a pile is back after a reload, as tall as it was', async ({ page }) => {
+    await bootFast(page)
+    await run(page, 60)
+    const before = (await ink(page)).tallest
+    expect(before).toBeGreaterThan(8)
+    expect(Math.abs((await reloaded(page)).tallest - before)).toBeLessThanOrEqual(6)
+  })
+
+  test('with the option off nothing is kept', async ({ page }) => {
+    await bootFast(page)
+    await page.getByTestId('keep').uncheck()
+    await run(page, 60)
+    const before = (await ink(page)).tallest
+    expect(before).toBeGreaterThan(8)
+    expect((await reloaded(page)).tallest).toBeLessThan(before / 2)
+  })
+})

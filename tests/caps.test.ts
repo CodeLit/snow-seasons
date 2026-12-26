@@ -2,6 +2,7 @@
 import type { Container } from '@tsparticles/engine'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FADE_MS, startCaps } from '../src/caps'
+import { keyOf as keepKey, load, save } from '../src/keep'
 
 let boxed = true
 let getContext: () => unknown
@@ -46,6 +47,31 @@ describe('heading piles', () => {
     heading('Снег, который остаётся 한글')
     start().stop()
     expect(painted).toEqual(['Снег,', 'которыи', 'остается', '한글'])
+  })
+
+  it('puts a kept pile back on the heading, over its width, and keeps it kept', () => {
+    sessionStorage.clear()
+    const h = heading()
+    // The stored pile is 30 columns wide; the heading has 60 (120 px).
+    save('session', 'christmas', new Map([[keepKey(h, 0), new Float32Array(30).fill(2)]]))
+    const container = { retina: { pixelRatio: 1 }, canvas: { size: { width: 120 } }, particles: { filter: () => [] } } as unknown as Container
+    getContext = () => ({ ...ctx2d(), beginPath() {}, moveTo() {}, quadraticCurveTo() {}, lineTo() {}, closePath() {}, fill() {} })
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+    const caps = startCaps(() => container, 'h1', 'rgba(0,0,0,.3)', () => false, () => 1, () => 0, { mode: 'session', season: 'christmas' })
+    frames.splice(0).forEach((cb) => cb(0))
+    caps.stop()
+    vi.unstubAllGlobals()
+    const again = load('session', 'christmas').get(keepKey(h, 0))!
+    expect(again).toHaveLength(60)
+    expect(Math.max(...again)).toBeCloseTo(2, 1)
+  })
+
+  it('saves nothing when keeping is off', () => {
+    sessionStorage.clear()
+    heading()
+    start().stop()
+    expect(sessionStorage.getItem('seasonFxPiles')).toBeNull()
   })
 
   it('skips a heading that takes no room instead of throwing', () => {

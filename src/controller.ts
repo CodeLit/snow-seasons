@@ -2,6 +2,7 @@ import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { MELT_MS, startMelt } from './melt.js'
+import type { KeepMode } from './keep.js'
 import { carryOver, snapshot, type Spot } from './morph.js'
 import { DEFAULT_INTENSITY, WIDE_FROM, buildOptions, countScale, groupCounts, type Tokens, type Tuning } from './looks.js'
 import { activeSeason, seasonOverride, type Season, type SeasonOverride } from './season.js'
@@ -37,6 +38,8 @@ export interface SeasonFxOptions extends Partial<Tuning> {
    * melts the flakes the pointer passes over and the piles under it (a fine pointer only). `true` is `'click'`, `false` turns melting off.
    */
   melt?: boolean | 'click' | 'hover'
+  /** Where the heading piles are kept, so a reload does not clear them: this tab (`'session'`, the default), the browser (`'local'`), or nowhere (`false`). A pile older than a day is dropped. */
+  keepPiles?: false | KeepMode
   /** Which elements the snow piles on. Default `main h1, main h2`. */
   pileSelector?: string
   /** The date to resolve the season for. Default now. */
@@ -100,7 +103,7 @@ const defaultEngine = (): Promise<Engine> =>
   }))
 
 export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
-  let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, melt: true, pileSelector: DEFAULT_SELECTOR, urlOverride: true, ...input }
+  let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, melt: true, keepPiles: 'session' as false | KeepMode, pileSelector: DEFAULT_SELECTOR, urlOverride: true, ...input }
   const storageKey = input.storageKey ?? 'seasonFx'
   const loadEngine = input.loadEngine ?? defaultEngine
 
@@ -235,7 +238,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     adjust()
     if (season === 'christmas' && options.piles && options.pileSelector && !inBand()) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs)
+        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined)
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
       }
@@ -358,7 +361,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       const before = options
       options = { ...options, ...next }
       if (next.tokens) refreshTokens()
-      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'pileSelector', 'area', 'bandHeight', 'bandAnchor'] as const
+      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'area', 'bandHeight', 'bandAnchor'] as const
       // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
       if (looks.some((k) => before[k] !== options[k])) sync(resolveSeason() !== current?.season)
     },

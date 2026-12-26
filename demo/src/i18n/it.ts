@@ -38,6 +38,7 @@ export const it: Messages = {
   pilesHint: 'I cumuli sono roba di Natale.',
   melt: 'Clicca un fiocco per scioglierlo',
   meltHover: 'Sciogli al passaggio',
+  keepPiles: 'Mantieni la neve al ricaricamento',
   band: 'Effetto solo in una fascia in alto',
   brand: 'Colori del brand con un bordo sottile',
   copy: 'Copia',

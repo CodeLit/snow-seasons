@@ -1,10 +1,12 @@
 import type { Container, Particle } from '@tsparticles/engine'
 import { MELT_MS, MELT_REACH } from './melt.js'
+import { keyOf as keepKey, load, resample, save, type KeepMode } from './keep.js'
 import { COLUMN, PILE_CAP, deposit, landingColumn, outline, surfaceOf, type Run } from './pile.js'
 
 // Snow that settles on the letters of the page headings: each text is painted once on an offscreen canvas, and a flake that
 // reaches a glyph pixel stays there (idea after codump, CC BY 4.0, see pile.ts).
 const SCAN_MS = 500
+const SAVE_MS = 2000
 /** A pile is redrawn at most this often, however many flakes land. */
 const REDRAW_MS = 100
 const PILE_COLOR = '#f4f7fb'
@@ -25,6 +27,8 @@ type Pile = {
   height: number
   /** Whether this module made the heading `position: relative`, so it can be put back. */
   positioned: boolean
+  /** The key the heights are kept under, when they are kept. */
+  keep?: string
   /** The tallest step between neighbouring columns that still belongs to one line of text, in CSS px. */
   jump: number
   /** Height each melting column loses per millisecond; 0 for a column that is not melting. */
@@ -156,6 +160,7 @@ const release = (pile: Pick<Pile, 'el' | 'canvas' | 'positioned'>) => {
  * `busy` holds everything still while the page is dragged, zoomed or scrolled: no landing, no rebuild, no redraw.
  * `rate` scales how fast the piles grow, read at every landing so a live change applies at once.
  * `meltMs` is how long a melt takes; 0 clears at once. Selecting a heading's text melts its pile and keeps it bare until the selection moves on.
+ * `keep` stores each pile (about every 2 s and when the page is left) and puts it back when the page opens again.
  */
 export const startCaps = (
   getContainer: () => Container | undefined,
@@ -163,18 +168,33 @@ export const startCaps = (
   edge: string,
   busy: () => boolean,
   rate: () => number = () => 1,
-  meltMs: () => number = () => MELT_MS
+  meltMs: () => number = () => MELT_MS,
+  keep?: { mode: KeepMode; season: string }
 ): Caps => {
   const piles = new Map<HTMLElement, Pile>()
   const melting = new Set<Pile>()
   let edgeColor = edge
   let selectionMoved = false
+  const kept = keep ? load(keep.mode, keep.season) : new Map<string, Float32Array>()
+  let unsaved = false
+  // A column that is melting, or under a selection, is kept as melted.
+  const bare = (pile: Pile) => pile.heights.map((h, c) => (pile.held || pile.rate[c]! > 0 ? 0 : h))
+  const flush = () => {
+    if (!keep || !unsaved) return
+    unsaved = false
+    save(keep.mode, keep.season, new Map([...piles.values()].filter((pile) => pile.keep).map((pile) => [pile.keep!, bare(pile)])))
+  }
+  const paint = (pile: Pile) => {
+    draw(pile, edgeColor)
+    unsaved = true
+  }
 
   // A heading is rebuilt only when its text, font or size changed.
   const sync = () => {
     if (busy() || document.hidden) return
     // A heading that takes no room (a hidden panel's) has no glyphs to mask, and reading its empty canvas throws.
-    const els = new Set([...document.querySelectorAll<HTMLElement>(selector)].filter(hasRoom))
+    const matches = [...document.querySelectorAll<HTMLElement>(selector)]
+    const els = new Set(matches.filter(hasRoom))
     for (const [el, pile] of piles) {
       if (els.has(el)) continue
       release(pile)
@@ -188,7 +208,17 @@ export const startCaps = (
         Object.assign(pile, place(box))
         continue
       }
-      piles.set(el, build(el, pile))
+      const next = build(el, pile)
+      if (keep) {
+        // The snow stays through a resize or a font swap (same text), and comes back from storage the first time the heading is built.
+        next.keep = keepKey(el, matches.indexOf(el))
+        const was = pile && pile.key.startsWith(`${el.textContent}|`) ? pile.heights : kept.get(next.keep)
+        if (was) {
+          next.heights = resample(was, next.heights.length)
+          next.dirty = true
+        }
+      }
+      piles.set(el, next)
       resizes.observe(el)
     }
   }
@@ -218,7 +248,7 @@ export const startCaps = (
       else pile.heights[c] = 0
     }
     if (ms > 0) melting.add(pile)
-    else draw(pile, edgeColor)
+    else paint(pile)
   }
 
   const thaw = (pile: Pile, elapsed: number) => {
@@ -229,7 +259,7 @@ export const startCaps = (
       if (pile.heights[c] === 0) pile.rate[c] = 0
       else left = true
     }
-    draw(pile, edgeColor)
+    paint(pile)
     if (!left) melting.delete(pile)
   }
 
@@ -263,10 +293,12 @@ export const startCaps = (
     const ratio = container.retina.pixelRatio
     const open = live.filter((pile) => !pile.held)
     container.particles.filter(() => true).forEach((particle) => settle(container, particle, ratio, open))
-    live.filter((pile) => pile.dirty && now - pile.drawnAt >= REDRAW_MS).forEach((pile) => draw(pile, edgeColor))
+    live.filter((pile) => pile.dirty && now - pile.drawnAt >= REDRAW_MS).forEach(paint)
   }
 
   const scan = setInterval(sync, SCAN_MS)
+  const saver = keep ? setInterval(flush, SAVE_MS) : 0
+  document.addEventListener('pagehide', flush)
   const onSelection = () => (selectionMoved = true)
   document.addEventListener('selectionchange', onSelection, { passive: true })
   frame = requestAnimationFrame(step)
@@ -285,8 +317,11 @@ export const startCaps = (
       }
     },
     stop(fade = false) {
+      flush()
       cancelAnimationFrame(frame)
       clearInterval(scan)
+      clearInterval(saver)
+      document.removeEventListener('pagehide', flush)
       document.removeEventListener('selectionchange', onSelection)
       melting.clear()
       resizes.disconnect()

@@ -38,6 +38,7 @@ export const ko: Messages = {
   pilesHint: '눈 쌓임은 크리스마스에만 있습니다.',
   melt: '눈송이를 클릭하면 녹음',
   meltHover: '마우스를 올리면 녹음',
+  keepPiles: '새로고침 후에도 눈 유지',
   band: '상단 띠 안에만 효과 표시',
   brand: '얇은 테두리가 있는 브랜드 색 사용',
   copy: '복사',

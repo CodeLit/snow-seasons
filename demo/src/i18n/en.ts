@@ -37,6 +37,7 @@ export const en = {
   pilesHint: 'Piles are a Christmas thing.',
   melt: 'Click a flake to melt it',
   meltHover: 'Melt on hover',
+  keepPiles: 'Keep snow on reload',
   band: 'Keep the effect in a strip at the top',
   brand: 'Use brand colours with a thin edge',
   copy: 'Copy',

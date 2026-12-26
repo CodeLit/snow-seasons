@@ -38,6 +38,7 @@ export const fr: Messages = {
   pilesHint: 'Les congères, c’est pour Noël.',
   melt: 'Cliquez sur un flocon pour le faire fondre',
   meltHover: 'Fondre au survol',
+  keepPiles: 'Garder la neige au rechargement',
   band: 'Effet limité à une bande en haut',
   brand: 'Couleurs de marque avec un fin liseré',
   copy: 'Copier',
