@@ -4,7 +4,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
-## [0.1.2] - 2026-12-26
+## [1.0.0] - 2026-12-26
+
+First stable release: the public API (createSeasonFx, snow-seasons/vue, snow-seasons/react, options) now follows semver.
 
 ### Added
 
