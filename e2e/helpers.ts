@@ -50,6 +50,22 @@ export const boot = async (page: Page, url = '/') => {
   await page.waitForFunction(() => (window as any).__seasonFx?.container?.()?.particles?.count > 0)
 }
 
+/** Steps a simulated clock until the engine has made its first flakes. */
+export const untilFlakes = async (page: Page) => {
+  while (!(await page.evaluate(() => (window as any).__seasonFx?.container?.()?.particles?.count > 0))) await page.clock.runFor(100)
+}
+
+/**
+ * Boots on a fixed date with the clock paused: only `clock.runFor` moves time, so the seeded snowfall is the same on every machine.
+ * A running fake clock still follows real time between steps, which made each run differ.
+ */
+export const bootFrozen = async (page: Page, url = '/') => {
+  await page.clock.install({ time: new Date('2026-12-25T10:00:00') })
+  await page.goto(url)
+  await page.clock.pauseAt(new Date('2026-12-25T10:00:10'))
+  await untilFlakes(page)
+}
+
 /** The effect layers on the page: one while it runs, none while it is off; a fading one still counts until it is removed. */
 export const layers = (page: Page) => page.locator('body > div[data-season-fx]')
 

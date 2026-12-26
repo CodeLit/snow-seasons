@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, setLevel, test } from './helpers'
+import { bootFrozen, expect, setLevel, test } from './helpers'
 
 // The calibration is on-screen px/s on a 1728 px wide display: the reference look falls at 60, full intensity at 209.
 test.use({ viewport: { width: 1728, height: 1000 } })
@@ -43,9 +43,7 @@ const measure = async (page: Page, seconds: number) => {
 const pick = (page: Page, name: string) => page.getByRole('button', { name }).evaluate((el) => (el as HTMLElement).click())
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.install()
-  await page.goto('/')
-  await page.waitForFunction(() => (window as any).__seasonFx?.container?.()?.particles?.count > 0, undefined, { polling: 50 })
+  await bootFrozen(page)
   await page.clock.runFor(5000)
 })
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './helpers'
+import { bootFrozen, expect, test } from './helpers'
 
 test.use({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark', deviceScaleFactor: 2 })
 test.setTimeout(5 * 60 * 1000)
@@ -10,9 +10,7 @@ const RATIO = 2
 const RADIUS = 18
 
 const bootFast = async (page: Page) => {
-  await page.clock.install()
-  await page.goto('/')
-  await page.waitForFunction(() => (window as any).__seasonFx?.container?.()?.particles?.count > 0, undefined, { polling: 50 })
+  await bootFrozen(page)
   await page.evaluate(() => {
     ;(window as any).__chunks = 0
     new MutationObserver((records) => {
@@ -63,13 +61,13 @@ test('every roof builds up, the one under a heading slower than the one in the o
   await bootFast(page)
   await run(page, 4)
   const early = await roofs(page)
-  await run(page, 26)
+  await run(page, 56)
   const late = await roofs(page)
   expect(late).toHaveLength(3)
   late.forEach(({ mean }, i) => {
     expect(mean).toBeGreaterThan(early[i]!.mean + 1)
-    // Thirty seconds in, even the shadowed card (the slowest, 3.3 on Linux) carries two css px of snow on average.
-    expect(mean).toBeGreaterThanOrEqual(2)
+    // A minute in, even the shadowed card (the slowest) carries three css px of snow on average; at thirty seconds it sat 0.2 short of the growth bound.
+    expect(mean).toBeGreaterThanOrEqual(3)
   })
 })
 

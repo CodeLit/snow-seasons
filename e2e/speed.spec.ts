@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { bootFrozen, expect, test } from './helpers'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -36,9 +37,7 @@ const expectSteady = (ratio: number) => {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.install()
-  await page.goto('/')
-  await page.waitForFunction(() => (window as any).__seasonFx?.container?.()?.particles?.count > 0, undefined, { polling: 50 })
+  await bootFrozen(page)
 })
 
 test('flakes keep their speed over five minutes of idling', async ({ page }) => {

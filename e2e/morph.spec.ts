@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test, layers } from './helpers'
+import { bootFrozen, expect, test, layers } from './helpers'
 
 const MAX_DRIFT = 8
 
@@ -18,16 +18,15 @@ const spots = (page: Page) =>
 const pick = (page: Page, name: string) => page.getByRole('button', { name }).evaluate((el) => (el as HTMLElement).click())
 
 // The controller has no container while the new field loads, so a gone one is not a switch yet.
-const switched = (page: Page) =>
-  page.waitForFunction(() => {
+const switched = async (page: Page) => {
+  while (!(await page.evaluate(() => {
     const now = (window as any).__seasonFx.container()
     return now && now !== (window as any).__old
-  }, undefined, { polling: 50 })
+  }))) await page.clock.runFor(50)
+}
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.install()
-  await page.goto('/')
-  await page.waitForFunction(() => (window as any).__seasonFx?.container?.()?.particles?.count > 0, undefined, { polling: 50 })
+  await bootFrozen(page)
   await page.clock.runFor(3000)
 })
 
@@ -39,12 +38,12 @@ test('a season switch keeps every flake where it is and eases the count', async 
   })
   await pick(page, 'Easter')
   await switched(page)
+  const { old, next } = await spots(page)
   await page.clock.runFor(100)
 
   // Both fields are on screen at once: the old one fading, the new one rising. Neither is ever empty.
   await expect(layers(page)).toHaveCount(2)
   expect(await layers(page).first().evaluate((el) => (el as HTMLElement).style.opacity)).toBe('0')
-  const { old, next } = await spots(page)
   expect(old).toHaveLength(before)
   expect(next.length).toBeGreaterThan(0)
   expect(next.length).toBeLessThan(before)
