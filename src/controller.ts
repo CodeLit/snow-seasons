@@ -2,6 +2,7 @@ import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { MELT_MS, startMelt } from './melt.js'
+import { carryOver, snapshot, type Spot } from './morph.js'
 import { DEFAULT_INTENSITY, WIDE_FROM, buildOptions, countScale, groupCounts, type Tokens, type Tuning } from './looks.js'
 import { activeSeason, seasonOverride, type Season, type SeasonOverride } from './season.js'
 
@@ -31,8 +32,11 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   bandAnchor?: string
   /** Heading piles at Christmas. Default true. Off in a band, which does not cover the headings. */
   piles?: boolean
-  /** A click or tap on a flake melts it, and a new one falls in its place. Default true. */
-  melt?: boolean
+  /**
+   * A click or tap on a flake melts it, and a new one falls in its place; selecting a heading's text melts its pile. `'hover'` also
+   * melts the flakes the pointer passes over and the piles under it (a fine pointer only). `true` is `'click'`, `false` turns melting off.
+   */
+  melt?: boolean | 'click' | 'hover'
   /** Which elements the snow piles on. Default `main h1, main h2`. */
   pileSelector?: string
   /** The date to resolve the season for. Default now. */
@@ -83,7 +87,7 @@ const colours = (value: string | string[] | undefined): string[] =>
 const DEFAULT_SELECTOR = 'main h1, main h2'
 const THEME_ATTRS = ['class', 'style', 'data-theme', 'data-color-mode']
 
-type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; container?: Container; caps?: Caps; season: Season; wide: boolean }
+type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; container?: Container; caps?: Caps; season: Season; wide: boolean; stopMorph?: () => void }
 type Stored = { intensity?: number; level?: number; muted?: boolean }
 
 let engine: Promise<Engine> | undefined
@@ -138,12 +142,15 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   let current: Layer | undefined
   const fading = new Set<Layer>()
   let gate: HoverGate | undefined
+  // Where the last running field's flakes were, until the next one is built and picks them up.
+  let carry: Spot[] | undefined
 
   const applyHover = () => setHover(current?.container, options.cursor && Boolean(gate?.allowed()))
   const syncPause = () => (document.hidden ? current?.container?.pause() : current?.container?.play())
 
   const destroyLayer = (layer: Layer) => {
     fading.delete(layer)
+    layer.stopMorph?.()
     layer.container?.destroy()
     layer.container = undefined
     layer.host.remove()
@@ -222,11 +229,13 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     layer.container = container
     current = layer
     syncPause()
+    if (carry) layer.stopMorph = carryOver(container, carry, FADE_MS)
+    carry = undefined
     // The level may have moved while the engine was loading.
     adjust()
     if (season === 'christmas' && options.piles && options.pileSelector && !inBand()) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY)
+        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs)
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
       }
@@ -255,9 +264,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   // Reconciles the screen with the wanted state. Every call supersedes the ones before it, including a load still in flight.
   const sync = (fade: boolean) => {
     const mine = ++run
+    // A rebuild of the same run (a second switch before the first has loaded) keeps the spots it already has.
+    if (current?.container) carry = snapshot(current.container)
     if (current) dismiss(current, fade && !reducedQuery.matches)
     current = undefined
     const season = running() && !reducedQuery.matches ? resolveSeason() : null
+    if (!season) carry = undefined
     if (season) void mount(season, mine, fade && !reducedQuery.matches)
   }
 
@@ -293,7 +305,11 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   reducedQuery.addEventListener('change', onReduced)
   darkQuery.addEventListener('change', refreshTokens)
   document.addEventListener('visibilitychange', syncPause)
-  const stopMelt = startMelt(() => current?.container, () => options.melt !== false, () => (reducedQuery.matches ? 0 : MELT_MS), adjust)
+  const meltMs = () => (reducedQuery.matches ? 0 : MELT_MS)
+  const stopMelt = startMelt(() => current?.container, () => options.melt !== false, meltMs, adjust, {
+    on: () => options.melt === 'hover',
+    also: (x, y) => current?.caps?.meltAt(x, y)
+  })
 
   // A change of level or mute: remembered, reported, then shown. Crossing between running and not fades; a level change inside running is live.
   const commit = (wasRunning: boolean) => {
@@ -343,7 +359,8 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       options = { ...options, ...next }
       if (next.tokens) refreshTokens()
       const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'pileSelector', 'area', 'bandHeight', 'bandAnchor'] as const
-      if (looks.some((k) => before[k] !== options[k])) sync(false)
+      // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
+      if (looks.some((k) => before[k] !== options[k])) sync(resolveSeason() !== current?.season)
     },
     refreshTokens,
     destroy() {

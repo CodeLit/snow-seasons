@@ -24,10 +24,10 @@ const makeEngine = (delay = 0) => {
       for (let i = 0; i < delay; i++) await Promise.resolve()
       const total = (options.particles!.number as { value: number }).value
       const near = (options.particles!.groups as { near?: { number: { value: number } } } | undefined)?.near?.number.value ?? 0
-      type Flake = { group?: string; position: { x: number; y: number }; interactivity: { events: { onHover: { enable: boolean } } } }
+      type Flake = { group?: string; position: { x: number; y: number }; velocity: { x: number; y: number }; retina: { moveSpeed: number }; interactivity: { events: { onHover: { enable: boolean } } } }
       const list: Flake[] = []
       const add = (group?: string, at?: { x: number; y: number }) => {
-        const flake: Flake = { group, position: at ? { ...at } : { x: list.length * 10, y: list.length * 20 }, interactivity: { events: { onHover: { enable: true } } } }
+        const flake: Flake = { group, position: at ? { ...at } : { x: list.length * 10, y: list.length * 20 }, velocity: { x: 0, y: 1 }, retina: { moveSpeed: group === 'near' ? 2 : 1 }, interactivity: { events: { onHover: { enable: true } } } }
         list.push(flake)
         return flake
       }
@@ -135,6 +135,53 @@ describe('window', () => {
     expect(host.style.zIndex).toBe('-1')
     expect(host.style.pointerEvents).toBe('none')
     expect(host.style.position).toBe('fixed')
+  })
+
+  it('a season switch keeps the flakes where they were and cross-fades the layers', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    const old = [...engine.live][0]!
+    old.particles.filter(() => true).forEach((p, i) => Object.assign(p.position, { x: 5 + i, y: 7 + i }))
+    fx!.setOptions({ season: 'easter' })
+    await flush()
+    const next = [...engine.live].find((c) => c !== old)!
+    // Easter holds 18 flakes on a wide window, all of them where the first 18 Christmas flakes were.
+    const moved = next.particles.filter(() => true)
+    expect(moved).toHaveLength(18)
+    moved.forEach((p, i) => expect(p.position).toEqual({ x: 5 + i, y: 7 + i }))
+    expect(hosts()).toBe(2)
+    await fade()
+    expect(engine.live.has(old)).toBe(false)
+    expect(hosts()).toBe(1)
+  })
+
+  it('a second switch before the first has loaded still starts from the first field', async () => {
+    const engine = makeEngine(5)
+    start(engine)
+    await flush()
+    const first = [...engine.live][0]!
+    first.particles.filter(() => true).forEach((p, i) => Object.assign(p.position, { x: 100 + i, y: 3 }))
+    fx!.setOptions({ season: 'easter' })
+    fx!.setOptions({ season: 'valentine' })
+    await flush()
+    const last = [...engine.live].find((c) => c !== first)!
+    expect(last.particles.filter(() => true)[0]!.position).toEqual({ x: 100, y: 3 })
+  })
+
+  it('the speed eases from the old one to the new over the fade', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    const old = [...engine.live][0]!
+    const speedOf = (c: Fake) => c.particles.filter(() => true)[0] as unknown as { retina: { moveSpeed: number } }
+    speedOf(old).retina.moveSpeed = 4
+    fx!.setOptions({ season: 'easter' })
+    await flush()
+    const next = [...engine.live].find((c) => c !== old)!
+    expect(speedOf(next).retina.moveSpeed).toBeCloseTo(4, 3)
+    await vi.advanceTimersByTimeAsync(FADE_MS + 50)
+    expect(speedOf(next).retina.moveSpeed).toBeCloseTo(1, 3)
   })
 
   it('reads ?season= from the URL unless told not to', async () => {
