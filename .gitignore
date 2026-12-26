@@ -3,4 +3,5 @@ dist/
 dist-pack/
 dist-demo/
 test-results/
+coverage/
 *.tgz

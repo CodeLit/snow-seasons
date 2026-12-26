@@ -2,6 +2,7 @@
 
 [![build](https://github.com/CodeLit/snow-seasons/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeLit/snow-seasons/actions/workflows/ci.yml)
 [![tests](https://github.com/CodeLit/snow-seasons/actions/workflows/test.yml/badge.svg)](https://github.com/CodeLit/snow-seasons/actions/workflows/test.yml)
+[![coverage](https://img.shields.io/badge/coverage%20gate-lines%2090%25%20%C2%B7%20branches%2085%25-brightgreen)](vitest.config.ts)
 [![npm](https://img.shields.io/npm/v/snow-seasons)](https://www.npmjs.com/package/snow-seasons)
 [![license](https://img.shields.io/npm/l/snow-seasons)](LICENSE)
 
