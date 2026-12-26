@@ -200,7 +200,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       try {
         layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY)
       } catch (error) {
-        console.warn('season-fx: heading piles failed to start', error)
+        console.warn('snow-and-seasons: heading piles failed to start', error)
       }
     }
   }

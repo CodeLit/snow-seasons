@@ -1,9 +1,9 @@
-# season-fx
+# snow-and-seasons
 
 [![build](https://github.com/CodeLit/season-fx/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeLit/season-fx/actions/workflows/ci.yml)
 [![tests](https://github.com/CodeLit/season-fx/actions/workflows/test.yml/badge.svg)](https://github.com/CodeLit/season-fx/actions/workflows/test.yml)
-[![npm](https://img.shields.io/npm/v/season-fx)](https://www.npmjs.com/package/season-fx)
-[![license](https://img.shields.io/npm/l/season-fx)](LICENSE)
+[![npm](https://img.shields.io/npm/v/snow-and-seasons)](https://www.npmjs.com/package/snow-and-seasons)
+[![license](https://img.shields.io/npm/l/snow-and-seasons)](LICENSE)
 
 **[Live demo and playground](https://codelit.github.io/season-fx/)**
 
@@ -21,10 +21,10 @@ built needs to change.
 ## Install
 
 ```sh
-npm install season-fx
+npm install snow-and-seasons
 ```
 
-`vue` is an optional peer dependency, needed only for `season-fx/vue`. tsParticles (`@tsparticles/engine` and `@tsparticles/slim`, pinned
+`vue` is an optional peer dependency, needed only for `snow-and-seasons/vue`. tsParticles (`@tsparticles/engine` and `@tsparticles/slim`, pinned
 to 4.6.0) comes with the package.
 
 ## Use it
@@ -33,7 +33,7 @@ to 4.6.0) comes with the package.
 
 ```vue
 <script setup>
-import { SeasonFx } from 'season-fx/vue'
+import { SeasonFx } from 'snow-and-seasons/vue'
 </script>
 
 <template>
@@ -46,7 +46,7 @@ A switch for your visitors is one `v-model` away. The choice is kept in `localSt
 ```vue
 <script setup>
 import { ref } from 'vue'
-import { SeasonFx } from 'season-fx/vue'
+import { SeasonFx } from 'snow-and-seasons/vue'
 const intensity = ref(0.5)
 const muted = ref(false)
 </script>
@@ -65,7 +65,7 @@ in `<ClientOnly>` is optional.
 
 ```vue
 <script setup>
-import { SeasonFx } from 'season-fx/vue'
+import { SeasonFx } from 'snow-and-seasons/vue'
 </script>
 
 <template>
@@ -77,7 +77,7 @@ import { SeasonFx } from 'season-fx/vue'
 ### Without a framework
 
 ```ts
-import { createSeasonFx } from 'season-fx'
+import { createSeasonFx } from 'snow-and-seasons'
 
 const fx = createSeasonFx({ density: 1.5 })
 fx.setIntensity(0.8) // more flakes, added live, nothing restarts
@@ -188,7 +188,7 @@ Measured with `npm run size` (gzip, minified):
 
 | What                                          | Size         | When it loads                    |
 | --------------------------------------------- | ------------ | -------------------------------- |
-| season-fx core (dates, looks, piles, gate)    | 7.6 kB       | with your app                    |
+| snow-and-seasons core (dates, looks, piles, gate)    | 7.6 kB       | with your app                    |
 | tsParticles engine and slim bundle, 11 chunks | 69.7 kB      | only inside a season window      |
 | Snowflake outlines                            | 5.9 kB       | only for Christmas               |
 
