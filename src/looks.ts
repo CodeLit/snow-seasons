@@ -2,8 +2,10 @@ import type { ISourceOptions } from '@tsparticles/engine'
 import type { Season } from './season.js'
 
 export interface Tokens {
-  /** Flake colour. */
-  snow: string
+  /** Flake colour; a list (or a comma-separated CSS value) gives each flake one of them at random. */
+  snow: string | string[]
+  /** Optional thin edge round each flake, in the same order as `snow`, so flakes read on a page of their own colour. */
+  snowRim?: string | string[]
   /** Edge of the heading piles: the drop shadow that lifts white snow off a light page. Transparent on dark. */
   snowEdge: string
   /** Halloween glow along the bottom edge. */

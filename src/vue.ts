@@ -20,6 +20,9 @@ export const SeasonFx = defineComponent({
     size: { type: Number, default: 1 },
     speed: { type: Number, default: 1 },
     cursor: { type: Boolean, default: true },
+    area: { type: String as PropType<'page' | 'band'>, default: 'page' },
+    bandHeight: { type: Number, default: 240 },
+    bandAnchor: { type: String, default: undefined },
     piles: { type: Boolean, default: true },
     melt: { type: Boolean, default: true },
     pileSelector: { type: String, default: 'main h1, main h2' }
@@ -35,6 +38,9 @@ export const SeasonFx = defineComponent({
       size: props.size,
       speed: props.speed,
       cursor: props.cursor,
+      area: props.area,
+      bandHeight: props.bandHeight,
+      bandAnchor: props.bandAnchor,
       piles: props.piles,
       melt: props.melt,
       pileSelector: props.pileSelector

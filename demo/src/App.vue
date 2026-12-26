@@ -5,7 +5,7 @@ import { SeasonFx } from 'snow-seasons/vue'
 import { siGithub, siNpm } from 'simple-icons'
 import {
   CalendarDays, Check, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
-  PartyPopper, SlidersHorizontal, Snowflake, Sun, SunMoon, Volume2, VolumeX, Zap
+  LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sun, SunMoon, Volume2, VolumeX, Zap
 } from 'lucide-vue-next'
 import { highlight } from './highlight'
 
@@ -17,6 +17,10 @@ const intensity = ref<number>()
 const muted = ref<boolean>()
 const season = ref<Season>('christmas')
 const theme = ref<'light' | 'dark'>(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+const band = ref(false)
+const brand = ref(false)
+// A page's own palette: three brand colours, each with a darker edge so the flakes read on light and dark.
+const BRAND = { snow: ['#2563eb', '#7c3aed', '#ffffff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }
 const density = ref(1)
 const size = ref(1)
 const speed = ref(1)
@@ -45,6 +49,8 @@ const snippet = computed(() => {
   if (!cursor.value) props.push(':cursor="false"')
   if (!piles.value && season.value === 'christmas') props.push(':piles="false"')
   if (!melt.value) props.push(':melt="false"')
+  if (band.value) props.push('area="band"')
+  if (brand.value) props.push(`:tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }"`)
   return `<script setup>\nimport { SeasonFx } from 'snow-seasons/vue'\n<\/script>\n\n<template>\n  <SeasonFx ${props.join(' ')} />\n</template>`
 })
 
@@ -58,7 +64,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="melt" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="melt" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -133,6 +139,8 @@ const copy = async () => {
           <label class="check"><input v-model="piles" type="checkbox" :disabled="season !== 'christmas'" data-testid="piles" /><Mountain class="ico" aria-hidden="true" />Snow piles up on headings</label>
           <p v-if="season !== 'christmas'" class="hint">Piles are a Christmas thing.</p>
           <label class="check"><input v-model="melt" type="checkbox" data-testid="melt" /><Droplets class="ico" aria-hidden="true" />Click a flake to melt it</label>
+          <label class="check"><input v-model="band" type="checkbox" data-testid="band" /><LayoutPanelTop class="ico" aria-hidden="true" />Keep the effect in a strip at the top</label>
+          <label class="check"><input v-model="brand" type="checkbox" :disabled="season !== 'christmas'" data-testid="brand" /><Palette class="ico" aria-hidden="true" />Use brand colours with a thin edge</label>
         </section>
 
         <section>

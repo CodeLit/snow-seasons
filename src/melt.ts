@@ -6,9 +6,13 @@ export const MELT_REACH = 12
 export const CLICK_SLOP = 6
 export const MELT_MS = 400
 
-/** The flake whose edge is nearest to the point and within MELT_REACH of it. Positions are canvas px; `ratio` is the pixel ratio. */
+/** The flake whose edge is nearest to the viewport point and within MELT_REACH of it. Positions are canvas px; `ratio` is the pixel ratio. */
 export const flakeAt = (container: Container, x: number, y: number): Particle | undefined => {
   const ratio = container.retina.pixelRatio
+  // A band layer does not start at the viewport's corner.
+  const origin = container.canvas?.domElement?.getBoundingClientRect()
+  x -= origin?.left ?? 0
+  y -= origin?.top ?? 0
   let best: Particle | undefined
   let bestGap = MELT_REACH
   // One pass over the field at the moment of the click: with the density the layer has (about a hundred) a spatial index buys nothing.

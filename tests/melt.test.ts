@@ -46,6 +46,15 @@ describe('flakeAt', () => {
   })
 })
 
+describe('flakeAt in a band', () => {
+  it('measures from the canvas corner, which is not the viewport corner', () => {
+    const p = flake(100, 50, 8)
+    const inBand = { ...field([p]), canvas: { domElement: { getBoundingClientRect: () => ({ left: 0, top: 300 }) } } } as unknown as Container
+    expect(flakeAt(inBand, 100, 350)).toBe(p)
+    expect(flakeAt(inBand, 100, 50)).toBeUndefined()
+  })
+})
+
 describe('melt', () => {
   it('shrinks and fades the flake over the duration, then removes it', () => {
     const p = flake(0, 0, 10)

@@ -97,11 +97,14 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `season`       | `'christmas' \| 'halloween' \| 'valentine' \| 'easter' \| 'carnaval' \| 'off'` | by date | Forces a season, or `'off'`. Without it the local date decides.                      |
 | `urlOverride`  | `boolean`                                                     | `true`              | Honour `?season=<id>` and `?season=off` in the URL; `?snow=1` means Christmas.                      |
 | `storageKey`   | `string`                                                      | `'seasonFx'`        | The `localStorage` key of the saved intensity and mute.                                                    |
-| `tokens`       | `{ snow?, snowEdge?, glow? }`                                 | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
+| `tokens`       | `{ snow?, snowRim?, snowEdge?, glow? }`                                 | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
 | `density`      | `number`                                                      | `1`                 | Multiplies the number of particles, on top of `intensity`.                                                                |
 | `size`         | `number`                                                      | `1`                 | Multiplies particle size.                                                                          |
 | `speed`        | `number`                                                      | `1`                 | Multiplies fall speed.                                                                             |
 | `cursor`       | `boolean`                                                     | `true`              | Flakes glide round the mouse and lean with it. Mouse and trackpad only.                            |
+| `area`         | `'page' \| 'band'`                                            | `'page'`            | `'band'` keeps the effect in a strip at the top of the page: flakes fade in at its top and are gone before its bottom edge, so nothing crosses the text below. Piles are off in a band. |
+| `bandHeight`   | `number`                                                      | `240`               | Height of the band in CSS px. The flake count follows the band's share of the viewport.            |
+| `bandAnchor`   | `string`                                                      |                     | A CSS selector: the band starts at the top of that element instead of the top of the page.         |
 | `piles`        | `boolean`                                                     | `true`              | Christmas snow settles on headings.                                                                |
 | `melt`         | `boolean`                                                     | `true`              | A click or tap on a flake melts it (0.4 s) and a new one falls in. A drag melts nothing; the click still reaches the page. |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
@@ -109,7 +112,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `onChange` *core* | `(state: { intensity: number; muted: boolean }) => void`   |                     | Called when either changes. The component emits `update:intensity` and `update:muted` instead.     |
 | `loadEngine` *core* | `() => Promise<Engine>`                                  | tsParticles         | Replaces the dynamic import of tsParticles. Meant for tests.                                       |
 
-Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector` or `season` restarts the effect in place. Changing `tokens`
+Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place. Changing `tokens`
 recolours it and keeps the flakes where they are.
 
 The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` and `container()` (the live tsParticles container, for diagnostics).
@@ -150,6 +153,14 @@ on their own. If your theme switch works another way, call `refreshTokens()`. A 
 is rebuilt and each flake is put back where it was, so the snow does not jump.
 
 Pass `tokens` to skip the CSS: `<SeasonFx :tokens="{ snow: '#fff' }" />`. Values are plain colours, not `var(...)`.
+
+For your brand colours give `snow` a list (or a comma-separated `--season-snow`): each Christmas flake picks one at random. `snowRim`
+(`--season-snow-rim`) is an optional list of edge colours in the same order, a thin line round each flake so white and pale flakes
+still read on a light page. It works in page mode and in a band.
+
+```vue
+<SeasonFx area="band" :tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }" />
+```
 
 Missing tokens fall back to `#e2e8f0` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow).
 

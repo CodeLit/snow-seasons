@@ -23,7 +23,13 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   storageKey?: string
   /** Colours. A missing one is read from the CSS custom property `--season-snow`, `--season-snow-edge` or `--season-glow`. */
   tokens?: Partial<Tokens>
-  /** Heading piles at Christmas. Default true. */
+  /** `'page'` fills the viewport; `'band'` keeps the effect in a strip of `bandHeight` px at the top of the page, fading in and out. Default `'page'`. */
+  area?: 'page' | 'band'
+  /** Height of the band in CSS px. Default 240. */
+  bandHeight?: number
+  /** A CSS selector: the band starts at the top of this element instead of the top of the page. */
+  bandAnchor?: string
+  /** Heading piles at Christmas. Default true. Off in a band, which does not cover the headings. */
   piles?: boolean
   /** A click or tap on a flake melts it, and a new one falls in its place. Default true. */
   melt?: boolean
@@ -64,8 +70,16 @@ export interface SeasonFx {
   destroy(): void
 }
 
-const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowEdge: '--season-snow-edge', glow: '--season-glow' }
-const TOKEN_FALLBACK: Tokens = { snow: '#e2e8f0', snowEdge: 'rgba(15, 23, 42, 0.35)', glow: 'rgba(249, 115, 22, 0.25)' }
+const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowRim: '--season-snow-rim', snowEdge: '--season-snow-edge', glow: '--season-glow' }
+const TOKEN_FALLBACK = { snow: '#e2e8f0', snowRim: '', snowEdge: 'rgba(15, 23, 42, 0.35)', glow: 'rgba(249, 115, 22, 0.25)' }
+const BAND_HEIGHT = 240
+// Transparent at the top and over the last fifth, so flakes ease in and are gone before the text below.
+const BAND_MASK = 'linear-gradient(to bottom, transparent, #000 12%, #000 80%, transparent)'
+
+type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; glow: string }
+// A CSS value is one colour or a comma-separated list; commas inside rgb( ) or hsl( ) do not split it.
+const colours = (value: string | string[] | undefined): string[] =>
+  (Array.isArray(value) ? value : (value ?? '').split(/,(?![^(]*\))/)).map((c) => c.trim()).filter(Boolean)
 const DEFAULT_SELECTOR = 'main h1, main h2'
 const THEME_ATTRS = ['class', 'style', 'data-theme', 'data-color-mode']
 
@@ -108,10 +122,10 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
-  const resolveTokens = (): Tokens => {
+  const resolveTokens = (): Resolved => {
     const style = getComputedStyle(document.documentElement)
     const pick = (key: keyof Tokens) => options.tokens?.[key] || style.getPropertyValue(TOKEN_VARS[key]).trim() || TOKEN_FALLBACK[key]
-    return { snow: pick('snow'), snowEdge: pick('snowEdge'), glow: pick('glow') }
+    return { snow: colours(pick('snow')), snowRim: colours(pick('snowRim')), snowEdge: String(pick('snowEdge')), glow: String(pick('glow')) }
   }
   let tokens = resolveTokens()
 
@@ -143,12 +157,22 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     setTimeout(() => destroyLayer(layer), FADE_MS)
   }
 
+  const inBand = () => options.area === 'band'
+  const bandHeight = () => Math.max(1, options.bandHeight ?? BAND_HEIGHT)
+  // A band holds only the share of the flakes a full page would, so its density matches the page's.
+  const countFactor = () => countScale(options.density, intensity) * (inBand() ? Math.min(1, bandHeight() / window.innerHeight) : 1)
+
   const makeHost = (fade: boolean) => {
     const host = document.createElement('div')
     host.setAttribute('aria-hidden', 'true')
     // z -1: over the page background only, so content and sheets draw over the flakes. The transition is always on, so a layer made
     // without a fade-in (a restart) still fades out when it is switched off.
-    host.style.cssText = `position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:${fade ? 0 : 1};transition:opacity ${FADE_MS}ms ease`
+    // shortcut: a band is placed once, so a layout shift above its anchor leaves it behind until the next restart.
+    const top = options.bandAnchor ? (document.querySelector(options.bandAnchor)?.getBoundingClientRect().top ?? 0) + window.scrollY : 0
+    const place = inBand()
+      ? `position:absolute;left:0;right:0;top:${top}px;height:${bandHeight()}px;overflow:hidden;-webkit-mask-image:${BAND_MASK};mask-image:${BAND_MASK}`
+      : 'position:fixed;inset:0'
+    host.style.cssText = `${place};z-index:-1;pointer-events:none;opacity:${fade ? 0 : 1};transition:opacity ${FADE_MS}ms ease`
     document.body.append(host)
     if (fade) {
       void host.offsetWidth
@@ -165,14 +189,14 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
 
   // Each season's images are a chunk of their own: a page only downloads the season it is in.
   const imagesFor = async (season: Season) =>
-    season === 'christmas' ? (await import('./glyphs.js')).flakeSources(tokens.snow) : (await import('./art.js')).artSources(season)
+    season === 'christmas' ? (await import('./glyphs.js')).flakeSources(tokens.snow, tokens.snowRim) : (await import('./art.js')).artSources(season)
 
   const optionsFor = async (season: Season, wide: boolean): Promise<ISourceOptions> =>
     buildOptions({
       season,
       wide,
       images: await imagesFor(season),
-      density: countScale(options.density, intensity),
+      density: countFactor(),
       size: options.size,
       speed: options.speed,
       cursor: options.cursor,
@@ -199,7 +223,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     syncPause()
     // The level may have moved while the engine was loading.
     adjust()
-    if (season === 'christmas' && options.piles && options.pileSelector) {
+    if (season === 'christmas' && options.piles && options.pileSelector && !inBand()) {
       try {
         layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY)
       } catch (error) {
@@ -214,7 +238,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const layer = current
     const container = layer?.container
     if (!layer || !container) return
-    const want = groupCounts(layer.season, layer.wide, countScale(options.density, intensity))
+    const want = groupCounts(layer.season, layer.wide, countFactor())
     // A flake that was just destroyed stays in the list until the engine's next frame.
     const alive = container.particles.filter((p) => !p.destroyed)
     const near = alive.filter((p) => p.group === 'near').length
@@ -257,7 +281,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
 
   const refreshTokens = () => {
     const next = resolveTokens()
-    if (next.snow === tokens.snow && next.snowEdge === tokens.snowEdge && next.glow === tokens.glow) return
+    if (JSON.stringify(next) === JSON.stringify(tokens)) return
     tokens = next
     void recolour()
   }
@@ -317,7 +341,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       const before = options
       options = { ...options, ...next }
       if (next.tokens) refreshTokens()
-      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'pileSelector'] as const
+      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'pileSelector', 'area', 'bandHeight', 'bandAnchor'] as const
       if (looks.some((k) => before[k] !== options[k])) sync(false)
     },
     refreshTokens,

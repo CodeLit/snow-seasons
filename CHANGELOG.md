@@ -4,6 +4,11 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `area: 'band'` with `bandHeight` and `bandAnchor`: the effect stays in a strip at the top of the page (or of an element), fading in at its top and out over its last fifth, with the flake count scaled to the strip. Heading piles are off in a band.
+- `snow` tokens take a list of colours, each flake picks one, and the new `snowRim` token adds a thin edge in the same order. Works in page mode too.
+
 ## [0.1.1] - 2026-12-25
 
 ### Added

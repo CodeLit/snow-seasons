@@ -526,3 +526,70 @@ describe('destroy', () => {
     expect(engine.all.every((c) => c.destroyed)).toBe(true)
   })
 })
+
+describe('band', () => {
+  const host = () => document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
+
+  it('is a strip of bandHeight at the top of the page that fades out before its bottom edge, with no piles', async () => {
+    const engine = makeEngine()
+    start(engine, { area: 'band', bandHeight: 200, piles: true })
+    await flush()
+    expect(host().style.position).toBe('absolute')
+    expect(host().style.height).toBe('200px')
+    expect(host().style.overflow).toBe('hidden')
+    expect(host().style.maskImage || host().style.getPropertyValue('mask-image') || host().getAttribute('style')).toContain('linear-gradient')
+    expect(document.querySelectorAll('canvas.season-fx-pile')).toHaveLength(0)
+  })
+
+  it('holds the page-sized share of flakes, not a full page of them', async () => {
+    const page = makeEngine()
+    start(page)
+    await flush()
+    const full = flakesIn(page.live)
+    fx!.destroy()
+    const band = makeEngine()
+    start(band, { area: 'band', bandHeight: 240 })
+    await flush()
+    expect(flakesIn(band.live)).toBeLessThan(full / 2)
+    expect(flakesIn(band.live)).toBeGreaterThan(0)
+  })
+
+  it('starts at the top of the anchor element', async () => {
+    document.body.innerHTML = '<main id="a"></main>'
+    document.getElementById('a')!.getBoundingClientRect = () => ({ top: 90 }) as DOMRect
+    const engine = makeEngine()
+    start(engine, { area: 'band', bandAnchor: '#a' })
+    await flush()
+    expect(host().style.top).toBe('90px')
+  })
+
+  it('goes back to a fixed full-page layer when set back to page', async () => {
+    const engine = makeEngine()
+    start(engine, { area: 'band' })
+    await flush()
+    fx!.setOptions({ area: 'page' })
+    await flush()
+    expect(host().style.position).toBe('fixed')
+  })
+})
+
+describe('brand colours', () => {
+  it('gives each flake one of several token colours, and a comma list from CSS splits outside rgb()', async () => {
+    const engine = makeEngine()
+    document.documentElement.style.setProperty('--season-snow', 'rgb(1, 2, 3), #abcdef')
+    start(engine)
+    await flush()
+    const images = ((engine.all[0]!.options.particles!.shape as unknown as { options: { image: { src: string }[] } }).options.image).map((i) => decodeURIComponent(i.src))
+    expect(images).toHaveLength(12)
+    expect(images.filter((svg) => svg.includes('fill="rgb(1, 2, 3)"'))).toHaveLength(6)
+    expect(images.filter((svg) => svg.includes('fill="#abcdef"'))).toHaveLength(6)
+  })
+
+  it('adds a rim from the rim token in page mode too', async () => {
+    const engine = makeEngine()
+    start(engine, { tokens: { snow: ['#fff', '#08f'], snowRim: ['#ccc', '#04a'] } })
+    await flush()
+    const images = ((engine.all[0]!.options.particles!.shape as unknown as { options: { image: { src: string }[] } }).options.image).map((i) => decodeURIComponent(i.src))
+    expect(images.filter((svg) => svg.includes('fill="#08f" stroke="#04a"'))).toHaveLength(6)
+  })
+})
