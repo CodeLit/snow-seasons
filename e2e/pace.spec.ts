@@ -18,7 +18,7 @@ const spots = (page: Page) =>
       .map((p: any) => ({ id: p.id, x: p.position.x, y: p.position.y }))
   )
 
-// Mean px/s down and across over `seconds`; a flake that wrapped to the top in between is not a measurement.
+// Mean px/s down and across over `seconds`; a flake that wrapped in between is not a measurement.
 const measure = async (page: Page, seconds: number) => {
   const down: number[] = []
   const across: number[] = []
@@ -29,7 +29,8 @@ const measure = async (page: Page, seconds: number) => {
     const was = new Map(before.map((p: any) => [p.id, p]))
     for (const p of after) {
       const q: any = was.get(p.id)
-      if (!q || p.y - q.y < -50) continue
+      // Neither a wrap to the top nor one to the other side is a step.
+      if (!q || p.y - q.y < -50 || Math.abs(p.x - q.x) > 50) continue
       down.push(((p.y - q.y) * 1000) / STEP_MS)
       across.push((Math.abs(p.x - q.x) * 1000) / STEP_MS)
     }

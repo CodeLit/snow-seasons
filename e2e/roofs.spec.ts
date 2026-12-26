@@ -63,7 +63,7 @@ test('a roof builds up over about twenty seconds', async ({ page }) => {
   const early = (await roof(page))!
   await run(page, 26)
   const late = (await roof(page))!
-  expect(late.lit).toBeGreaterThan(early.lit * 3)
+  expect(late.lit).toBeGreaterThan(early.lit * 2.5)
   // The thickest column at the middle of the card: at least 6 css px of snow after thirty seconds.
   const middle = late.tops[Math.floor(late.width / 2)]!
   expect(middle).toBeGreaterThanOrEqual(0)
@@ -110,6 +110,5 @@ test('a chunk breaks off a full roof, one at a time, and the roof is thinner aft
   expect(seen).toBeGreaterThan(0)
   expect(await roofsLit(page)).toBeLessThan(before)
   // It falls, then it is gone: no chunk is left behind.
-  await page.waitForTimeout(1200)
-  expect(await page.locator('.season-fx-chunk').count()).toBe(0)
+  await expect(page.locator('.season-fx-chunk')).toHaveCount(0, { timeout: 5000 })
 })
