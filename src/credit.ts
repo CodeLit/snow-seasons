@@ -48,6 +48,7 @@ a:hover { text-decoration: underline; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }`
 
 /**
+ * @internal Not part of the documented API: it signs the author's own pages.
  * Registers `<codelit-credit variant="byline|foot" lang="…">`. The language is the `lang` attribute, else the nearest ancestor's
  * (normally `<html lang>`, watched for changes), else the browser's. Importing this module touches nothing; call it in the browser (a
  * Vue plugin, `onMounted`, a Nuxt client plugin). Safe to call twice and a no-op where there is no DOM.

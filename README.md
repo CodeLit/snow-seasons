@@ -194,39 +194,6 @@ content, the flakes hide behind it; make that element transparent or put the bac
 - Pointer reaction is mouse and trackpad only. Touch screens get the falling snow without the hover logic.
 - The off switch is yours to place; the `intensity` and `muted` models and the `localStorage` key make it a two-line job. Offer it.
 
-## Credit element
-
-`snow-seasons/credit` is a small custom element, separate from the snow bundle, that signs a page "by Codelit" in handwriting:
-
-```ts
-import { defineCredit } from 'snow-seasons/credit'
-
-defineCredit() // in the browser: onMounted, a Nuxt client plugin; importing alone does nothing
-```
-
-```html
-<codelit-credit variant="byline"></codelit-credit> <!-- or variant="foot" -->
-```
-
-Colour the link with `--codelit-credit-color` (default `currentColor`); the word before it takes the text colour around it.
-
-The wording follows the language: the element's own `lang` attribute, else the nearest ancestor's (normally `<html lang>`, watched for changes), else the browser's. English, Russian, Ukrainian, Spanish, Portuguese, German, French, Italian, Chinese, Japanese, Korean and Kazakh are built in; anything else reads English. "Codelit" is always the link.
-
-```html
-<codelit-credit lang="de"></codelit-credit> <!-- von Codelit -->
-```
-
-The font (Caveat 600) ships in the package as three subsets (Latin, Cyrillic, Cyrillic extended) and a browser fetches only the ones the text uses. Chinese, Japanese and Korean have no Caveat glyphs and read in the system font, a little smaller.
-
-In Vue and Nuxt tell the template compiler the tag is not a component:
-
-```ts
-// vite.config.ts (Vue)
-vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === 'codelit-credit' } } })
-// nuxt.config.ts
-vue: { compilerOptions: { isCustomElement: (tag) => tag === 'codelit-credit' } }
-```
-
 ## Size
 
 Measured with `npm run size` (gzip, minified):
@@ -275,7 +242,7 @@ The very first publish is manual, because the trusted publisher can only be set 
   reaches a glyph pixel stays. The code here is written from scratch, and the algorithm is adapted: columns, a capped height and a
   landing line instead of a pixel-exact mask.
 - The bats, leaves, hearts and blossoms are filled icons from [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT), tinted per piece; the confetti and petals are plain shapes.
-- The credit element's font is [Caveat](https://github.com/googlefonts/caveat) by The Caveat Project Authors, under the
+- The handwriting font in the package is [Caveat](https://github.com/googlefonts/caveat) by The Caveat Project Authors, under the
   [SIL Open Font License 1.1](src/caveat-OFL.txt); the licence ships beside the font in the package.
 - The six snowflake outlines are from [magic-snowflakes](https://github.com/hcodes/snowflakes) 7.1.0 by hcodes (MIT).
 
