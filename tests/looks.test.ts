@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ART_LOOKS, buildOptions, groupCounts, type BuildInput } from '../src/looks.js'
+import { ART_LOOKS, buildOptions, groupCounts, paceScale, type BuildInput } from '../src/looks.js'
 import { SEASONS } from '../src/season.js'
 
 const input: BuildInput = { season: 'christmas', wide: true, density: 1, size: 1, speed: 1, cursor: true, images: [], hover: false }
@@ -27,5 +27,14 @@ describe('buildOptions', () => {
     const snow = groupCounts('christmas', true, 1)
     expect(groupCounts('carnaval', true, 1).far).toBeLessThan(snow.far + snow.near)
     expect(ART_LOOKS.carnaval.wide.size.max).toBeLessThanOrEqual(8)
+  })
+})
+
+describe('paceScale', () => {
+  it('is flat up to the default level and reaches 3.5 times the reference at full', () => {
+    expect(paceScale(0.1)).toBe(paceScale(0.5))
+    expect(paceScale(1) / paceScale(0.5)).toBeCloseTo(3.5, 5)
+    expect(paceScale(0.75)).toBeGreaterThan(paceScale(0.5))
+    expect(paceScale(0.75)).toBeLessThan(paceScale(1))
   })
 })

@@ -93,7 +93,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 
 | Option         | Type                                                          | Default             | What it does                                                                                       |
 | -------------- | ------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| `intensity`    | `number` (0 to 1)                                             | stored level, `0.5` | A volume knob for the flake count and how fast snow piles up. `0.5` is the reference look. Changes apply live: flakes are added or removed, nothing restarts. `0` mutes. Bind with `v-model:intensity`. |
+| `intensity`    | `number` (0 to 1)                                             | stored level, `0.5` | A volume knob for the flake count, the fall speed above `0.5` and how fast snow piles up. `0.5` is the reference look. Changes apply live: flakes are added or removed, nothing restarts. `0` mutes. Bind with `v-model:intensity`. |
 | `muted`        | `boolean`                                                     | stored, `false`     | Fades the effect out over 0.8 s and back in at the remembered intensity. Raising `intensity` above 0 while muted unmutes. Bind with `v-model:muted`. |
 | `season`       | `'christmas' \| 'halloween' \| 'valentine' \| 'easter' \| 'carnaval' \| 'off'` | by date | Forces a season, or `'off'`. Without it the local date decides.                      |
 | `urlOverride`  | `boolean`                                                     | `true`              | Honour `?season=<id>` and `?season=off` in the URL; `?snow=1` means Christmas.                      |
@@ -113,6 +113,10 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `date` *core*  | `Date`                                                        | now                 | The date to resolve the season for.                                                                |
 | `onChange` *core* | `(state: { intensity: number; muted: boolean }) => void`   |                     | Called when either changes. The component emits `update:intensity` and `update:muted` instead.     |
 | `loadEngine` *core* | `() => Promise<Engine>`                                  | tsParticles         | Replaces the dynamic import of tsParticles. Meant for tests.                                       |
+
+**Fall speed.** Snow falls at about 60 px/s on screen at the default `intensity` (mean over 10 s on a 1728 px wide display), calm enough to read
+through. Raising `intensity` to 1 speeds it up to about 209 px/s as well as doubling the count; below 0.5 only the count drops. The other
+seasons use the same scale and fall slower than snow (about 20 to 35 px/s at the default). `speed` multiplies all of it.
 
 Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place. Changing `tokens`
 recolours it and keeps the flakes where they are.

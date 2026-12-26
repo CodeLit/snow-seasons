@@ -38,7 +38,7 @@ const makeEngine = (delay = 0) => {
         destroyed: false,
         paused: false,
         canvas: { size: { width: 1000, height: 800 } },
-        actualOptions: { interactivity: (options.interactivity as object) ?? undefined },
+        actualOptions: { interactivity: (options.interactivity as object) ?? undefined, particles: { move: { speed: 1 as number | { min: number; max: number } }, groups: { near: { move: { speed: 2.5 } } } } },
         particles: {
           get count() {
             return list.length
@@ -332,6 +332,29 @@ describe('intensity', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(engine.live.size).toBe(0)
     expect(hosts()).toBe(0)
+  })
+
+  it('a higher level speeds the flakes up live, a lower one slows them back to the reference', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    const [container] = [...engine.live]
+    const speeds = () => container!.particles.filter(() => true).map((p) => (p as unknown as { retina: { moveSpeed: number } }).retina.moveSpeed)
+    const [far] = speeds()
+    const added = vi.spyOn(container!.particles, 'addParticle')
+    fx!.setIntensity(1)
+    const groupOptions = (container!.actualOptions as unknown as { particles: { groups: { near: object } } }).particles.groups.near
+    const nearCalls = added.mock.calls.filter(([, , group]) => group === 'near')
+    expect(nearCalls.length).toBeGreaterThan(0)
+    expect(nearCalls.every(([, own]) => own === groupOptions)).toBe(true)
+    expect(speeds()[0]).toBeCloseTo(far! * 3.5, 5)
+    const near = (container!.actualOptions as unknown as { particles: { groups: { near: { move: { speed: number } } } } }).particles.groups.near
+    expect(near.move.speed).toBeCloseTo(2.5 * 3.5, 5)
+    fx!.setIntensity(0.5)
+    expect(speeds()[0]).toBeCloseTo(far!, 5)
+    // Below the reference level only the count falls.
+    fx!.setIntensity(0.2)
+    expect(speeds()[0]).toBeCloseTo(far!, 5)
   })
 
   it('0.2 then 1 grows the particle count on the same container, no restart', async () => {

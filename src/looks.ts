@@ -32,6 +32,14 @@ export const WIDE_FROM = 768
 /** The level at which the look is the reference one; 1 doubles the particle count, 0 is off. */
 export const DEFAULT_INTENSITY = 0.5
 
+// Fall speeds are calibrated in on-screen px/s at 1728 px wide (mean vertical, steady state): 60 at the default level, 209 at full.
+const BASE_PACE = 1.34
+const FULL_PACE = 3.5
+
+/** What the level asks of the fall speed: the calm reference up to the default level, then rising to `FULL_PACE` times it at 1. */
+export const paceScale = (intensity: number): number =>
+  BASE_PACE * (1 + ((FULL_PACE - 1) * Math.max(0, intensity - DEFAULT_INTENSITY)) / (1 - DEFAULT_INTENSITY))
+
 // Radii in CSS px (tsParticles scales by the pixel ratio itself). Two groups read as depth: far flakes small, faint and slow,
 // near ones larger and brighter.
 const FAR = { count: { phone: 28, wide: 70 }, size: { min: 2, max: 4 }, opacity: { min: 0.3, max: 0.55 }, speed: 1.2 }

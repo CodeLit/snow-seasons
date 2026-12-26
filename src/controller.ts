@@ -4,7 +4,7 @@ import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { MELT_MS, startMelt } from './melt.js'
 import type { KeepMode } from './keep.js'
 import { carryOver, snapshot, type Spot } from './morph.js'
-import { DEFAULT_INTENSITY, WIDE_FROM, buildOptions, countScale, groupCounts, type Tokens, type Tuning } from './looks.js'
+import { DEFAULT_INTENSITY, WIDE_FROM, buildOptions, countScale, groupCounts, paceScale, type Tokens, type Tuning } from './looks.js'
 import { activeSeason, seasonOverride, type Season, type SeasonOverride } from './season.js'
 
 /** The slice of the tsParticles engine the controller uses; a test passes a fake one. */
@@ -90,7 +90,7 @@ const colours = (value: string | string[] | undefined): string[] =>
 const DEFAULT_SELECTOR = 'main h1, main h2'
 const THEME_ATTRS = ['class', 'style', 'data-theme', 'data-color-mode']
 
-type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; container?: Container; caps?: Caps; season: Season; wide: boolean; stopMorph?: () => void }
+type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; container?: Container; caps?: Caps; season: Season; wide: boolean; pace?: number; stopMorph?: () => void }
 type Stored = { intensity?: number; level?: number; muted?: boolean }
 
 let engine: Promise<Engine> | undefined
@@ -202,17 +202,20 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   const imagesFor = async (season: Season) =>
     season === 'christmas' ? (await import('./glyphs.js')).flakeSources(tokens.snow, tokens.snowRim) : (await import('./art.js')).artSources(season)
 
-  const optionsFor = async (season: Season, wide: boolean): Promise<ISourceOptions> =>
-    buildOptions({
-      season,
-      wide,
-      images: await imagesFor(season),
+  const optionsFor = async (layer: Layer): Promise<ISourceOptions> => {
+    const images = await imagesFor(layer.season)
+    layer.pace = paceScale(intensity)
+    return buildOptions({
+      season: layer.season,
+      wide: layer.wide,
+      images,
       density: countFactor(),
       size: options.size,
-      speed: options.speed,
+      speed: options.speed * layer.pace,
       cursor: options.cursor,
       hover: Boolean(gate?.allowed())
     })
+  }
 
   const mount = async (season: Season, mine: number, fade: boolean) => {
     const tsParticles = await loadEngine()
@@ -223,7 +226,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     if (season === 'halloween') layer.host.append((layer.glow = glowOf(tokens.glow)))
     layer.host.append(canvasHost)
     gate ??= createHoverGate(applyHover)
-    const container = await tsParticles.load({ element: canvasHost, options: await optionsFor(season, layer.wide) })
+    const container = await tsParticles.load({ element: canvasHost, options: await optionsFor(layer) })
     if (mine !== run || !container) {
       container?.destroy()
       layer.host.remove()
@@ -236,6 +239,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     carry = undefined
     // The level may have moved while the engine was loading.
     adjust()
+    repace()
     if (season === 'christmas' && options.piles && options.pileSelector && !inBand()) {
       try {
         layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined)
@@ -258,10 +262,26 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const have = { near, far: alive.length - near }
     for (const [name, group] of [['far', undefined], ['near', 'near']] as const) {
       for (let i = have[name]; i < want[name]; i++) {
-        container.particles.addParticle({ x: Math.random() * container.canvas.size.width, y: 0 }, undefined, group)
+        // Without the group's own options a new near flake would be born with the far ones' size, opacity and speed.
+        container.particles.addParticle({ x: Math.random() * container.canvas.size.width, y: 0 }, group && container.actualOptions.particles.groups[group], group)
       }
       if (have[name] > want[name]) container.particles.removeQuantity(have[name] - want[name], group)
     }
+  }
+
+  // A level change moves the fall speed live: the options that new flakes are born from, and the flakes already falling.
+  const repace = () => {
+    const layer = current
+    const container = layer?.container
+    if (!layer?.pace || !container) return
+    const ratio = paceScale(intensity) / layer.pace
+    if (ratio === 1) return
+    layer.pace *= ratio
+    const { move, groups } = container.actualOptions.particles
+    for (const target of [move, groups.near?.move]) {
+      if (target) target.speed = typeof target.speed === 'number' ? target.speed * ratio : { min: target.speed.min * ratio, max: target.speed.max * ratio }
+    }
+    for (const p of container.particles.filter((q) => !q.destroyed)) p.retina.moveSpeed *= ratio
   }
 
   // Reconciles the screen with the wanted state. Every call supersedes the ones before it, including a load still in flight.
@@ -287,7 +307,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const spots = layer.container.particles.filter(() => true).map((p) => ({ x: p.position.x, y: p.position.y }))
     layer.container.destroy()
     layer.container = undefined
-    const next = await (await loadEngine()).load({ element: layer.canvasHost, options: await optionsFor(layer.season, layer.wide) })
+    const next = await (await loadEngine()).load({ element: layer.canvasHost, options: await optionsFor(layer) })
     if (mine !== run || !next) return next?.destroy()
     next.particles.filter(() => true).forEach((p, i) => spots[i] && Object.assign(p.position, spots[i]))
     layer.container = next
@@ -323,7 +343,10 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     }
     options.onChange?.({ intensity, muted })
     if (wasRunning !== running()) sync(true)
-    else adjust()
+    else {
+      adjust()
+      repace()
+    }
   }
 
   sync(true)
