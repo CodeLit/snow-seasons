@@ -6,13 +6,23 @@ const SEASONS = [
   { id: 'christmas', label: 'Christmas', images: 6, roll: false },
   { id: 'halloween', label: 'Halloween', images: 8, roll: true },
   { id: 'valentine', label: 'Valentine', images: 3, roll: false },
-  { id: 'easter', label: 'Easter', images: 8, roll: true },
+  { id: 'easter', label: 'Easter', images: 10, roll: true },
   { id: 'carnaval', label: 'Carnaval', images: 8, roll: true }
 ]
 
+const sources = () => (window as any).__seasonFx.container()?.particles.filter(() => true).map((p: any) => p.image?.source) ?? []
+
 const pick = async (page: Page, label: string) => {
+  const same = await page.getByRole('button', { name: label, exact: true }).getAttribute('aria-pressed')
+  const before = same === 'true' ? [] : await page.evaluate(sources)
   await page.getByRole('button', { name: label, exact: true }).click()
-  await page.waitForFunction((name) => (window as any).__seasonFx.container()?.particles.count > 0 && document.querySelector(`[aria-pressed="true"]`)?.textContent?.includes(name), label)
+  await page.waitForFunction(
+    ([name, old]) => {
+      const now = (window as any).__seasonFx.container()?.particles.filter(() => true) ?? []
+      return document.querySelector('[aria-pressed="true"]')?.textContent?.includes(name) && now.length > 0 && now.every((p: any) => !old.includes(p.image?.source))
+    },
+    [label, before] as const
+  )
   await page.waitForTimeout(1500)
 }
 
