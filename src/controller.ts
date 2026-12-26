@@ -1,7 +1,7 @@
 import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
-import { WIDE_FROM, buildOptions, type Tokens, type Tuning } from './looks.js'
+import { DEFAULT_INTENSITY, WIDE_FROM, buildOptions, countScale, groupCounts, type Tokens, type Tuning } from './looks.js'
 import { activeSeason, seasonOverride, type Season, type SeasonOverride } from './season.js'
 
 /** The slice of the tsParticles engine the controller uses; a test passes a fake one. */
@@ -14,9 +14,11 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   season?: SeasonOverride
   /** Read `?season=<id>|off` and `?snow=1` from the URL. Default true. */
   urlOverride?: boolean
-  /** Initial state. Default: the persisted switch, on when none is stored. */
-  enabled?: boolean
-  /** localStorage key of the persisted off switch. Default `seasonFx`. */
+  /** How much of the effect, 0 to 1, like a volume knob. 0.5 is the reference look; 1 doubles the flakes and the pile growth. Default: the stored level, else 0.5. */
+  intensity?: number
+  /** Fades the effect out and keeps the level for the next unmute. Default: the stored state, else false. */
+  muted?: boolean
+  /** localStorage key of the persisted level and mute. Default `seasonFx`. */
   storageKey?: string
   /** Colours. A missing one is read from the CSS custom property `--season-snow`, `--season-snow-edge` or `--season-glow`. */
   tokens?: Partial<Tokens>
@@ -26,22 +28,34 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   pileSelector?: string
   /** The date to resolve the season for. Default now. */
   date?: Date
-  /** Called with the new state whenever the on/off switch changes. */
-  onChange?: (enabled: boolean) => void
+  /** Called whenever the level or the mute changes. */
+  onChange?: (state: SeasonFxState) => void
   /** Replaces the dynamic import of tsParticles. For tests. */
   loadEngine?: () => Promise<Engine>
 }
 
+export interface SeasonFxState {
+  /** What a slider shows: 0 while muted by turning it to 0. */
+  intensity: number
+  muted: boolean
+}
+
 export interface SeasonFx {
-  readonly enabled: boolean
+  readonly intensity: number
+  readonly muted: boolean
   /** The season running now, or null. */
   readonly season: Season | null
   /** The live tsParticles container, for diagnostics. */
   readonly container: Container | undefined
-  /** Persists the switch; off fades the effect out over 0.8 s, on re-creates it and fades in. */
-  setEnabled(on: boolean): void
+  /**
+   * Sets the level live: flakes are added to or removed from the running container, with no restart and no reseed. Above 0 it also
+   * unmutes; 0 counts as muted and keeps the last non-zero level for the next unmute. Persisted.
+   */
+  setIntensity(value: number): void
+  /** Muting fades the effect out over 0.8 s; unmuting re-creates it at the remembered level and fades it in. Persisted. */
+  setMuted(muted: boolean): void
   /** Changes options; look options restart the effect in place, `tokens` recolours it keeping the flakes where they are. */
-  setOptions(next: Omit<SeasonFxOptions, 'storageKey' | 'onChange' | 'loadEngine' | 'enabled'>): void
+  setOptions(next: Omit<SeasonFxOptions, 'storageKey' | 'onChange' | 'loadEngine' | 'intensity' | 'muted'>): void
   /** Re-reads the CSS tokens. Theme changes on `<html>` (class, style, data-theme) and the system scheme call this themselves. */
   refreshTokens(): void
   destroy(): void
@@ -52,7 +66,8 @@ const TOKEN_FALLBACK: Tokens = { snow: '#e2e8f0', snowEdge: 'rgba(15, 23, 42, 0.
 const DEFAULT_SELECTOR = 'main h1, main h2'
 const THEME_ATTRS = ['class', 'style', 'data-theme', 'data-color-mode']
 
-type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; container?: Container; caps?: Caps; season: Season }
+type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; container?: Container; caps?: Caps; season: Season; wide: boolean }
+type Stored = { intensity?: number; level?: number; muted?: boolean }
 
 let engine: Promise<Engine> | undefined
 // Loaded once, and only when a season is running: the engine is a separate chunk.
@@ -67,14 +82,24 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   const storageKey = input.storageKey ?? 'seasonFx'
   const loadEngine = input.loadEngine ?? defaultEngine
 
-  const read = (): boolean => {
+  const clamp = (value: number) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : DEFAULT_INTENSITY)
+  // An old build stored the string 'off' for its boolean switch: that reads as muted at the default level.
+  const read = (): Stored => {
     try {
-      return localStorage.getItem(storageKey) !== 'off'
+      const raw = localStorage.getItem(storageKey)
+      if (raw === 'off') return { muted: true }
+      return raw ? (JSON.parse(raw) as Stored) : {}
     } catch {
-      return true
+      return {}
     }
   }
-  let enabled = input.enabled ?? read()
+  const stored = read()
+  let muted = input.muted ?? stored.muted === true
+  let intensity = clamp(input.intensity ?? stored.intensity ?? DEFAULT_INTENSITY)
+  // The last non-zero level, what unmuting returns to.
+  let level = intensity > 0 ? intensity : clamp(stored.level ?? DEFAULT_INTENSITY) || DEFAULT_INTENSITY
+  if (intensity === 0) muted = true
+  const running = () => !muted && intensity > 0
 
   const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
@@ -134,12 +159,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     return glow
   }
 
-  const optionsFor = (season: Season): ISourceOptions =>
+  const optionsFor = (season: Season, wide: boolean): ISourceOptions =>
     buildOptions({
       season,
-      wide: window.innerWidth >= WIDE_FROM,
+      wide,
       snow: tokens.snow,
-      density: options.density,
+      density: countScale(options.density, intensity),
       size: options.size,
       speed: options.speed,
       cursor: options.cursor,
@@ -151,11 +176,11 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     if (mine !== run) return
     const canvasHost = document.createElement('div')
     canvasHost.style.cssText = 'position:absolute;inset:0'
-    const layer: Layer = { host: makeHost(fade), canvasHost, season }
+    const layer: Layer = { host: makeHost(fade), canvasHost, season, wide: window.innerWidth >= WIDE_FROM }
     if (season === 'halloween') layer.host.append((layer.glow = glowOf(tokens.glow)))
     layer.host.append(canvasHost)
     gate ??= createHoverGate(applyHover)
-    const container = await tsParticles.load({ element: canvasHost, options: optionsFor(season) })
+    const container = await tsParticles.load({ element: canvasHost, options: optionsFor(season, layer.wide) })
     if (mine !== run || !container) {
       container?.destroy()
       layer.host.remove()
@@ -164,12 +189,31 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     layer.container = container
     current = layer
     syncPause()
+    // The level may have moved while the engine was loading.
+    adjust()
     if (season === 'christmas' && options.piles && options.pileSelector) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy())
+        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY)
       } catch (error) {
         console.warn('season-fx: heading piles failed to start', error)
       }
+    }
+  }
+
+  // Brings the running container to the particle count the current level asks for, by adding flakes at the top or removing some.
+  // It compares against what is there, so any sequence of level changes ends at the right count.
+  const adjust = () => {
+    const layer = current
+    const container = layer?.container
+    if (!layer || !container) return
+    const want = groupCounts(layer.season, layer.wide, countScale(options.density, intensity))
+    const near = container.particles.filter((p) => p.group === 'near').length
+    const have = { near, far: container.particles.count - near }
+    for (const [name, group] of [['far', undefined], ['near', 'near']] as const) {
+      for (let i = have[name]; i < want[name]; i++) {
+        container.particles.addParticle({ x: Math.random() * container.canvas.size.width, y: 0 }, undefined, group)
+      }
+      if (have[name] > want[name]) container.particles.removeQuantity(have[name] - want[name], group)
     }
   }
 
@@ -178,7 +222,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const mine = ++run
     if (current) dismiss(current, fade && !reducedQuery.matches)
     current = undefined
-    const season = enabled && !reducedQuery.matches ? resolveSeason() : null
+    const season = running() && !reducedQuery.matches ? resolveSeason() : null
     if (season) void mount(season, mine, fade && !reducedQuery.matches)
   }
 
@@ -193,7 +237,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const spots = layer.container.particles.filter(() => true).map((p) => ({ x: p.position.x, y: p.position.y }))
     layer.container.destroy()
     layer.container = undefined
-    const next = await (await loadEngine()).load({ element: layer.canvasHost, options: optionsFor(layer.season) })
+    const next = await (await loadEngine()).load({ element: layer.canvasHost, options: optionsFor(layer.season, layer.wide) })
     if (mine !== run || !next) return next?.destroy()
     next.particles.filter(() => true).forEach((p, i) => spots[i] && Object.assign(p.position, spots[i]))
     layer.container = next
@@ -215,11 +259,26 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   darkQuery.addEventListener('change', refreshTokens)
   document.addEventListener('visibilitychange', syncPause)
 
+  // A change of level or mute: remembered, reported, then shown. Crossing between running and not fades; a level change inside running is live.
+  const commit = (wasRunning: boolean) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ intensity, level, muted }))
+    } catch {
+      // Storage can be blocked; the level still works for this page.
+    }
+    options.onChange?.({ intensity, muted })
+    if (wasRunning !== running()) sync(true)
+    else adjust()
+  }
+
   sync(true)
 
   return {
-    get enabled() {
-      return enabled
+    get intensity() {
+      return intensity
+    },
+    get muted() {
+      return muted
     },
     get season() {
       return current?.season ?? null
@@ -227,17 +286,21 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     get container() {
       return current?.container
     },
-    setEnabled(on) {
-      if (on === enabled) return
-      enabled = on
-      try {
-        if (on) localStorage.removeItem(storageKey)
-        else localStorage.setItem(storageKey, 'off')
-      } catch {
-        // Storage can be blocked; the switch still works for this page.
-      }
-      options.onChange?.(on)
-      sync(true)
+    setIntensity(value) {
+      const next = clamp(value)
+      if (next === intensity && muted === (next === 0)) return
+      const wasRunning = running()
+      intensity = next
+      if (next > 0) level = next
+      muted = next === 0
+      commit(wasRunning)
+    },
+    setMuted(next) {
+      if (next === muted) return
+      const wasRunning = running()
+      muted = next
+      if (!next && intensity === 0) intensity = level
+      commit(wasRunning)
     },
     setOptions(next) {
       const before = options

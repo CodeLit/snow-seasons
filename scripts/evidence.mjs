@@ -192,6 +192,27 @@ const browser = await chromium.launch({ headless: true, args: ['--mute-audio'] }
   await toggle.click()
   await sleep(2000)
   const quick = await probe(page)
+  // The volume knob: the count follows the slider on the same container, and 0 mutes.
+  const level = async (value) => {
+    await page.evaluate((v) => {
+      const input = document.querySelector('[data-testid=intensity]')
+      input.value = v
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }, value)
+    await sleep(value === 0 ? 1500 : 300)
+    return page.evaluate(() => {
+      const c = window.__seasonFx.container()
+      return { flakes: c?.particles.count ?? 0, near: c ? c.particles.filter((p) => p.group === 'near').length : 0, sameContainer: c === window.__first, layers: document.querySelectorAll('canvas.tsparticles, [id^=tsparticles]').length }
+    })
+  }
+  await page.evaluate(() => (window.__first = window.__seasonFx.container()))
+  report.intensity = {}
+  for (const value of [0.2, 1, 0.7, 0.3, 0.9, 0.5, 0]) report.intensity[value] = await level(value)
+  report.intensity.mutedAfterZero = await page.evaluate(() => document.querySelector('[data-testid=toggle]').textContent)
+  await toggle.click()
+  await sleep(2000)
+  report.intensity.unmuted = await probe(page)
+  report.intensity.unmutedButton = await page.evaluate(() => document.querySelector('[data-testid=toggle]').textContent)
   report.offOn = { opacityEvery100msDuringFadeOut: fadeOut, afterOff: off, afterOn: on, afterFourQuickClicks: quick }
   await context.close()
 }

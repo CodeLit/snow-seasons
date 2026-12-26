@@ -12,7 +12,8 @@ vi.mock('@tsparticles/engine', () => ({
       engine.live++
       return {
         actualOptions: {},
-        particles: { filter: (fn: () => boolean) => [{}].filter(fn) },
+        canvas: { size: { width: 100 } },
+        particles: { count: 1, filter: (fn: () => boolean) => [{}].filter(fn), addParticle() {}, removeQuantity() {} },
         pause() {},
         play() {},
         destroy: () => engine.live--
@@ -41,9 +42,9 @@ it('registers the slim loaders once, so toggles, option changes and a second con
   await vi.advanceTimersByTimeAsync(0)
   expect(engine.live).toBe(1)
 
-  fx.setEnabled(false)
+  fx.setMuted(true)
   await vi.advanceTimersByTimeAsync(800)
-  fx.setEnabled(true)
+  fx.setMuted(false)
   await vi.advanceTimersByTimeAsync(0)
   fx.setOptions({ density: 2 })
   await vi.advanceTimersByTimeAsync(0)

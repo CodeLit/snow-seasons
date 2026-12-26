@@ -6,7 +6,8 @@ import { SeasonFx } from 'season-fx/vue'
 const SEASON_LABEL: Record<Season, string> = { christmas: 'Christmas', halloween: 'Halloween', valentine: 'Valentine', easter: 'Easter', carnaval: 'Carnaval' }
 
 const fx = ref<InstanceType<typeof SeasonFx>>()
-const enabled = ref(true)
+const intensity = ref<number>()
+const muted = ref<boolean>()
 const season = ref<Season>('christmas')
 const theme = ref<'light' | 'dark'>(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 const density = ref(1)
@@ -29,6 +30,7 @@ const sliders = [
 // Only what differs from the defaults, so the snippet stays the shortest that reproduces the page.
 const snippet = computed(() => {
   const props = [`season="${season.value}"`]
+  if (intensity.value !== undefined && intensity.value !== 0.5) props.push(`:intensity="${intensity.value}"`)
   if (density.value !== 1) props.push(`:density="${density.value}"`)
   if (size.value !== 1) props.push(`:size="${size.value}"`)
   if (speed.value !== 1) props.push(`:speed="${speed.value}"`)
@@ -45,7 +47,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:enabled="enabled" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -89,12 +91,17 @@ const copy = async () => {
           <div class="row">
             <button class="btn" type="button" :aria-pressed="theme === 'light'" @click="theme = 'light'">Light</button>
             <button class="btn" type="button" :aria-pressed="theme === 'dark'" @click="theme = 'dark'">Dark</button>
-            <button class="btn" type="button" :aria-pressed="enabled" data-testid="toggle" @click="enabled = !enabled">{{ enabled ? 'Effect on' : 'Effect off' }}</button>
+            <button class="btn" type="button" :aria-pressed="!muted" data-testid="toggle" @click="muted = !muted">{{ muted ? 'Effect off' : 'Effect on' }}</button>
           </div>
         </section>
 
         <section class="sliders">
           <h3>Look</h3>
+          <label class="slider">
+            Intensity
+            <input v-model.number="intensity" type="range" min="0" max="1" step="0.05" data-testid="intensity" />
+            <output>{{ Math.round((intensity ?? 0.5) * 100) }}%</output>
+          </label>
           <label v-for="s in sliders" :key="s.key" class="slider">
             {{ s.label }}
             <input v-model.number="s.model.value" type="range" :min="s.min" :max="s.max" :step="s.step" :data-testid="s.key" />

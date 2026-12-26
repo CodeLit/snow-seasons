@@ -12,7 +12,7 @@ First release.
 - Five seasons: Christmas snow, Halloween, Valentine, Easter and Carnaval, resolved from the local date (Easter by the Meeus computus), with `?season=<id>|off` and `?snow=1` URL overrides.
 - Snow that settles on page headings (4 px cap), rebuilt only when a heading's text, font or size changes.
 - Cursor reaction that holds still while a button is down, during native drags, wheel, zoom and scroll, and on touch pointers.
-- An on/off switch that fades over 0.8 s and persists in `localStorage`, safe against rapid toggling.
+- A volume control: `intensity` (0 to 1, live, no restart) and `muted`, which fades over 0.8 s. Both persist in `localStorage`, and rapid changes end in the right state.
 - Theme tokens (`--season-snow`, `--season-snow-edge`, `--season-glow`) re-applied on theme change without reseeding the flakes.
 - Playground props: `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`.
 - Demo page with a live playground, published to GitHub Pages.

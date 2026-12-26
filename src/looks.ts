@@ -26,6 +26,8 @@ type Variant = { count: number; size: Range }
 type Emoji = { emoji: string[]; phone: Variant; wide: Variant; speed: Range; opacity: Range; drift: number }
 
 export const WIDE_FROM = 768
+/** The level at which the look is the reference one; 1 doubles the particle count, 0 is off. */
+export const DEFAULT_INTENSITY = 0.5
 
 // Radii in CSS px (tsParticles scales by the pixel ratio itself). Two groups read as depth: far flakes small, faint and slow,
 // near ones larger and brighter.
@@ -64,7 +66,17 @@ export const flakeSrc = (color: string): string => {
 }
 
 const scale = (range: Range, factor: number): Range => ({ min: range.min * factor, max: range.max * factor })
-const count = (n: number, density: number) => Math.max(1, Math.round(n * density))
+const count = (n: number, factor: number) => Math.max(1, Math.round(n * factor))
+
+/** Multiplier on the reference particle count: the `density` option times the intensity relative to its default. */
+export const countScale = (density: number, intensity: number): number => (density * intensity) / DEFAULT_INTENSITY
+
+/** How many particles a look holds: `near` flakes are a group of their own on top of the `far` ones. */
+export const groupCounts = (season: Season, wide: boolean, factor: number): { far: number; near: number } => {
+  const at = wide ? 'wide' : 'phone'
+  if (season === 'christmas') return { far: count(FAR.count[at], factor), near: count(NEAR.count[at], factor) }
+  return { far: count(EMOJI_LOOKS[season][at].count, factor), near: 0 }
+}
 
 const interactivity = (maxSize: number, on: boolean): ISourceOptions['interactivity'] => ({
   // `window` detection works while the layer itself stays click-through.
@@ -85,7 +97,9 @@ const base = {
   pauseOnBlur: false
 } satisfies ISourceOptions
 
-export interface BuildInput extends Tuning {
+export interface BuildInput extends Omit<Tuning, 'density'> {
+  /** Particle-count multiplier, see `countScale`. */
+  density: number
   season: Season
   wide: boolean
   snow: string
@@ -96,11 +110,11 @@ export interface BuildInput extends Tuning {
 export const buildOptions = (input: BuildInput): ISourceOptions => {
   const { season, wide, density, size, speed } = input
   const at = wide ? 'wide' : 'phone'
+  const counts = groupCounts(season, wide, density)
   const hover = input.cursor ? { interactivity: interactivity((season === 'christmas' ? NEAR.size.max : EMOJI_LOOKS[season].wide.size.max) * size, input.hover) } : {}
 
   if (season === 'christmas') {
-    const far = count(FAR.count[at], density)
-    const near = count(NEAR.count[at], density)
+    const { far, near } = counts
     return {
       ...base,
       ...hover,
@@ -137,7 +151,7 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
     ...base,
     ...hover,
     particles: {
-      number: { value: count(variant.count, density), density: { enable: false } },
+      number: { value: counts.far, density: { enable: false } },
       shape: { type: 'emoji', options: { emoji: { value: look.emoji } } },
       opacity: { value: look.opacity },
       size: { value: scale(variant.size, size) },

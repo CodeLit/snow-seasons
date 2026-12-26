@@ -5,12 +5,13 @@ import type { SeasonOverride } from './season.js'
 
 /**
  * Renders nothing: the effect lives in its own fixed layer on `<body>`. Safe in SSR, since everything starts in `onMounted`.
- * `v-model:enabled` is the on/off switch; leave it unbound to use the persisted one.
+ * `v-model:intensity` (0 to 1) and `v-model:muted` work like a volume control; leave them unbound to use the persisted ones.
  */
 export const SeasonFx = defineComponent({
   name: 'SeasonFx',
   props: {
-    enabled: { type: Boolean, default: undefined },
+    intensity: { type: Number, default: undefined },
+    muted: { type: Boolean, default: undefined },
     season: { type: String as PropType<SeasonOverride>, default: null },
     urlOverride: { type: Boolean, default: true },
     storageKey: { type: String, default: 'seasonFx' },
@@ -22,7 +23,7 @@ export const SeasonFx = defineComponent({
     piles: { type: Boolean, default: true },
     pileSelector: { type: String, default: 'main h1, main h2' }
   },
-  emits: { 'update:enabled': (_on: boolean) => true },
+  emits: { 'update:intensity': (_value: number) => true, 'update:muted': (_muted: boolean) => true },
   setup(props, { emit, expose }) {
     let fx: Controller | undefined
     const live = () => ({
@@ -37,20 +38,33 @@ export const SeasonFx = defineComponent({
       pileSelector: props.pileSelector
     })
 
+    // Each model is emitted only when its value changed, so a bound parent never loops.
+    let last: { intensity?: number; muted?: boolean } = {}
+    const report = (state: { intensity: number; muted: boolean }) => {
+      if (state.intensity !== last.intensity) emit('update:intensity', state.intensity)
+      if (state.muted !== last.muted) emit('update:muted', state.muted)
+      last = { intensity: state.intensity, muted: state.muted }
+    }
+
     onMounted(() => {
       const options: SeasonFxOptions = {
         ...live(),
-        enabled: props.enabled,
+        intensity: props.intensity,
+        muted: props.muted,
         storageKey: props.storageKey,
-        onChange: (on) => emit('update:enabled', on)
+        onChange: report
       }
       fx = createSeasonFx(options)
-      emit('update:enabled', fx.enabled)
+      report(fx)
     })
     watch(live, (next) => fx?.setOptions(next), { deep: true })
     watch(
-      () => props.enabled,
-      (on) => on !== undefined && fx?.setEnabled(on)
+      () => props.intensity,
+      (value) => value !== undefined && fx?.setIntensity(value)
+    )
+    watch(
+      () => props.muted,
+      (muted) => muted !== undefined && fx?.setMuted(muted)
     )
     onBeforeUnmount(() => {
       fx?.destroy()
@@ -58,7 +72,8 @@ export const SeasonFx = defineComponent({
     })
 
     expose({
-      setEnabled: (on: boolean) => fx?.setEnabled(on),
+      setIntensity: (value: number) => fx?.setIntensity(value),
+      setMuted: (muted: boolean) => fx?.setMuted(muted),
       refreshTokens: () => fx?.refreshTokens(),
       /** The live tsParticles container, for diagnostics. */
       container: () => fx?.container

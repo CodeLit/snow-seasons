@@ -47,12 +47,14 @@ A switch for your visitors is one `v-model` away. The choice is kept in `localSt
 <script setup>
 import { ref } from 'vue'
 import { SeasonFx } from 'season-fx/vue'
-const effects = ref(true)
+const intensity = ref(0.5)
+const muted = ref(false)
 </script>
 
 <template>
-  <SeasonFx v-model:enabled="effects" />
-  <button @click="effects = !effects">{{ effects ? 'Snow off' : 'Snow on' }}</button>
+  <SeasonFx v-model:intensity="intensity" v-model:muted="muted" />
+  <input v-model.number="intensity" type="range" min="0" max="1" step="0.05" aria-label="Snow" />
+  <button @click="muted = !muted">{{ muted ? 'Snow on' : 'Snow off' }}</button>
 </template>
 ```
 
@@ -78,7 +80,8 @@ import { SeasonFx } from 'season-fx/vue'
 import { createSeasonFx } from 'season-fx'
 
 const fx = createSeasonFx({ density: 1.5 })
-fx.setEnabled(false) // fades out, and the choice is remembered
+fx.setIntensity(0.8) // more flakes, added live, nothing restarts
+fx.setMuted(true) // fades out; unmuting returns to 0.8. Both are remembered
 fx.setOptions({ speed: 2 })
 fx.destroy()
 ```
@@ -89,25 +92,26 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 
 | Option         | Type                                                          | Default             | What it does                                                                                       |
 | -------------- | ------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| `enabled`      | `boolean`                                                     | stored switch, on   | The on/off switch. Bind with `v-model:enabled`. Off fades the effect out over 0.8 s.               |
+| `intensity`    | `number` (0 to 1)                                             | stored level, `0.5` | A volume knob for the flake count and how fast snow piles up. `0.5` is the reference look. Changes apply live: flakes are added or removed, nothing restarts. `0` mutes. Bind with `v-model:intensity`. |
+| `muted`        | `boolean`                                                     | stored, `false`     | Fades the effect out over 0.8 s and back in at the remembered intensity. Raising `intensity` above 0 while muted unmutes. Bind with `v-model:muted`. |
 | `season`       | `'christmas' \| 'halloween' \| 'valentine' \| 'easter' \| 'carnaval' \| 'off'` | by date | Forces a season, or `'off'`. Without it the local date decides.                      |
 | `urlOverride`  | `boolean`                                                     | `true`              | Honour `?season=<id>` and `?season=off` in the URL; `?snow=1` means Christmas.                      |
-| `storageKey`   | `string`                                                      | `'seasonFx'`        | The `localStorage` key of the saved off switch.                                                    |
+| `storageKey`   | `string`                                                      | `'seasonFx'`        | The `localStorage` key of the saved intensity and mute.                                                    |
 | `tokens`       | `{ snow?, snowEdge?, glow? }`                                 | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
-| `density`      | `number`                                                      | `1`                 | Multiplies the number of particles.                                                                |
+| `density`      | `number`                                                      | `1`                 | Multiplies the number of particles, on top of `intensity`.                                                                |
 | `size`         | `number`                                                      | `1`                 | Multiplies particle size.                                                                          |
 | `speed`        | `number`                                                      | `1`                 | Multiplies fall speed.                                                                             |
 | `cursor`       | `boolean`                                                     | `true`              | Flakes glide round the mouse and lean with it. Mouse and trackpad only.                            |
 | `piles`        | `boolean`                                                     | `true`              | Christmas snow settles on headings.                                                                |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
 | `date` *core*  | `Date`                                                        | now                 | The date to resolve the season for.                                                                |
-| `onChange` *core* | `(enabled: boolean) => void`                               |                     | Called when the switch changes. The component emits `update:enabled` instead.                      |
+| `onChange` *core* | `(state: { intensity: number; muted: boolean }) => void`   |                     | Called when either changes. The component emits `update:intensity` and `update:muted` instead.     |
 | `loadEngine` *core* | `() => Promise<Engine>`                                  | tsParticles         | Replaces the dynamic import of tsParticles. Meant for tests.                                       |
 
 Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector` or `season` restarts the effect in place. Changing `tokens`
 recolours it and keeps the flakes where they are.
 
-The component also exposes `setEnabled(on)`, `refreshTokens()` and `container()` (the live tsParticles container, for diagnostics).
+The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` and `container()` (the live tsParticles container, for diagnostics).
 
 ### Seasons
 
@@ -175,7 +179,7 @@ content, the flakes hide behind it; make that element transparent or put the bac
 - Decorative only: `aria-hidden`, no focusable elements, never captures pointer events, so links and text selection work through it.
 - Pauses in a hidden tab instead of burning CPU.
 - Pointer reaction is mouse and trackpad only. Touch screens get the falling snow without the hover logic.
-- The off switch is yours to place; the `enabled` model and `localStorage` key make it a two-line job. Offer it.
+- The off switch is yours to place; the `intensity` and `muted` models and the `localStorage` key make it a two-line job. Offer it.
 
 ## Size
 
@@ -183,7 +187,7 @@ Measured with `npm run size` (gzip, minified):
 
 | What                                          | Size         | When it loads                    |
 | --------------------------------------------- | ------------ | -------------------------------- |
-| season-fx core (dates, looks, piles, gate)    | 6.5 kB       | with your app                    |
+| season-fx core (dates, looks, piles, gate)    | 7.0 kB       | with your app                    |
 | tsParticles engine and slim bundle, 11 chunks | 69.7 kB      | only inside a season window      |
 
 ## Heading piles

@@ -4,26 +4,47 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSeasonFx, type SeasonFx, type SeasonFxOptions } from '../src/controller'
 
 const FADE_MS = 800
-const FLAKES = 5
+// The reference look (intensity 0.5) at the happy-dom window width: 70 far and 30 near flakes.
+const REFERENCE = 100
 const CHRISTMAS = new Date(2026, 11, 24)
 const JUNE = new Date(2026, 5, 15)
 
 type Fake = Container & { options: ISourceOptions; destroyed: boolean; paused: boolean }
 
-// A tsParticles stand-in: every load makes a container with a few flakes, destroy() takes it off the live set.
+// A tsParticles stand-in: every load makes a container whose particle manager keeps groups like the real one, destroy() takes it off the live set.
 const makeEngine = (delay = 0) => {
   const live = new Set<Fake>()
   const all: Fake[] = []
   const loadEngine = vi.fn(async () => ({
     async load({ options }: { options: ISourceOptions }) {
       for (let i = 0; i < delay; i++) await Promise.resolve()
-      const particles = Array.from({ length: FLAKES }, (_, i) => ({ position: { x: i * 10, y: i * 20 }, interactivity: { events: { onHover: { enable: true } } } }))
+      const total = (options.particles!.number as { value: number }).value
+      const near = (options.particles!.groups as { near?: { number: { value: number } } } | undefined)?.near?.number.value ?? 0
+      type Flake = { group?: string; position: { x: number; y: number }; interactivity: { events: { onHover: { enable: boolean } } } }
+      const list: Flake[] = []
+      const add = (group?: string, at?: { x: number; y: number }) => {
+        const flake: Flake = { group, position: at ? { ...at } : { x: list.length * 10, y: list.length * 20 }, interactivity: { events: { onHover: { enable: true } } } }
+        list.push(flake)
+        return flake
+      }
+      for (let i = 0; i < near; i++) add('near')
+      for (let i = near; i < total; i++) add()
       const container = {
         options,
         destroyed: false,
         paused: false,
+        canvas: { size: { width: 1000, height: 800 } },
         actualOptions: { interactivity: (options.interactivity as object) ?? undefined },
-        particles: { filter: (fn: () => boolean) => particles.filter(fn) },
+        particles: {
+          get count() {
+            return list.length
+          },
+          filter: (fn: (p: Flake) => boolean) => list.filter(fn),
+          addParticle: (at: { x: number; y: number }, _options: unknown, group?: string) => add(group, at),
+          removeQuantity(quantity: number, group?: string) {
+            for (let i = list.length - 1, removed = 0; i >= 0 && removed < quantity; i--) if (list[i]!.group === group) (list.splice(i, 1), removed++)
+          }
+        },
         pause() {
           container.paused = true
         },
@@ -128,7 +149,7 @@ describe('on/off switch', () => {
     start(engine)
     await flush()
     const host = document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
-    fx!.setEnabled(false)
+    fx!.setMuted(true)
     expect(host.style.opacity).toBe('0')
     expect(host.style.transition).toContain(`${FADE_MS}ms`)
     await vi.advanceTimersByTimeAsync(FADE_MS - 1)
@@ -146,38 +167,53 @@ describe('on/off switch', () => {
     await flush()
     const host = document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
     expect(host.style.opacity).toBe('1')
-    fx!.setEnabled(false)
+    fx!.setMuted(true)
     expect(host.style.opacity).toBe('0')
     expect(host.style.transition).toContain(`${FADE_MS}ms`)
   })
 
-  it('persists the off switch under the key, and a stored off keeps it off on the next visit', async () => {
+  it('persists level and mute under the key, and reads them back on the next visit', async () => {
     const engine = makeEngine()
     start(engine, { storageKey: 'mySwitch' })
     await flush()
-    fx!.setEnabled(false)
-    expect(localStorage.getItem('mySwitch')).toBe('off')
+    fx!.setIntensity(0.8)
+    fx!.setMuted(true)
+    expect(JSON.parse(localStorage.getItem('mySwitch')!)).toEqual({ intensity: 0.8, level: 0.8, muted: true })
     fx!.destroy()
     const again = makeEngine()
     start(again, { storageKey: 'mySwitch' })
     await flush()
     expect(again.live.size).toBe(0)
-    fx!.setEnabled(true)
-    expect(localStorage.getItem('mySwitch')).toBeNull()
+    expect(fx!.muted).toBe(true)
+    expect(fx!.intensity).toBe(0.8)
+    fx!.setMuted(false)
     await flush()
     expect(again.live.size).toBe(1)
+  })
+
+  it('reads an old stored "off" as muted at the default level', async () => {
+    localStorage.setItem('seasonFx', 'off')
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    expect(engine.live.size).toBe(0)
+    expect(fx!.muted).toBe(true)
+    expect(fx!.intensity).toBe(0.5)
+    fx!.setMuted(false)
+    await flush()
+    expect(flakesIn(engine.live)).toBe(REFERENCE)
   })
 
   it('off then on gives flakes again, fading in from 0', async () => {
     const engine = makeEngine()
     start(engine)
     await flush()
-    fx!.setEnabled(false)
+    fx!.setMuted(true)
     await fade()
-    fx!.setEnabled(true)
+    fx!.setMuted(false)
     await flush()
     expect(engine.live.size).toBe(1)
-    expect(flakesIn(engine.live)).toBe(FLAKES)
+    expect(flakesIn(engine.live)).toBe(REFERENCE)
     expect(hosts()).toBe(1)
   })
 
@@ -185,12 +221,12 @@ describe('on/off switch', () => {
     const engine = makeEngine(3)
     start(engine)
     await flush()
-    for (const on of [false, true, false, true]) fx!.setEnabled(on)
+    for (const muted of [true, false, true, false]) fx!.setMuted(muted)
     await flush()
     await fade()
-    expect(fx!.enabled).toBe(true)
+    expect(fx!.muted).toBe(false)
     expect(engine.live.size).toBe(1)
-    expect(flakesIn(engine.live)).toBe(FLAKES)
+    expect(flakesIn(engine.live)).toBe(REFERENCE)
     expect(hosts()).toBe(1)
   })
 
@@ -198,7 +234,7 @@ describe('on/off switch', () => {
     const engine = makeEngine(3)
     start(engine)
     await flush()
-    for (const on of [false, true, false]) fx!.setEnabled(on)
+    for (const muted of [true, false, true]) fx!.setMuted(muted)
     await flush()
     await fade()
     expect(engine.live.size).toBe(0)
@@ -210,8 +246,8 @@ describe('on/off switch', () => {
     start(engine)
     // The engine is in, tsParticles.load is in flight: this is the load a later switch has to throw away.
     for (let i = 0; i < 5; i++) await Promise.resolve()
-    fx!.setEnabled(false)
-    fx!.setEnabled(true)
+    fx!.setMuted(true)
+    fx!.setMuted(false)
     await flush()
     await fade()
     expect(engine.all.length).toBe(2)
@@ -219,13 +255,146 @@ describe('on/off switch', () => {
     expect(hosts()).toBe(1)
   })
 
-  it('reports the change', () => {
+  it('reports each change once, with both values', () => {
     const onChange = vi.fn()
     start(makeEngine(), { onChange })
-    fx!.setEnabled(false)
-    fx!.setEnabled(false)
-    expect(onChange).toHaveBeenCalledTimes(1)
-    expect(onChange).toHaveBeenCalledWith(false)
+    fx!.setMuted(true)
+    fx!.setMuted(true)
+    fx!.setIntensity(0.3)
+    expect(onChange.mock.calls).toEqual([[{ intensity: 0.5, muted: true }], [{ intensity: 0.3, muted: false }]])
+  })
+})
+
+// The expected count at a level, from the same table the look is built from.
+const countAt = (intensity: number) => ({ far: Math.round(70 * intensity * 2), near: Math.round(30 * intensity * 2) })
+const nearIn = (live: Set<Fake>) => [...live][0]!.particles.filter((p) => (p as unknown as { group?: string }).group === 'near').length
+
+describe('intensity', () => {
+  it('0 mutes: fades out and leaves no container after the fade', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    fx!.setIntensity(0)
+    expect(fx!.muted).toBe(true)
+    await vi.advanceTimersByTimeAsync(FADE_MS - 1)
+    expect(engine.live.size).toBe(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(engine.live.size).toBe(0)
+    expect(hosts()).toBe(0)
+  })
+
+  it('0.2 then 1 grows the particle count on the same container, no restart', async () => {
+    const engine = makeEngine()
+    start(engine, { intensity: 0.2 })
+    await flush()
+    const [container] = [...engine.live]
+    expect(flakesIn(engine.live)).toBe(countAt(0.2).far + countAt(0.2).near)
+    const spots = container!.particles.filter(() => true).map((p) => ({ ...p.position }))
+    fx!.setIntensity(1)
+    expect(engine.all.length).toBe(1)
+    expect([...engine.live][0]).toBe(container)
+    expect(container!.destroyed).toBe(false)
+    expect(flakesIn(engine.live)).toBe(countAt(1).far + countAt(1).near)
+    expect(nearIn(engine.live)).toBe(countAt(1).near)
+    // The flakes that were there have not moved: nothing was reseeded.
+    expect(container!.particles.filter(() => true).slice(0, spots.length).map((p) => ({ ...p.position }))).toEqual(spots)
+  })
+
+  it('lowering the level removes flakes, per group, on the same container', async () => {
+    const engine = makeEngine()
+    start(engine, { intensity: 1 })
+    await flush()
+    fx!.setIntensity(0.25)
+    expect(engine.all.length).toBe(1)
+    expect(flakesIn(engine.live)).toBe(countAt(0.25).far + countAt(0.25).near)
+    expect(nearIn(engine.live)).toBe(countAt(0.25).near)
+  })
+
+  it('quick slider moves end at the count of the last value', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    for (const value of [0.1, 0.9, 0.3, 1, 0.05, 0.6, 0.35, 0.7]) fx!.setIntensity(value)
+    expect(engine.all.length).toBe(1)
+    expect(flakesIn(engine.live)).toBe(countAt(0.7).far + countAt(0.7).near)
+    expect(nearIn(engine.live)).toBe(countAt(0.7).near)
+  })
+
+  it('a level set while the engine is still loading is applied once it is in', async () => {
+    const engine = makeEngine(10)
+    start(engine)
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    fx!.setIntensity(0.9)
+    await flush()
+    expect(engine.live.size).toBe(1)
+    expect(flakesIn(engine.live)).toBe(countAt(0.9).far + countAt(0.9).near)
+  })
+
+  it('rising from 0 fades the effect back in at the remembered level', async () => {
+    const engine = makeEngine()
+    start(engine, { intensity: 0.8 })
+    await flush()
+    fx!.setIntensity(0)
+    await fade()
+    expect(engine.live.size).toBe(0)
+    fx!.setIntensity(0.4)
+    await flush()
+    expect(fx!.muted).toBe(false)
+    expect(engine.live.size).toBe(1)
+    expect(flakesIn(engine.live)).toBe(countAt(0.4).far + countAt(0.4).near)
+  })
+
+  it('mute then unmute restores the prior level', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    fx!.setIntensity(0.8)
+    fx!.setMuted(true)
+    await fade()
+    expect(engine.live.size).toBe(0)
+    expect(fx!.intensity).toBe(0.8)
+    fx!.setMuted(false)
+    await flush()
+    expect(fx!.intensity).toBe(0.8)
+    expect(flakesIn(engine.live)).toBe(countAt(0.8).far + countAt(0.8).near)
+  })
+
+  it('turning it to 0 counts as muted, and unmuting returns to the last non-zero level', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    fx!.setIntensity(0.6)
+    fx!.setIntensity(0)
+    await fade()
+    expect(fx!.muted).toBe(true)
+    expect(fx!.intensity).toBe(0)
+    fx!.setMuted(false)
+    await flush()
+    expect(fx!.intensity).toBe(0.6)
+    expect(flakesIn(engine.live)).toBe(countAt(0.6).far + countAt(0.6).near)
+  })
+
+  it('dragging the level above 0 while muted unmutes', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    fx!.setMuted(true)
+    await fade()
+    fx!.setIntensity(0.3)
+    await flush()
+    expect(fx!.muted).toBe(false)
+    expect(engine.live.size).toBe(1)
+    expect(flakesIn(engine.live)).toBe(countAt(0.3).far + countAt(0.3).near)
+  })
+
+  it('the default level equals the reference look, and density still multiplies', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    expect(flakesIn(engine.live)).toBe(REFERENCE)
+    fx!.setOptions({ density: 2 })
+    await flush()
+    expect(flakesIn(engine.live)).toBe(REFERENCE * 2)
   })
 })
 
@@ -345,7 +514,7 @@ describe('destroy', () => {
     const engine = makeEngine()
     start(engine)
     await flush()
-    fx!.setEnabled(false)
+    fx!.setMuted(true)
     fx!.destroy()
     expect(engine.live.size).toBe(0)
     expect(hosts()).toBe(0)

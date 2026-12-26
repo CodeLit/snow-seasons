@@ -114,8 +114,9 @@ const release = (pile: Pick<Pile, 'el' | 'canvas' | 'positioned'>) => {
 /**
  * Starts settling the flakes of the running container on the elements matching `selector`.
  * `busy` holds everything still while the page is dragged, zoomed or scrolled: no landing, no rebuild, no redraw.
+ * `rate` scales how fast the piles grow, read at every landing so a live change applies at once.
  */
-export const startCaps = (getContainer: () => Container | undefined, selector: string, edge: string, busy: () => boolean): Caps => {
+export const startCaps = (getContainer: () => Container | undefined, selector: string, edge: string, busy: () => boolean, rate: () => number = () => 1): Caps => {
   const piles = new Map<HTMLElement, Pile>()
   let edgeColor = edge
 
@@ -146,7 +147,7 @@ export const startCaps = (getContainer: () => Container | undefined, selector: s
     for (const pile of live) {
       const column = landingColumn(pile.surface, pile.heights, x - pile.rect.left, y - pile.rect.top + PILE_CAP)
       if (column < 0) continue
-      if (deposit(pile.heights, column, particle.getRadius() / ratio)) pile.dirty = true
+      if (deposit(pile.heights, column, particle.getRadius() / ratio, rate())) pile.dirty = true
       // The flake is spent: it falls again from the top, so the flake count stays constant.
       particle.position.x = Math.random() * container.canvas.size.width
       particle.position.y = 0

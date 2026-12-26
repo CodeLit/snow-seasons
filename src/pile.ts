@@ -44,13 +44,13 @@ export const landingColumn = (surface: Int16Array, heights: Float32Array, x: num
   return y >= top && y < top + CATCH ? column : -1
 }
 
-/** Settles a flake of this radius on a column and its neighbours, up to the cap. Returns whether any column grew. */
-export const deposit = (heights: Float32Array, column: number, radius: number): boolean => {
+/** Settles a flake of this radius on a column and its neighbours, up to the cap. `rate` scales how much a flake adds. Returns whether any column grew. */
+export const deposit = (heights: Float32Array, column: number, radius: number, rate = 1): boolean => {
   let grew = false
   const reach = Math.max(1, Math.round(radius / COLUMN))
   for (let c = Math.max(0, column - reach); c <= Math.min(heights.length - 1, column + reach); c++) {
     const share = 1 - Math.abs(c - column) / (reach + 1)
-    const next = Math.min(PILE_CAP, heights[c]! + radius * 0.8 * share)
+    const next = Math.min(PILE_CAP, heights[c]! + radius * 0.8 * share * rate)
     if (next > heights[c]!) grew = true
     heights[c] = next
   }
