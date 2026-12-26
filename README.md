@@ -278,7 +278,7 @@ season's own pieces (maple leaves and leaves, hearts, flowers and petals, confet
 ## Roofs
 
 `roofs: '.card'` puts a thicker drift on the top edge of every matching box. It follows the rounded corners, hangs a few pixels
-over the sides, grows in about twenty seconds and leaves a few short icicles at the ends. Every so often a chunk of a full roof
+over the sides, grows in about twenty seconds in the open (a heading above catches the flakes over its text, so a card under it takes two to four times longer) and leaves a few short icicles at the ends. Every so often a chunk of a full roof
 breaks off and falls, and a few flakes burst up where it lands. The `melt` and `keepPiles` options apply to roofs too. Roofs are
 snow only; in the other seasons the option does nothing.
 

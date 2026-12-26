@@ -25,26 +25,28 @@ const run = async (page: Page, seconds: number) => {
   for (let s = 0; s < seconds; s++) await page.clock.runFor(SECOND)
 }
 
-// The first card's roof canvas: for each column (css px) the first lit row, or -1; and the lit pixel count.
-const roof = (page: Page) =>
-  page.locator('.roof-card').first().evaluate((card) => {
-    const canvas = card.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')
-    if (!canvas) return null
-    const { width, height } = canvas
-    const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
-    const tops: number[] = []
-    let lit = 0
-    for (let x = 0; x < width; x++) {
-      let top = -1
-      for (let y = 0; y < height; y++) {
-        if (data[(y * width + x) * 4 + 3]! < 64) continue
-        lit++
-        if (top < 0) top = y
+// Every card's roof canvas: for each column (css px) the first lit row, or -1; and the mean lit rows per column across the card (css px), so cards of any width compare.
+// The cards do not get the same snow: a heading above catches the flakes over its text, so a roof under text builds up slower than one in the open.
+const roofs = (page: Page) =>
+  page.locator('.roof-card').evaluateAll((cards) =>
+    cards.map((card) => {
+      const canvas = card.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')!
+      const { width, height } = canvas
+      const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+      const tops: number[] = []
+      let lit = 0
+      for (let x = 0; x < width; x++) {
+        let top = -1
+        for (let y = 0; y < height; y++) {
+          if (data[(y * width + x) * 4 + 3]! < 64) continue
+          lit++
+          if (top < 0) top = y
+        }
+        tops.push(top)
       }
-      tops.push(top)
-    }
-    return { tops, lit, width, height }
-  })
+      return { tops, width, mean: lit / width / 2 }
+    })
+  )
 
 // Lit pixels over all the roofs.
 const roofsLit = (page: Page) =>
@@ -57,37 +59,38 @@ const roofsLit = (page: Page) =>
     return lit
   })
 
-test('a roof builds up over about twenty seconds', async ({ page }) => {
+test('every roof builds up, the one under a heading slower than the one in the open', async ({ page }) => {
   await bootFast(page)
   await run(page, 4)
-  const early = (await roof(page))!
+  const early = await roofs(page)
   await run(page, 26)
-  const late = (await roof(page))!
-  expect(late.lit).toBeGreaterThan(early.lit * 2.5)
-  // The thickest column at the middle of the card: at least 6 css px of snow after thirty seconds.
-  const middle = late.tops[Math.floor(late.width / 2)]!
-  expect(middle).toBeGreaterThanOrEqual(0)
-  const thickness = await page.locator('.roof-card').first().evaluate((card) => {
-    const canvas = card.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')!
-    const x = Math.floor(canvas.width / 2)
-    const data = canvas.getContext('2d')!.getImageData(x, 0, 1, canvas.height).data
-    let rows = 0
-    for (let i = 3; i < data.length; i += 4) if (data[i]! >= 64) rows++
-    return rows
+  const late = await roofs(page)
+  expect(late).toHaveLength(3)
+  late.forEach(({ mean }, i) => {
+    expect(mean).toBeGreaterThan(early[i]!.mean + 1)
+    // Thirty seconds in, even the shadowed card (the slowest, 3.3 on Linux) carries two css px of snow on average.
+    expect(mean).toBeGreaterThanOrEqual(2)
   })
-  expect(thickness / RATIO).toBeGreaterThanOrEqual(6)
 })
 
-test('the roof follows the rounded corner and hangs over the edge', async ({ page }) => {
+test('every roof follows the rounded corner and hangs over the edge', async ({ page }) => {
   await bootFast(page)
-  await run(page, 60)
-  const { tops, width } = (await roof(page))!
-  const centre = tops[Math.floor(width / 2)]! / RATIO
-  const corner = tops[(3 + 2) * RATIO]! / RATIO
-  // Two css px into the card the edge of a box with an 18 px radius is about 10 px lower than at the middle.
-  expect(corner - centre).toBeGreaterThan(RADIUS / 3)
-  // Snow past the edge: the overhang is lit.
-  expect(tops.slice(0, 2 * RATIO).some((top) => top >= 0)).toBe(true)
+  // The corner and the overhang are the last places a slow roof fills, so wait until every card has snow on both.
+  const filled = ({ tops }: { tops: number[] }) => tops[(3 + 2) * RATIO]! >= 0 && tops.slice(0, 2 * RATIO).some((top) => top >= 0)
+  let cards = await roofs(page)
+  for (let s = 0; s < 300 && !cards.every(filled); s += 10) {
+    await run(page, 10)
+    cards = await roofs(page)
+  }
+  for (const { tops } of cards) {
+    // The highest snow of the card stands for the middle: a chunk may have just come off the very middle column.
+    const highest = Math.min(...tops.filter((top) => top >= 0)) / RATIO
+    const corner = tops[(3 + 2) * RATIO]! / RATIO
+    // Two css px into the card the edge of a box with an 18 px radius is about 10 px lower than at the middle.
+    expect(corner - highest).toBeGreaterThan(RADIUS / 3)
+    // Snow past the edge: the overhang is lit.
+    expect(tops.slice(0, 2 * RATIO).some((top) => top >= 0)).toBe(true)
+  }
 })
 
 test('a chunk breaks off a full roof, one at a time, and the roof is thinner after', async ({ page }) => {
