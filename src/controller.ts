@@ -162,9 +162,10 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   // A band holds only the share of the flakes a full page would, so its density matches the page's.
   const countFactor = () => countScale(options.density, intensity) * (inBand() ? Math.min(1, bandHeight() / window.innerHeight) : 1)
 
-  const makeHost = (fade: boolean) => {
+  const makeHost = (season: Season, fade: boolean) => {
     const host = document.createElement('div')
     host.setAttribute('aria-hidden', 'true')
+    host.dataset.seasonFx = season
     // z -1: over the page background only, so content and sheets draw over the flakes. The transition is always on, so a layer made
     // without a fade-in (a restart) still fades out when it is switched off.
     // shortcut: a band is placed once, so a layout shift above its anchor leaves it behind until the next restart.
@@ -208,7 +209,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     if (mine !== run) return
     const canvasHost = document.createElement('div')
     canvasHost.style.cssText = 'position:absolute;inset:0'
-    const layer: Layer = { host: makeHost(fade), canvasHost, season, wide: window.innerWidth >= WIDE_FROM }
+    const layer: Layer = { host: makeHost(season, fade), canvasHost, season, wide: window.innerWidth >= WIDE_FROM }
     if (season === 'halloween') layer.host.append((layer.glow = glowOf(tokens.glow)))
     layer.host.append(canvasHost)
     gate ??= createHoverGate(applyHover)

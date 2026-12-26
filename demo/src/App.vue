@@ -15,7 +15,8 @@ const SEASON_LABEL: Record<Season, string> = { christmas: 'Christmas', halloween
 const fx = ref<InstanceType<typeof SeasonFx>>()
 const intensity = ref<number>()
 const muted = ref<boolean>()
-const season = ref<Season>('christmas')
+// `?calendar` leaves the choice to the date, the way a site that sets no season runs.
+const season = ref<Season | null>(new URLSearchParams(location.search).has('calendar') ? null : 'christmas')
 const theme = ref<'light' | 'dark'>(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 const band = ref(false)
 const brand = ref(false)
@@ -41,7 +42,7 @@ const sliders = [
 
 // Only what differs from the defaults, so the snippet stays the shortest that reproduces the page.
 const snippet = computed(() => {
-  const props = [`season="${season.value}"`]
+  const props = season.value ? [`season="${season.value}"`] : []
   if (intensity.value !== undefined && intensity.value !== 0.5) props.push(`:intensity="${intensity.value}"`)
   if (density.value !== 1) props.push(`:density="${density.value}"`)
   if (size.value !== 1) props.push(`:size="${size.value}"`)
