@@ -86,8 +86,8 @@ describe('soft pile outline', () => {
   })
 
   it('leaves out columns without a glyph under them', () => {
-    const runs = outline(Int16Array.of(10, 10, 10, -1, -1, 10, 10, 10), new Float32Array(8).fill(4))
+    const runs = outline(Int16Array.of(10, 10, 10, 10, 10, -1, -1, 10, 10, 10, 10, 10), new Float32Array(12).fill(4))
     expect(runs).toHaveLength(2)
-    expect(runs.flatMap((run) => run.x).some((x) => x > 6 && x < 10)).toBe(false)
+    expect(runs.flatMap((run) => run.x).some((x) => x > 10 && x < 14)).toBe(false)
   })
 })

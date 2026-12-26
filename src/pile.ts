@@ -58,9 +58,9 @@ export const deposit = (heights: Float32Array, column: number, radius: number, r
 }
 
 /** Columns lower than this are not drawn: a film under a pixel reads as a speck. */
-const MIN_HEIGHT = 1
+const MIN_HEIGHT = 1.25
 /** A run narrower than this many columns is dropped: a lone bump is a speck too. */
-const MIN_RUN = 3
+const MIN_RUN = 4
 /** How far the pile reaches into the glyph below it, so it sits on the letter instead of hovering. */
 const SINK = 1
 
@@ -68,7 +68,7 @@ const SINK = 1
 export type Run = { x: number[]; top: number[]; base: number[] }
 
 /** [1 2 1] / 4 blur, `passes` times, edges held, so one tall column spreads into a mound. */
-export const smooth = (heights: Float32Array, passes = 2): Float32Array => {
+export const smooth = (heights: Float32Array, passes = 3): Float32Array => {
   let from = heights
   for (let pass = 0; pass < passes; pass++) {
     const to = new Float32Array(from.length)
@@ -76,6 +76,12 @@ export const smooth = (heights: Float32Array, passes = 2): Float32Array => {
     from = to
   }
   return from
+}
+
+/** Blurs the top of the snow along the run so it bridges the small steps between letters instead of copying them; it never sinks below the glyph. */
+const level = (run: Run): Run => {
+  const top = smooth(Float32Array.from(run.top), 2)
+  return { ...run, top: run.top.map((_, i) => Math.min(top[i]!, run.base[i]! - MIN_HEIGHT)) }
 }
 
 /** The smoothed pile as continuous runs, each ready to be drawn as one curve. */
@@ -91,7 +97,7 @@ export const outline = (surface: Int16Array, heights: Float32Array): Run[] => {
       run.top.push(rest - soft[column]!)
       run.base.push(rest + SINK)
     } else if (run) {
-      if (run.x.length >= MIN_RUN) runs.push(run)
+      if (run.x.length >= MIN_RUN) runs.push(level(run))
       run = undefined
     }
   }
