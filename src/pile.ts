@@ -61,6 +61,8 @@ export const deposit = (heights: Float32Array, column: number, radius: number, r
 const MIN_HEIGHT = 1.25
 /** A run narrower than this many columns is dropped: a lone bump is a speck too. */
 const MIN_RUN = 4
+/** A run whose snow never gets this thick (CSS px) is a film, not a drift, and is dropped. */
+const MIN_PEAK = 2
 /** How far the pile reaches into the glyph below it, so it sits on the letter instead of hovering. */
 const SINK = 1
 
@@ -84,6 +86,8 @@ const level = (run: Run): Run => {
   return { ...run, top: run.top.map((_, i) => Math.min(top[i]!, run.base[i]! - MIN_HEIGHT)) }
 }
 
+const thick = (run: Run) => run.x.length >= MIN_RUN && run.top.some((top, i) => run.base[i]! - SINK - top >= MIN_PEAK)
+
 /**
  * The smoothed pile as continuous runs, each ready to be drawn as one curve. A step between neighbouring columns taller than `jump`
  * (CSS px) is another line of text, not a letter edge: the run ends there instead of bridging it.
@@ -97,7 +101,7 @@ export const outline = (surface: Int16Array, heights: Float32Array, jump = Infin
     const rest = surface[column]
     const covered = column < soft.length && rest !== undefined && rest >= 0 && soft[column]! >= MIN_HEIGHT
     if (covered && run && Math.abs(rest! - before) > jump) {
-      if (run.x.length >= MIN_RUN) runs.push(level(run))
+      if (thick(run)) runs.push(level(run))
       run = undefined
     }
     if (covered) {
@@ -107,7 +111,7 @@ export const outline = (surface: Int16Array, heights: Float32Array, jump = Infin
       run.top.push(rest! - soft[column]!)
       run.base.push(rest! + SINK)
     } else if (run) {
-      if (run.x.length >= MIN_RUN) runs.push(level(run))
+      if (thick(run)) runs.push(level(run))
       run = undefined
     }
   }

@@ -3,6 +3,9 @@ import { expect, test, layers } from './helpers'
 
 const MAX_DRIFT = 8
 
+// A flake that left the bottom is born again at a random spot on the top edge in each field: a new flake, not a carried one.
+const carried = (spot: { y: number }, was: { y: number }) => spot.y >= 0 && was.y >= 0
+
 // The two fields at hand: the old one (still fading out) and the new one, as plain positions in CSS px.
 const spots = (page: Page) =>
   page.evaluate(() => {
@@ -67,6 +70,6 @@ test('a second switch in the middle of the first starts from where the flakes ar
 
   const { old, next } = await spots(page)
   next.forEach((spot: { x: number; y: number }, i: number) => {
-    expect(Math.hypot(spot.x - old[i].x, spot.y - old[i].y)).toBeLessThan(MAX_DRIFT)
+    if (carried(spot, old[i])) expect(Math.hypot(spot.x - old[i].x, spot.y - old[i].y)).toBeLessThan(MAX_DRIFT)
   })
 })

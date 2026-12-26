@@ -309,8 +309,8 @@ test.describe('wrapped headings and marks', () => {
 
   test('a heading on two lines never gets a streak or a slab between them', async ({ page }) => {
     expect(await snowOn(page, 'Снег, который остаётся', 330)).toBeGreaterThanOrEqual(2)
-    // A cap next to a lowercase letter is a step of about 12 css px, which the snow follows; a bridged line is 40 or more.
-    expect(await thickest(page)).toBeLessThanOrEqual(16)
+    // A cap next to a lowercase letter is a step the snow follows (about 12 css px, 21 once every column is full); a bridged line is 40 or more.
+    expect(await thickest(page)).toBeLessThanOrEqual(24)
   })
 
   test('snow lies on a letter with a mark as on the letter under it', async ({ page }) => {

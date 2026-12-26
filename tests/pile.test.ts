@@ -83,6 +83,9 @@ describe('soft pile outline', () => {
   it('drops films under a pixel and runs too narrow to be more than a speck', () => {
     expect(outline(glyphs(8), Float32Array.of(0, 0, 0.5, 0.5, 0.5, 0, 0, 0))).toEqual([])
     expect(outline(glyphs(8), Float32Array.of(0, 0, 0, 3, 0, 0, 0, 0))).toEqual([])
+    // A long run that never gets thicker than a film is a speck as well.
+    expect(outline(glyphs(12), new Float32Array(12).fill(1.4))).toEqual([])
+    expect(outline(glyphs(12), new Float32Array(12).fill(2.5))).toHaveLength(1)
   })
 
   it('leaves out columns without a glyph under them', () => {
