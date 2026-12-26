@@ -1,0 +1,60 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+// The real engine refuses `loadSlim` once a container has run, which silently left every restart with no flakes.
+const engine = vi.hoisted(() => ({ initialized: false, loads: 0, live: 0 }))
+
+vi.mock('@tsparticles/engine', () => ({
+  tsParticles: {
+    async load() {
+      engine.initialized = true
+      engine.loads++
+      engine.live++
+      return {
+        actualOptions: {},
+        particles: { filter: (fn: () => boolean) => [{}].filter(fn) },
+        pause() {},
+        play() {},
+        destroy: () => engine.live--
+      }
+    }
+  }
+}))
+vi.mock('@tsparticles/slim', () => ({
+  loadSlim: vi.fn(async () => {
+    if (engine.initialized) throw new Error('Registration APIs must be called before engine initialization')
+  })
+}))
+
+const { loadSlim } = await import('@tsparticles/slim')
+const { createSeasonFx } = await import('../src/controller')
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  localStorage.clear()
+  window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+})
+afterEach(() => vi.useRealTimers())
+
+it('registers the slim loaders once, so toggles, option changes and a second controller all still get flakes', async () => {
+  const fx = createSeasonFx({ date: new Date(2026, 11, 24), urlOverride: false, piles: false })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(engine.live).toBe(1)
+
+  fx.setEnabled(false)
+  await vi.advanceTimersByTimeAsync(800)
+  fx.setEnabled(true)
+  await vi.advanceTimersByTimeAsync(0)
+  fx.setOptions({ density: 2 })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(engine.live).toBe(1)
+
+  const second = createSeasonFx({ date: new Date(2026, 11, 24), urlOverride: false, piles: false })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(engine.live).toBe(2)
+
+  expect(engine.loads).toBeGreaterThanOrEqual(4)
+  expect(loadSlim).toHaveBeenCalledTimes(1)
+  fx.destroy()
+  second.destroy()
+})

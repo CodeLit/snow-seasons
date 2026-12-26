@@ -1,0 +1,105 @@
+// @vitest-environment happy-dom
+import type { Container } from '@tsparticles/engine'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FADE_MS, startCaps } from '../src/caps'
+
+let boxed = true
+let getContext: () => unknown
+
+const ctx2d = () => ({
+  setTransform() {},
+  clearRect() {},
+  fillRect() {},
+  fillText() {},
+  measureText: () => ({ fontBoundingBoxAscent: 10 }),
+  getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) })
+})
+
+const heading = (text = 'Hello') => {
+  const h = document.createElement('h1')
+  h.textContent = text
+  h.style.position = 'static'
+  document.body.append(h)
+  return h
+}
+const piles = () => document.querySelectorAll('.season-fx-pile').length
+const start = () => startCaps(() => undefined as Container | undefined, 'h1', 'rgba(0,0,0,.3)', () => false)
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  boxed = true
+  getContext = ctx2d
+  document.body.innerHTML = ''
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => (boxed ? 120 : 0))
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => (boxed ? 30 : 0))
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ width: 120, height: 30, left: 0, top: 0, right: 120, bottom: 30 }) as DOMRect)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => getContext()) as never)
+  vi.spyOn(Range.prototype, 'getClientRects').mockImplementation((() => [{ left: 0, top: 0 }]) as never)
+})
+afterEach(() => vi.useRealTimers())
+
+describe('heading piles', () => {
+  it('skips a heading that takes no room instead of throwing', () => {
+    boxed = false
+    getContext = () => {
+      throw new Error('a hidden heading has no canvas to read')
+    }
+    heading()
+    const caps = start()
+    expect(piles()).toBe(0)
+    caps.stop()
+  })
+
+  it('puts a canvas inside a visible heading and takes it, and the positioning, away on stop', () => {
+    const h = heading()
+    const caps = start()
+    expect(piles()).toBe(1)
+    expect(h.style.position).toBe('relative')
+    caps.stop()
+    expect(piles()).toBe(0)
+    expect(h.style.position).toBe('')
+  })
+
+  it('fades the piles out over 0.8 s on a faded stop', () => {
+    heading()
+    const caps = start()
+    caps.stop(true)
+    const canvas = document.querySelector<HTMLElement>('.season-fx-pile')!
+    expect(canvas.style.opacity).toBe('0')
+    vi.advanceTimersByTime(FADE_MS)
+    expect(piles()).toBe(0)
+  })
+
+  it('leaves nothing behind when it throws halfway: no canvas, no timer, no positioning', () => {
+    const h = heading()
+    heading('Another')
+    getContext = () => {
+      throw new Error('boom')
+    }
+    expect(start).toThrow('boom')
+    expect(piles()).toBe(0)
+    expect(h.style.position).toBe('')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('does not rebuild a heading while its text, font and size are unchanged', () => {
+    heading()
+    const caps = start()
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    vi.advanceTimersByTime(2000)
+    expect(spy).not.toHaveBeenCalled()
+    caps.stop()
+  })
+
+  it('does not scan while the page is being dragged, zoomed or scrolled', () => {
+    heading()
+    let busy = true
+    const caps = startCaps(() => undefined, 'h1', 'red', () => busy)
+    expect(piles()).toBe(0)
+    busy = false
+    vi.advanceTimersByTime(500)
+    expect(piles()).toBe(1)
+    caps.stop()
+  })
+})
