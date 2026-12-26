@@ -1,0 +1,61 @@
+/* The tokens season-fx reads: a page provides these in light and dark. */
+:root {
+  --season-snow: #8fa6c1;
+  --season-snow-edge: rgba(15, 23, 42, 0.35);
+  --season-glow: rgba(249, 115, 22, 0.28);
+  --bg: #f4f7fb;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #526078;
+  --line: #d6deea;
+  --accent: #2563eb;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --season-snow: #e2e8f0;
+  --season-snow-edge: transparent;
+  --season-glow: rgba(249, 115, 22, 0.35);
+  --bg: #0f172a;
+  --card: #18233b;
+  --text: #e8eef9;
+  --muted: #9aabc6;
+  --line: #2a3a58;
+  --accent: #7aa7ff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+/* The page background sits on body only, so html's canvas takes it and the z -1 layer shows above it. */
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+
+.layout { display: grid; gap: 24px; max-width: 1180px; margin: 0 auto; padding: 20px 16px 64px; }
+.panel-slot { order: -1; }
+@media (min-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; padding-top: 48px; }
+  .panel-slot { order: 0; }
+  .panel { position: sticky; top: 24px; }
+}
+
+main { padding-bottom: 40vh; }
+main h1 { margin: 0 0 8px; font-size: clamp(2.6rem, 9vw, 4.6rem); line-height: 1.05; letter-spacing: -0.02em; }
+main h2 { margin: 56px 0 8px; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; }
+main p { max-width: 62ch; margin: 0 0 12px; color: var(--muted); }
+.lede { font-size: 1.15rem; }
+
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 16px; }
+.panel h3 { margin: 0 0 8px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; }
+.btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
+.btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sliders { display: grid; gap: 4px; }
+.slider { display: grid; grid-template-columns: 5.5rem 1fr 3rem; align-items: center; gap: 8px; min-height: 44px; }
+.slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.slider input { width: 100%; min-height: 44px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check input { width: 24px; height: 24px; margin: 0; }
+.hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.code { position: relative; }
+pre { margin: 0; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); overflow-x: auto; font: 12.5px/1.5 ui-monospace, monospace; }
+.copy { position: absolute; top: 8px; right: 8px; min-height: 44px; padding: 0 12px; }
