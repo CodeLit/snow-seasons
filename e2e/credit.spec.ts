@@ -63,6 +63,8 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('the byline shares the title baseline', async ({ page }) => {
+  // The element is defined after the demo's own script and its font chunk have loaded: before that it is an empty box with no baseline of its own.
+  await page.waitForFunction(() => document.querySelector('.title codelit-credit')?.shadowRoot?.querySelector('span'))
   const baselines = await page.evaluate(() => {
     const base = (el: Element) => {
       const probe = document.createElement('span')
@@ -72,7 +74,9 @@ test('the byline shares the title baseline', async ({ page }) => {
       probe.remove()
       return y
     }
-    return [base(document.querySelector('main h1')!), base(document.querySelector('.title codelit-credit')!)]
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON()
+    return [base(document.querySelector('main h1')!), base(document.querySelector('.title codelit-credit')!), { h1: box('main h1'), credit: box('.title codelit-credit'), title: box('.title') }] as const
   })
-  expect(Math.abs(baselines[0]! - baselines[1]!)).toBeLessThan(2)
+  // The boxes are in the message so a failure on another machine says whether the byline wrapped.
+  expect(Math.abs(baselines[0] - baselines[1]), JSON.stringify(baselines[2])).toBeLessThan(2)
 })

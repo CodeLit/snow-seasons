@@ -47,7 +47,8 @@ test('a free pointer pushes the flakes', async ({ page }) => {
 test('a held button leaves the flakes alone, and the push is back after the release', async ({ page }) => {
   await page.mouse.down()
   expect(await hoverEnabled(page)).toBe(false)
-  expect(await shove(page)).toBeLessThan(10)
+  // The flake's own sideways drift reaches 12 px in 400 ms on a slow runner; a push is about 47.
+  expect(await shove(page)).toBeLessThan(20)
   await page.mouse.up()
   await expect.poll(() => hoverEnabled(page)).toBe(true)
   expect(await shove(page)).toBeGreaterThan(20)
