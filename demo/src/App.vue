@@ -113,11 +113,11 @@ const copy = async () => {
         </section>
 
         <section>
-          <h3>Code</h3>
-          <div class="code">
-            <pre data-testid="snippet">{{ snippet }}</pre>
-            <button class="btn copy" type="button" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
+          <div class="code-head">
+            <h3>Code</h3>
+            <button class="btn" type="button" data-testid="copy" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
           </div>
+          <pre data-testid="snippet">{{ snippet }}</pre>
         </section>
       </aside>
     </div>
