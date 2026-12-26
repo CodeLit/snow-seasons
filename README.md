@@ -208,8 +208,15 @@ defineCredit() // in the browser: onMounted, a Nuxt client plugin; importing alo
 <codelit-credit variant="byline"></codelit-credit> <!-- or variant="foot" -->
 ```
 
-Colour the link with `--codelit-credit-color` (default `currentColor`); the word before it takes the text colour around it. The font
-(Caveat 600, Latin) is shipped in the package and fetched only when a credit is on the page.
+Colour the link with `--codelit-credit-color` (default `currentColor`); the word before it takes the text colour around it.
+
+The wording follows the language: the element's own `lang` attribute, else the nearest ancestor's (normally `<html lang>`, watched for changes), else the browser's. English, Russian, Ukrainian, Spanish, Portuguese, German, French, Italian, Chinese, Japanese, Korean and Kazakh are built in; anything else reads English. "Codelit" is always the link.
+
+```html
+<codelit-credit lang="de"></codelit-credit> <!-- von Codelit -->
+```
+
+The font (Caveat 600) ships in the package as three subsets (Latin, Cyrillic, Cyrillic extended) and a browser fetches only the ones the text uses. Chinese, Japanese and Korean have no Caveat glyphs and read in the system font, a little smaller.
 
 In Vue and Nuxt tell the template compiler the tag is not a component:
 

@@ -60,7 +60,7 @@ button { font: inherit; }
 .btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sliders { display: grid; gap: 4px; }
-.slider { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3.5rem; align-items: center; gap: 8px; min-height: 44px; }
+.slider { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 3.5rem; align-items: center; gap: 8px; min-height: 44px; }
 .slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .slider input { width: 100%; min-height: 44px; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
@@ -75,7 +75,10 @@ main h2 .ico { margin-right: 0.35em; color: var(--accent); }
 .panel h3 { display: flex; align-items: center; gap: 6px; }
 .label { display: flex; align-items: center; gap: 6px; }
 .check .ico { margin-left: -2px; }
-.links { display: flex; gap: 8px; margin-bottom: 16px; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.lang { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); }
+.lang select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; }
+.lang select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .icon-link { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); }
 .icon-link:hover { border-color: var(--accent); color: var(--accent); }
 .icon-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -40,13 +40,15 @@ describe('credit element', () => {
     expect(link.getAttribute('href')).toBe(CREDIT_URL)
     expect(link.getAttribute('rel')).toBe('noopener')
 
-    // The face is the document's, asked for once however many credits there are.
+    // The faces are the document's, added once however many credits there are, and left to load when a character needs them.
     mount('foot')
-    expect(faces).toHaveLength(1)
-    expect(faces[0]!.descriptors).toMatchObject({ weight: '600', display: 'swap' })
-    expect(faces[0]!.source).toMatch(/url\(.*caveat-latin-600\.woff2\)/)
-    expect((document.fonts as unknown as { add: ReturnType<typeof vi.fn> }).add).toHaveBeenCalledOnce()
-    expect(faces[0]!.load).toHaveBeenCalledOnce()
+    expect(faces.map((f) => f.source.match(/caveat-([\w-]+)-600\.woff2/)![1])).toEqual(['latin', 'cyrillic', 'cyrillic-ext'])
+    for (const face of faces) {
+      expect(face.descriptors).toMatchObject({ weight: '600', display: 'swap' })
+      expect(face.descriptors.unicodeRange).toMatch(/^U\+/)
+      expect(face.load).not.toHaveBeenCalled()
+    }
+    expect((document.fonts as unknown as { add: ReturnType<typeof vi.fn> }).add).toHaveBeenCalledTimes(3)
   })
 
   it('takes the link colour from --codelit-credit-color, falling back to the text colour', () => {
@@ -64,6 +66,50 @@ describe('credit element', () => {
     expect(() => defineCredit()).not.toThrow()
     defineCredit('my-credit')
     expect(customElements.get('my-credit')).toBeDefined()
+  })
+
+  const WORDING: Array<[string, string]> = [
+    ['en', 'by Codelit'], ['ru', 'от Codelit'], ['uk', 'від Codelit'], ['es', 'por Codelit'], ['pt', 'por Codelit'], ['de', 'von Codelit'],
+    ['fr', 'par Codelit'], ['it', 'di Codelit'], ['zh', 'Codelit 出品'], ['ja', 'Codelit 制作'], ['ko', 'Codelit 제작'], ['kk', 'Codelit жасаған']
+  ]
+  const sentence = (el: Element) => [...el.shadowRoot!.querySelector('span')!.childNodes].map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim()
+
+  it.each(WORDING)('speaks %s', (lang, expected) => {
+    const el = document.createElement(CREDIT_TAG)
+    el.setAttribute('lang', lang)
+    document.body.append(el)
+    expect(sentence(el)).toBe(expected)
+    expect(el.shadowRoot!.querySelector('a')!.textContent).toBe('Codelit')
+    expect(el.shadowRoot!.querySelector('span')!.classList.contains('system')).toBe(['zh', 'ja', 'ko'].includes(lang))
+  })
+
+  it('takes the language from the nearest ancestor, then the browser, and reads English for one it lacks', () => {
+    document.documentElement.lang = 'pt-BR'
+    expect(sentence(mount())).toBe('por Codelit')
+    const box = document.body.appendChild(document.createElement('div'))
+    box.lang = 'de'
+    const inner = box.appendChild(document.createElement(CREDIT_TAG))
+    expect(sentence(inner)).toBe('von Codelit')
+    const odd = document.createElement(CREDIT_TAG)
+    odd.setAttribute('lang', 'xx')
+    box.append(odd)
+    expect(sentence(odd)).toBe('by Codelit')
+    document.documentElement.removeAttribute('lang')
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-CA')
+    expect(sentence(mount())).toBe('par Codelit')
+  })
+
+  it('follows <html lang> while connected and stops listening once removed', async () => {
+    document.documentElement.lang = 'en'
+    const el = mount()
+    document.documentElement.lang = 'ru'
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(sentence(el)).toBe('от Codelit')
+    el.remove()
+    document.documentElement.lang = 'es'
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(sentence(el)).toBe('от Codelit')
+    document.documentElement.removeAttribute('lang')
   })
 
   it('renders once when it is moved in the page', () => {
