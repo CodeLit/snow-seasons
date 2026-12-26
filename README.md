@@ -8,7 +8,7 @@
 
 **[Live demo and playground](https://codelit.github.io/snow-seasons/)**
 
-![Snow falling behind a page, gliding round the cursor, piling up on the headings](docs/demo.gif)
+![Snow piled on the headings, melting under the cursor and under a text selection, then the page turning to Halloween leaves and back](docs/demo.gif)
 
 Seasonal effects for any site: plain JavaScript, React, Next.js, Vue and Nuxt. Add one line and the page gets falling snow in late December, bats at Halloween,
 hearts on Valentine's Day, petals at Easter and confetti for Carnaval. Outside those dates it does nothing and downloads nothing.
