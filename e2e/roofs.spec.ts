@@ -75,21 +75,23 @@ test('every roof builds up, the one under a heading slower than the one in the o
 
 test('every roof follows the rounded corner and hangs over the edge', async ({ page }) => {
   await bootFast(page)
-  // The corner and the overhang are the last places a slow roof fills, so wait until every card has snow on both.
-  const filled = ({ tops }: { tops: number[] }) => tops[(3 + 2) * RATIO]! >= 0 && tops.slice(0, 2 * RATIO).some((top) => top >= 0)
+  // A heading right above a card catches the flakes over its letters, so one end of a card can stay bare for minutes (an R over the left corner, say).
+  // The corner and the overhang are the last places a slow roof fills: wait until every card has snow on both at one of its ends.
+  const ends = ({ tops }: { tops: number[] }) => [tops, [...tops].reverse()]
+  const filled = (tops: number[]) => tops[(3 + 2) * RATIO]! >= 0 && tops.slice(0, 2 * RATIO).some((top) => top >= 0)
   let cards = await roofs(page)
-  for (let s = 0; s < 300 && !cards.every(filled); s += 10) {
+  for (let s = 0; s < 300 && !cards.every((card) => ends(card).some(filled)); s += 10) {
     await run(page, 10)
     cards = await roofs(page)
   }
-  for (const { tops } of cards) {
+  for (const card of cards) {
+    const tops = ends(card).find(filled)
+    expect(tops, 'snow on the corner and the overhang at one end').toBeDefined()
     // The highest snow of the card stands for the middle: a chunk may have just come off the very middle column.
-    const highest = Math.min(...tops.filter((top) => top >= 0)) / RATIO
-    const corner = tops[(3 + 2) * RATIO]! / RATIO
+    const highest = Math.min(...tops!.filter((top) => top >= 0)) / RATIO
+    const corner = tops![(3 + 2) * RATIO]! / RATIO
     // Two css px into the card the edge of a box with an 18 px radius is about 10 px lower than at the middle.
     expect(corner - highest).toBeGreaterThan(RADIUS / 3)
-    // Snow past the edge: the overhang is lit.
-    expect(tops.slice(0, 2 * RATIO).some((top) => top >= 0)).toBe(true)
   }
 })
 

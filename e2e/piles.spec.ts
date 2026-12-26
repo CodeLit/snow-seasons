@@ -372,16 +372,18 @@ test.describe('resting pieces in the other seasons', () => {
   const pieces = (page: Page) =>
     page.evaluate(() => {
       let pixels = 0
+      let coloured = 0
       const sum = [0, 0, 0]
       for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas.season-fx-pile')) {
         const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
         for (let i = 0; i < data.length; i += 4) {
           if (data[i + 3]! < 128) continue
           pixels++
+          if (Math.max(data[i]!, data[i + 1]!, data[i + 2]!) - Math.min(data[i]!, data[i + 1]!, data[i + 2]!) > 30) coloured++
           for (let c = 0; c < 3; c++) sum[c]! += data[i + c]!
         }
       }
-      return { pixels, mean: sum.map((v) => (pixels ? v / pixels : 0)) }
+      return { pixels, coloured, mean: sum.map((v) => (pixels ? v / pixels : 0)) }
     })
 
   for (const [name, hue] of [['Halloween', 'red'], ['Valentine', 'red'], ['Easter', 'any'], ['Carnaval', 'any']] as const) {
@@ -392,8 +394,8 @@ test.describe('resting pieces in the other seasons', () => {
       await run(page, 120)
       const seen = await pieces(page)
       expect(seen.pixels).toBeGreaterThan(40)
-      // Snow is near-white (the same on every channel, spread 0); pieces have colours of their own, and mixed confetti averages towards grey (15 on CI).
-      expect(Math.max(...seen.mean) - Math.min(...seen.mean)).toBeGreaterThan(10)
+      // Snow is grey-white (channels within a few levels of each other); pieces have a colour of their own. The mean colour is no test: mixed confetti averages towards grey, and varied from 6 to 20 between runs.
+      expect(seen.coloured / seen.pixels).toBeGreaterThan(0.5)
       if (hue === 'red') expect(seen.mean[0]).toBeGreaterThan(seen.mean[2]!)
     })
   }
