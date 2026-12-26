@@ -87,9 +87,9 @@ const draw = (pile: Pile, edge: string) => {
 }
 
 /** One filled shape per run: a curve through the snow tops, back along the glyph tops. */
-const fill = (ctx: CanvasRenderingContext2D,{ x, top, base }: Run) => {
+const fill = (ctx: CanvasRenderingContext2D, { x, top, base }: Run) => {
   const last = x.length - 1
-  const edges = [x[0]! - 1, x[last]! + 1]
+  const edges = [x[0]! - 0.5, x[last]! + 0.5]
   ctx.beginPath()
   ctx.moveTo(edges[0]!, base[0]!)
   for (let i = 0; i < last; i++) ctx.quadraticCurveTo(x[i]!, top[i]!, (x[i]! + x[i + 1]!) / 2, (top[i]! + top[i + 1]!) / 2)
