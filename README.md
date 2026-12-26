@@ -10,7 +10,7 @@
 
 ![Snow falling behind a page, gliding round the cursor, piling up on the headings](docs/demo.gif)
 
-Seasonal effects for Vue and Nuxt sites. Drop in one component and the page gets falling snow in late December, bats at Halloween,
+Seasonal effects for any site: plain JavaScript, React, Next.js, Vue and Nuxt. Add one line and the page gets falling snow in late December, bats at Halloween,
 hearts on Valentine's Day, petals at Easter and confetti for Carnaval. Outside those dates it does nothing and downloads nothing.
 
 At Christmas the flakes settle on the tops of your headings and build small drifts, up to 4 px high. The flakes glide round the mouse
@@ -25,10 +25,75 @@ built needs to change.
 npm install snow-seasons
 ```
 
-`vue` is an optional peer dependency, needed only for `snow-seasons/vue`. tsParticles (`@tsparticles/engine` and `@tsparticles/slim`, pinned
+`react` and `vue` are optional peer dependencies, needed only for `snow-seasons/react` and `snow-seasons/vue`. tsParticles (`@tsparticles/engine` and `@tsparticles/slim`, pinned
 to 4.6.0) comes with the package.
 
 ## Use it
+
+### Plain JavaScript
+
+No build step: import it from a CDN as a module. Outside the season dates it does nothing and downloads nothing.
+
+```html
+<script type="module">
+  import { createSeasonFx } from 'https://esm.sh/snow-seasons'
+
+  const fx = createSeasonFx({ density: 1.5 })
+  fx.setIntensity(0.8) // more flakes, added live, nothing restarts
+  fx.setMuted(true) // fades out; unmuting returns to 0.8. Both are remembered
+  fx.setOptions({ speed: 2 })
+  // fx.destroy() removes the layer
+</script>
+```
+
+With a bundler it is the same call: `npm install snow-seasons`, then `import { createSeasonFx } from 'snow-seasons'`.
+
+### React
+
+```tsx
+import { SeasonFx } from 'snow-seasons/react'
+
+export default function App() {
+  return (
+    <>
+      <SeasonFx />
+      <Page />
+    </>
+  )
+}
+```
+
+`<SeasonFx>` takes the options below as props and renders nothing. A switch for your visitors: keep `intensity` and `muted` in state,
+or call the controller that `useSeasonFx(options)` returns once mounted.
+
+```tsx
+import { useState } from 'react'
+import { SeasonFx } from 'snow-seasons/react'
+
+const [intensity, setIntensity] = useState(0.5)
+const [muted, setMuted] = useState(false)
+
+<SeasonFx intensity={intensity} muted={muted} onChange={(s) => (setIntensity(s.intensity), setMuted(s.muted))} />
+```
+
+Next.js (App Router): the entry carries `'use client'`, so it can be imported straight into a server component such as `app/layout.tsx`.
+It does all its work in an effect, so server rendering outputs nothing and nothing mismatches on hydration.
+
+```tsx
+// app/layout.tsx
+import { SeasonFx } from 'snow-seasons/react'
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <SeasonFx />
+        {children}
+      </body>
+    </html>
+  )
+}
+```
 
 ### Vue
 
@@ -73,18 +138,6 @@ import { SeasonFx } from 'snow-seasons/vue'
   <SeasonFx />
   <NuxtPage />
 </template>
-```
-
-### Without a framework
-
-```ts
-import { createSeasonFx } from 'snow-seasons'
-
-const fx = createSeasonFx({ density: 1.5 })
-fx.setIntensity(0.8) // more flakes, added live, nothing restarts
-fx.setMuted(true) // fades out; unmuting returns to 0.8. Both are remembered
-fx.setOptions({ speed: 2 })
-fx.destroy()
 ```
 
 ## Options

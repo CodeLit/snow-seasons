@@ -1,7 +1,7 @@
 {
   "name": "snow-seasons",
   "version": "0.1.1",
-  "description": "Seasonal page effects for Vue and Nuxt: snow that piles up on headings, bats, hearts and petals, powered by tsParticles.",
+  "description": "Seasonal page effects for any site (plain JS, React, Vue, Nuxt): snow that piles up on headings, bats, hearts and petals, powered by tsParticles.",
   "keywords": [
     "snow",
     "snowfall",
@@ -13,6 +13,10 @@
     "confetti",
     "seasonal",
     "tsparticles",
+    "react",
+    "nextjs",
+    "vanilla",
+    "javascript",
     "vue",
     "nuxt",
     "particles"
@@ -42,6 +46,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
     "./vue": {
       "types": "./dist/vue.d.ts",
       "import": "./dist/vue.js"
@@ -67,9 +75,13 @@
     "@tsparticles/updater-roll": "4.6.0"
   },
   "peerDependencies": {
+    "react": ">=18",
     "vue": "^3.3.0"
   },
   "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
     "vue": {
       "optional": true
     }
@@ -77,12 +89,18 @@
   "devDependencies": {
     "@playwright/test": "^1.64.1",
     "@tabler/icons": "^3.62.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-vue": "^5.2.0",
     "@vitest/coverage-v8": "^2.1.9",
     "happy-dom": "^15.11.0",
     "highlight.js": "^11.13.0",
     "langie": "2.3.0",
     "lucide-vue-next": "^1.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "simple-icons": "^16.41.0",
     "typescript": "^5.7.0",
     "vite": "^6.0.0",
