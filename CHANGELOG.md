@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-25
+
+First release.
+
+### Added
+
+- `createSeasonFx` (framework-agnostic core) and the `SeasonFx` Vue component (`season-fx/vue`).
+- Five seasons: Christmas snow, Halloween, Valentine, Easter and Carnaval, resolved from the local date (Easter by the Meeus computus), with `?season=<id>|off` and `?snow=1` URL overrides.
+- Snow that settles on page headings (4 px cap), rebuilt only when a heading's text, font or size changes.
+- Cursor reaction that holds still while a button is down, during native drags, wheel, zoom and scroll, and on touch pointers.
+- An on/off switch that fades over 0.8 s and persists in `localStorage`, safe against rapid toggling.
+- Theme tokens (`--season-snow`, `--season-snow-edge`, `--season-glow`) re-applied on theme change without reseeding the flakes.
+- Playground props: `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`.
+- Demo page with a live playground, published to GitHub Pages.

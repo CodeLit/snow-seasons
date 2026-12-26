@@ -1,0 +1,225 @@
+# season-fx
+
+[![build](https://github.com/CodeLit/season-fx/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeLit/season-fx/actions/workflows/ci.yml)
+[![tests](https://github.com/CodeLit/season-fx/actions/workflows/test.yml/badge.svg)](https://github.com/CodeLit/season-fx/actions/workflows/test.yml)
+[![npm](https://img.shields.io/npm/v/season-fx)](https://www.npmjs.com/package/season-fx)
+[![license](https://img.shields.io/npm/l/season-fx)](LICENSE)
+
+**[Live demo and playground](https://codelit.github.io/season-fx/)**
+
+![Snow falling behind a page, gliding round the cursor, piling up on the headings](docs/demo.gif)
+
+Seasonal effects for Vue and Nuxt sites. Drop in one component and the page gets falling snow in late December, bats at Halloween,
+hearts on Valentine's Day, petals at Easter and confetti for Carnaval. Outside those dates it does nothing and downloads nothing.
+
+At Christmas the flakes settle on the tops of your headings and build small drifts, up to 4 px high. The flakes glide round the mouse
+cursor and hold still the moment you grab the page.
+
+It is built on [tsParticles](https://github.com/tsparticles/tsparticles). The effect sits behind your content, so nothing you have
+built needs to change.
+
+## Install
+
+```sh
+npm install season-fx
+```
+
+`vue` is an optional peer dependency, needed only for `season-fx/vue`. tsParticles (`@tsparticles/engine` and `@tsparticles/slim`, pinned
+to 4.6.0) comes with the package.
+
+## Use it
+
+### Vue
+
+```vue
+<script setup>
+import { SeasonFx } from 'season-fx/vue'
+</script>
+
+<template>
+  <SeasonFx />
+</template>
+```
+
+A switch for your visitors is one `v-model` away. The choice is kept in `localStorage`.
+
+```vue
+<script setup>
+import { ref } from 'vue'
+import { SeasonFx } from 'season-fx/vue'
+const effects = ref(true)
+</script>
+
+<template>
+  <SeasonFx v-model:enabled="effects" />
+  <button @click="effects = !effects">{{ effects ? 'Snow off' : 'Snow on' }}</button>
+</template>
+```
+
+### Nuxt
+
+Put the component in `app.vue` (or a layout). It does all its work in `onMounted`, so it is safe during server rendering; wrapping it
+in `<ClientOnly>` is optional.
+
+```vue
+<script setup>
+import { SeasonFx } from 'season-fx/vue'
+</script>
+
+<template>
+  <SeasonFx />
+  <NuxtPage />
+</template>
+```
+
+### Without a framework
+
+```ts
+import { createSeasonFx } from 'season-fx'
+
+const fx = createSeasonFx({ density: 1.5 })
+fx.setEnabled(false) // fades out, and the choice is remembered
+fx.setOptions({ speed: 2 })
+fx.destroy()
+```
+
+## Options
+
+The Vue component takes these as props. `createSeasonFx(options)` takes the same keys, plus the three marked *core*.
+
+| Option         | Type                                                          | Default             | What it does                                                                                       |
+| -------------- | ------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
+| `enabled`      | `boolean`                                                     | stored switch, on   | The on/off switch. Bind with `v-model:enabled`. Off fades the effect out over 0.8 s.               |
+| `season`       | `'christmas' \| 'halloween' \| 'valentine' \| 'easter' \| 'carnaval' \| 'off'` | by date | Forces a season, or `'off'`. Without it the local date decides.                      |
+| `urlOverride`  | `boolean`                                                     | `true`              | Honour `?season=<id>` and `?season=off` in the URL; `?snow=1` means Christmas.                      |
+| `storageKey`   | `string`                                                      | `'seasonFx'`        | The `localStorage` key of the saved off switch.                                                    |
+| `tokens`       | `{ snow?, snowEdge?, glow? }`                                 | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
+| `density`      | `number`                                                      | `1`                 | Multiplies the number of particles.                                                                |
+| `size`         | `number`                                                      | `1`                 | Multiplies particle size.                                                                          |
+| `speed`        | `number`                                                      | `1`                 | Multiplies fall speed.                                                                             |
+| `cursor`       | `boolean`                                                     | `true`              | Flakes glide round the mouse and lean with it. Mouse and trackpad only.                            |
+| `piles`        | `boolean`                                                     | `true`              | Christmas snow settles on headings.                                                                |
+| `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
+| `date` *core*  | `Date`                                                        | now                 | The date to resolve the season for.                                                                |
+| `onChange` *core* | `(enabled: boolean) => void`                               |                     | Called when the switch changes. The component emits `update:enabled` instead.                      |
+| `loadEngine` *core* | `() => Promise<Engine>`                                  | tsParticles         | Replaces the dynamic import of tsParticles. Meant for tests.                                       |
+
+Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector` or `season` restarts the effect in place. Changing `tokens`
+recolours it and keeps the flakes where they are.
+
+The component also exposes `setEnabled(on)`, `refreshTokens()` and `container()` (the live tsParticles container, for diagnostics).
+
+### Seasons
+
+| Season     | Window (local date)                                   | Look                               |
+| ---------- | ----------------------------------------------------- | ---------------------------------- |
+| Christmas  | 20 Dec to 7 Jan                                       | six-armed snowflakes, two depths   |
+| Halloween  | 25 Oct to 1 Nov                                       | bats and leaves, a glow at the bottom |
+| Valentine  | 10 to 14 Feb                                          | hearts                             |
+| Easter     | Good Friday to Easter Monday                          | blossoms                           |
+| Carnaval   | Easter minus 50 to minus 46 days                      | masks and confetti                 |
+
+Easter comes from the Meeus/Jones/Butcher computus. Where windows overlap (Carnaval and Valentine in some years) the order is
+Carnaval, Easter, Valentine, Halloween, Christmas. A season is resolved when the effect starts; it does not flip at midnight on a page
+left open.
+
+## Theme tokens
+
+The effect takes its colours from three CSS custom properties on `<html>`. Define them for light and dark and the flakes follow your theme.
+
+```css
+:root {
+  --season-snow: #8fa6c1;                       /* flakes: pale blue-grey reads on a light page */
+  --season-snow-edge: rgba(15, 23, 42, 0.35);   /* drop shadow under the heading piles */
+  --season-glow: rgba(249, 115, 22, 0.28);      /* Halloween glow along the bottom edge */
+}
+:root[data-theme='dark'] {
+  --season-snow: #e2e8f0;
+  --season-snow-edge: transparent;              /* white already reads on dark */
+  --season-glow: rgba(249, 115, 22, 0.35);
+}
+```
+
+A changed `class`, `style`, `data-theme` or `data-color-mode` attribute on `<html>`, and a change of the system colour scheme, are noticed
+on their own. If your theme switch works another way, call `refreshTokens()`. A theme change recolours the flakes in place: the container
+is rebuilt and each flake is put back where it was, so the snow does not jump.
+
+Pass `tokens` to skip the CSS: `<SeasonFx :tokens="{ snow: '#fff' }" />`. Values are plain colours, not `var(...)`.
+
+Missing tokens fall back to `#e2e8f0` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow).
+
+### Where the layer sits
+
+The layer is `position: fixed` at `z-index: -1`, so it paints over the page background and under everything else. That works when
+the background is on `<body>` (it propagates to the canvas). If an opaque background sits on an element between `<body>` and your
+content, the flakes hide behind it; make that element transparent or put the background on `<body>`.
+
+## What it guarantees
+
+- **Only in season.** Outside a window nothing runs and tsParticles is never downloaded. `?season=<id>` or the `season` prop overrides the date.
+- **Reduced motion.** Under `prefers-reduced-motion: reduce` there is no effect, and the query is followed live. Switching off is instant then, with no fade.
+- **Hidden tab.** The animation pauses when the tab is hidden and resumes when it is shown.
+- **Never in the way.** The layer is `pointer-events: none` and `aria-hidden`. The pile canvases are too.
+- **A proper off switch.** Off fades flakes and piles out over 0.8 s and destroys the container. On creates it again and fades it in. Quick
+  off, on, off, on always ends in the right state, and after off then on the flakes are back.
+- **The cursor never fights the page.** Flakes react to the pointer only with a fine pointer (mouse, trackpad). The reaction is held off while
+  a pointer button is down, during a native drag, during wheel, ctrl+wheel zoom, pinch gestures and scroll, and returns 250 ms after the last
+  wheel or scroll event. Touch screens never get it.
+- **Piles stay still while you move the page.** They do not land, rebuild or redraw during a drag, zoom or scroll. A heading is rebuilt only
+  when its text, font or size changes. Headings with no box (hidden panels) are skipped.
+- **One registration.** tsParticles takes its plugins once. Restarts only load and destroy containers; they never register again.
+
+## Accessibility
+
+- Respects `prefers-reduced-motion` and follows it live.
+- Decorative only: `aria-hidden`, no focusable elements, never captures pointer events, so links and text selection work through it.
+- Pauses in a hidden tab instead of burning CPU.
+- Pointer reaction is mouse and trackpad only. Touch screens get the falling snow without the hover logic.
+- The off switch is yours to place; the `enabled` model and `localStorage` key make it a two-line job. Offer it.
+
+## Size
+
+Measured with `npm run size` (gzip, minified):
+
+| What                                          | Size         | When it loads                    |
+| --------------------------------------------- | ------------ | -------------------------------- |
+| season-fx core (dates, looks, piles, gate)    | 6.5 kB       | with your app                    |
+| tsParticles engine and slim bundle, 11 chunks | 69.7 kB      | only inside a season window      |
+
+## Heading piles
+
+Each matching heading is painted once on an offscreen canvas where the browser laid it out, so wraps, fonts, letter spacing and
+`text-transform: uppercase` are followed. A flake that reaches a glyph pixel from above settles there and respawns at the top, so the
+number of flakes stays constant. The pile is a canvas inside the heading, so it scrolls with the text. The heading gets
+`position: relative` while the effect runs, and its own value back when it stops.
+
+The pile is white. Its edge is a `drop-shadow` from `--season-snow-edge`.
+
+## Development
+
+```sh
+npm ci
+npm test                 # vitest, at most two workers
+npm run typecheck
+npm run build            # dist/, with .d.ts
+npm run demo             # the playground at http://localhost:5173
+npm run size             # the gzip numbers above
+```
+
+`scripts/evidence.mjs` drives the demo in headless Chromium and prints the numbers behind the guarantees (flakes near a parked cursor
+with the button free and held, flake count after off then on, pile pixels during a drag, frames per second). It needs a
+`playwright-core` install; see the header of the script.
+
+Releases: tag `vX.Y.Z` and the `publish` workflow runs `npm publish --provenance` through npm trusted publishing.
+
+## Credits
+
+- [tsParticles](https://github.com/tsparticles/tsparticles) (MIT) draws the particles.
+- The heading piles follow an idea from [Catchy snow text and elements](https://codump.github.io/code/catchy-snow-text-and-elements) by
+  codump, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): a hidden collision mask of the text, where a flake that
+  reaches a glyph pixel stays. The code here is written from scratch, and the algorithm is adapted: columns, a capped height and a
+  landing line instead of a pixel-exact mask.
+
+## License
+
+[MIT](LICENSE)
