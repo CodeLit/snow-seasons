@@ -79,19 +79,29 @@ export const startMelt = (
   hover?: HoverMelt
 ): (() => void) => {
   const fine = hover && (hover.fine ?? window.matchMedia('(pointer: fine)'))
-  let at: { x: number; y: number } | undefined
+  type Point = { x: number; y: number }
+  let at: Point | undefined
+  // Where the last sweep ended: a pointer moves further than a frame's reach when it is fast or the page is slow, so the path between is swept too.
+  let from: Point | undefined
   let scheduled = false
   const sweep = () => {
     scheduled = false
     const point = at
     at = undefined
-    if (!point || !hover?.on()) return
+    if (!point || !hover?.on()) return (from = undefined)
     const container = getContainer()
-    if (container && enabled()) flakesAt(container, point.x, point.y).forEach((flake) => melt(flake, ms(), onMelted))
-    hover.also(point.x + window.scrollX, point.y + window.scrollY)
+    const start = from ?? point
+    from = point
+    const steps = Math.max(1, Math.ceil(Math.hypot(point.x - start.x, point.y - start.y) / MELT_REACH))
+    for (let i = 1; i <= steps; i++) {
+      const x = start.x + ((point.x - start.x) * i) / steps
+      const y = start.y + ((point.y - start.y) * i) / steps
+      if (container && enabled()) flakesAt(container, x, y).forEach((flake) => melt(flake, ms(), onMelted))
+      hover.also(x + window.scrollX, y + window.scrollY)
+    }
   }
   const move = (e: PointerEvent) => {
-    if (!hover?.on() || !fine?.matches || e.pointerType === 'touch') return
+    if (!hover?.on() || !fine?.matches || e.pointerType === 'touch') return (from = undefined)
     at = { x: e.clientX, y: e.clientY }
     if (!scheduled) {
       scheduled = true

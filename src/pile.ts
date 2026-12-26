@@ -78,10 +78,10 @@ export const smooth = (heights: Float32Array, passes = 3): Float32Array => {
   return from
 }
 
-/** Blurs the top of the snow along the run so it bridges the small steps between letters instead of copying them. It never sinks below the glyph nor rises above its own thickness. */
+/** Blurs the top of the snow along the run so it bridges the small steps between letters instead of copying them; it never sinks below the glyph. */
 const level = (run: Run): Run => {
   const top = smooth(Float32Array.from(run.top), 2)
-  return { ...run, top: run.top.map((_, i) => Math.max(run.base[i]! - PILE_CAP - SINK, Math.min(top[i]!, run.base[i]! - MIN_HEIGHT))) }
+  return { ...run, top: run.top.map((_, i) => Math.min(top[i]!, run.base[i]! - MIN_HEIGHT)) }
 }
 
 /**

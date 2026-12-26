@@ -65,6 +65,8 @@ for (const scheme of ['light', 'dark'] as const) {
 test('the byline shares the title baseline', async ({ page }) => {
   // The element is defined after the demo's own script and its font chunk have loaded: before that it is an empty box with no baseline of its own.
   await page.waitForFunction(() => document.querySelector('.title codelit-credit')?.shadowRoot?.querySelector('span'))
+  // The title's width depends on the machine's fonts, and a byline that does not fit wraps by design: size the title so it fits anywhere.
+  await page.locator('main h1').evaluate((h1) => (h1.style.fontSize = '2.6rem'))
   const baselines = await page.evaluate(() => {
     const base = (el: Element) => {
       const probe = document.createElement('span')

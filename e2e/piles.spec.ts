@@ -106,8 +106,11 @@ test.describe('snow on headings', () => {
     await run(page, 3)
     expect(await pileClears(page)).toBeGreaterThan(idleFrom)
 
+    // The browser hands a wheel event to the page at its next frame: a redraw already due may still run before the first one lands.
+    await page.mouse.wheel(0, 30)
+    await page.clock.runFor(50)
     const from = await pileClears(page)
-    for (let i = 0; i < 30; i++) {
+    for (let i = 1; i < 30; i++) {
       await page.mouse.wheel(0, i % 2 ? -30 : 30)
       await page.clock.runFor(50)
     }
@@ -215,6 +218,8 @@ test.describe('melting piles', () => {
     await page.getByTestId('melt-hover').check()
     const before = await inkOf(page, FIRST)
     const other = await inkOf(page, SECOND_HEADING)
+    // Snow that keeps falling settles on the bare columns again within a second on a slow machine: hold the flakes while the pile melts.
+    await page.evaluate(() => (window as any).__seasonFx.container().pause())
     const box = (await page.locator(FIRST).first().boundingBox())!
     // Along the top edge of the heading, where the pile sits.
     await page.mouse.move(box.x, box.y + 2)

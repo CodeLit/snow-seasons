@@ -176,6 +176,40 @@ describe('startMelt on hover', () => {
     stop()
   })
 
+  it('sweeps the path between two frames, so a fast pointer leaves no gap', () => {
+    const between = flake(50, 100)
+    const also = vi.fn()
+    const stop = start([between], also)
+    move(0, 100)
+    advance(16)
+    expect(between.destroyed).toBe(false)
+    move(100, 100)
+    advance(16)
+    expect(between.destroyed).toBe(true)
+    // One call for the first frame, then a point at most one reach apart along the 100 px to the new position.
+    const xs = also.mock.calls.map(([x]) => x as number)
+    expect(xs[0]).toBe(0)
+    expect(xs.at(-1)).toBe(100)
+    expect(Math.max(...xs.slice(1).map((x, i) => x - xs[i]!))).toBeLessThanOrEqual(12)
+    stop()
+  })
+
+  it('does not draw a line from where the pointer was before hovering was turned off', () => {
+    let on = true
+    const lone = flake(50, 100)
+    const stop = start([lone], vi.fn(), () => on)
+    move(0, 100)
+    advance(16)
+    on = false
+    move(10, 100)
+    advance(16)
+    on = true
+    move(100, 100)
+    advance(16)
+    expect(lone.destroyed).toBe(false)
+    stop()
+  })
+
   it('does nothing in click mode, for a touch pointer, or for a coarse pointer', () => {
     const p = flake(100, 100)
     let on = false
