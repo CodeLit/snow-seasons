@@ -45,8 +45,8 @@ describe('snow pile maths', () => {
   it('grows in proportion to the rate, and still stops at the cap', () => {
     const slow = new Float32Array(5)
     const fast = new Float32Array(5)
-    deposit(slow, 2, 6, 0.5)
-    deposit(fast, 2, 6, 2)
+    deposit(slow, 2, 2, 0.5)
+    deposit(fast, 2, 2, 2)
     expect(fast[2]).toBeCloseTo(slow[2]! * 4)
     for (let i = 0; i < 500; i++) deposit(fast, 2, 6, 2)
     expect(Math.max(...fast)).toBe(PILE_CAP)
