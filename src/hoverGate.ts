@@ -56,15 +56,21 @@ export const createHoverGate = (
     update()
   }
 
+  const endDrag = () => {
+    pressed = false
+    set('dragging', false)
+  }
+
   const listeners: Listener[] = [
     ['pointerdown', () => set('pressed', true)],
     ['pointerup', () => set('pressed', false)],
     // Safety net: a release outside the window never reaches us, but the next move says no button is down.
     ['pointermove', (e) => (e as PointerEvent).buttons === 0 && set('pressed', false)],
-    // A native drag (a link, an image, a selection) cancels the pointer while the button is still down: pointercancel is not a release.
+    // A native drag (a link, an image, a selection) cancels the pointer while the button is still down: pointercancel is not a release,
+    // and no pointerup follows, so the end of the drag is also the release.
     ['dragstart', () => set('dragging', true)],
-    ['dragend', () => set('dragging', false)],
-    ['drop', () => set('dragging', false)],
+    ['dragend', endDrag],
+    ['drop', endDrag],
     ['wheel', settle],
     ['scroll', settle],
     ['gesturestart', () => set('gesturing', true)],

@@ -68,6 +68,15 @@ describe('hover gate', () => {
     allOn(flags())
   })
 
+  it('the end of a native drag is also the release: no pointerup or pointermove follows it', () => {
+    const { fire, flags } = setup()
+    fire('pointerdown', { buttons: 1 })
+    fire('dragstart')
+    fire('pointercancel', { buttons: 0 })
+    fire('dragend')
+    allOn(flags())
+  })
+
   it('a drop also ends the drag', () => {
     const { fire, flags } = setup()
     fire('dragstart')
