@@ -27,6 +27,8 @@ vi.mock('@tsparticles/slim', () => ({
   })
 }))
 
+vi.mock('@tsparticles/updater-roll', () => ({ loadRollUpdater: vi.fn(async () => {}) }))
+
 const { loadSlim } = await import('@tsparticles/slim')
 const { createSeasonFx } = await import('../src/controller')
 await import('../src/glyphs')

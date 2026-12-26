@@ -3,8 +3,9 @@ import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSeasonFx, type SeasonFx, type SeasonFxOptions } from '../src/controller'
 
-// The flake glyphs are a lazy chunk: loaded once up front so the fake-timer flushes below do not wait on module loading.
+// The season images are lazy chunks: loaded once up front so the fake-timer flushes below do not wait on module loading.
 await import('../src/glyphs')
+await import('../src/art')
 
 const FADE_MS = 800
 // The reference look (intensity 0.5) at the happy-dom window width: 70 far and 30 near flakes.

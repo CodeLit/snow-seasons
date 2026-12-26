@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildOptions, type BuildInput } from '../src/looks.js'
+import { ART_LOOKS, buildOptions, groupCounts, type BuildInput } from '../src/looks.js'
 import { SEASONS } from '../src/season.js'
 
-const input: BuildInput = { season: 'christmas', wide: true, density: 1, size: 1, speed: 1, cursor: true, flakes: [], pixelRatio: 1, hover: false }
-const EMOJI_SEASONS = SEASONS.filter((season) => season !== 'christmas')
+const input: BuildInput = { season: 'christmas', wide: true, density: 1, size: 1, speed: 1, cursor: true, images: [], hover: false }
+const ART_SEASONS = SEASONS.filter((season) => season !== 'christmas')
 
 describe('buildOptions', () => {
   // tsParticles integrates move.drift as a constant acceleration, so any value makes flakes speed up without bound.
@@ -11,10 +11,21 @@ describe('buildOptions', () => {
     for (const wide of [false, true]) expect(JSON.stringify(buildOptions({ ...input, season, wide }))).not.toContain('drift')
   })
 
-  // Colour emoji glyphs overflow the em box tsParticles caches them in, so the bitmap needs padding, in canvas px like the radius.
-  it.each(EMOJI_SEASONS)('pads the %s emoji bitmap, twice as much at pixel ratio 2', (season) => {
-    const padding = (pixelRatio: number) => (buildOptions({ ...input, season, pixelRatio }).particles as any).shape.options.emoji.padding
-    expect(padding(1)).toBeGreaterThan(0)
-    expect(padding(2)).toBeGreaterThanOrEqual(2 * padding(1) - 1)
+  // The old emoji shape rendered differently on every platform: every season draws images from art.ts or glyphs.ts.
+  it.each(SEASONS)('draws %s from images, never emoji', (season) => {
+    expect(JSON.stringify(buildOptions({ ...input, season }).particles)).not.toContain('emoji')
+    expect((buildOptions({ ...input, season }).particles as any).shape.type).toBe('image')
+  })
+
+  it.each(ART_SEASONS)('%s tumbles through roll only where its look says so', (season) => {
+    const particles = buildOptions({ ...input, season }).particles as any
+    expect(particles.rotate.animation.enable).toBe(true)
+    expect(particles.roll?.enable ?? false).toBe(ART_LOOKS[season].roll)
+  })
+
+  it('keeps confetti small and sparser than the snow', () => {
+    const snow = groupCounts('christmas', true, 1)
+    expect(groupCounts('carnaval', true, 1).far).toBeLessThan(snow.far + snow.near)
+    expect(ART_LOOKS.carnaval.wide.size.max).toBeLessThanOrEqual(8)
   })
 })

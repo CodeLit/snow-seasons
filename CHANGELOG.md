@@ -11,6 +11,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
+- Halloween, Valentine, Easter and Carnaval are drawn from filled icons and plain shapes, tinted from a palette per season, instead of emoji, which look different on every platform. Carnaval is now confetti: small rectangles and thin ribbons tumbling in green, yellow, blue and pink. The `@tsparticles/updater-roll` package is a new dependency for the tumble.
 - Heading piles are drawn as one smoothed, off-white outline with a soft shadow under it, redrawn at most every 100 ms and never measuring the page each frame. No dark rim on dark pages, no stair steps.
 - The demo credit sits beside the title.
 - The package, the repository and the demo are all called snow-seasons. The demo moved to https://codelit.github.io/snow-seasons/; the old Pages URL under `season-fx` no longer resolves.
@@ -18,8 +19,6 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Fixed
 
 - The field refills after a flake is removed from outside the intensity control (a melted flake no longer leaves a permanent gap).
-
-- Emoji flakes (Halloween, Valentine, Easter, Carnaval) are no longer cropped at the edges. tsParticles cached each glyph in a bitmap exactly one em box big, and colour emoji overflow that box; the bitmap now has padding, scaled by the pixel ratio.
 - Snow no longer speeds up the longer the page stays open. The `move.drift` option was a constant sideways acceleration, so flakes kept gaining speed until they streaked across the screen; a reload hid it. The option is gone (flakes still start at a random angle). Playwright tests now check the speed after five minutes, after a pointer sweep and after a long hidden tab.
 
 ## [0.1.0] - 2026-12-25

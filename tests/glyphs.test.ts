@@ -16,7 +16,7 @@ describe('flake glyphs', () => {
   })
 
   it('hands every flake the whole set to pick from, with a random spin and the far and near ranges', () => {
-    const options = buildOptions({ season: 'christmas', wide: true, density: 1, size: 1, speed: 1, cursor: false, flakes: flakeSources('#fff'), pixelRatio: 1, hover: false })
+    const options = buildOptions({ season: 'christmas', wide: true, density: 1, size: 1, speed: 1, cursor: false, images: flakeSources('#fff'), hover: false })
     const particles = options.particles as any
     expect(particles.shape.options.image).toHaveLength(6)
     expect(particles.rotate).toMatchObject({ value: { min: 0, max: 360 }, direction: 'random', animation: { enable: true, speed: 7 } })

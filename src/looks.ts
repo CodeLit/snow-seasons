@@ -23,7 +23,8 @@ export interface Tuning {
 
 type Range = { min: number; max: number }
 type Variant = { count: number; size: Range }
-type Emoji = { emoji: string[]; phone: Variant; wide: Variant; speed: Range; opacity: Range }
+// The shapes and colours of a season's pieces are in art.ts, a lazy chunk. `spin` is the rotation speed, `roll` makes a piece tumble end over end.
+type Art = { phone: Variant; wide: Variant; speed: Range; opacity: Range; spin: number; roll: boolean }
 
 export const WIDE_FROM = 768
 /** The level at which the look is the reference one; 1 doubles the particle count, 0 is off. */
@@ -35,24 +36,16 @@ const FAR = { count: { phone: 28, wide: 70 }, size: { min: 2, max: 4 }, opacity:
 const NEAR = { count: { phone: 12, wide: 30 }, size: { min: 5, max: 9 }, opacity: { min: 0.6, max: 0.9 }, speed: 2.5 }
 // About a turn per ten seconds.
 const SPIN_SPEED = 7
-// tsParticles draws an emoji into a bitmap exactly one em box big, and colour emoji glyphs overflow it (up to a fifth of the box on a side). It pads by this share of the radius.
-const EMOJI_PADDING = 0.2
 // Never set `move.drift`: tsParticles integrates it as a constant acceleration, so flakes keep speeding up until the page reloads.
 
-// An emoji comes out about 1.85x its size (size 12-14 is 22-26 px, 15-17 is 28-32 px).
-const emojiLook = (emoji: string[], speed: [number, number]): Emoji => ({
-  emoji,
-  phone: { count: 8, size: { min: 12, max: 14 } },
-  wide: { count: 18, size: { min: 15, max: 17 } },
-  speed: { min: speed[0], max: speed[1] },
-  opacity: { min: 0.5, max: 0.7 }
-})
+// Radii in CSS px: an icon is drawn twice its radius wide, confetti is smaller and more numerous.
+const art = (look: Omit<Art, 'opacity'> & { opacity?: Range }): Art => ({ opacity: { min: 0.6, max: 0.85 }, ...look })
 
-export const EMOJI_LOOKS: Record<Exclude<Season, 'christmas'>, Emoji> = {
-  halloween: emojiLook(['🦇', '🍂', '🍁'], [0.3, 0.8]),
-  valentine: emojiLook(['💗', '💕', '🩷'], [0.4, 1]),
-  easter: emojiLook(['🌸', '🌼', '🌷'], [0.4, 1]),
-  carnaval: emojiLook(['🎭', '🎉', '🎊'], [0.4, 1.1])
+export const ART_LOOKS: Record<Exclude<Season, 'christmas'>, Art> = {
+  halloween: art({ phone: { count: 8, size: { min: 9, max: 12 } }, wide: { count: 18, size: { min: 11, max: 15 } }, speed: { min: 0.3, max: 0.8 }, spin: 6, roll: true }),
+  valentine: art({ phone: { count: 8, size: { min: 8, max: 11 } }, wide: { count: 18, size: { min: 10, max: 14 } }, speed: { min: 0.4, max: 1 }, spin: 2, roll: false }),
+  easter: art({ phone: { count: 8, size: { min: 8, max: 11 } }, wide: { count: 18, size: { min: 10, max: 14 } }, speed: { min: 0.4, max: 1 }, spin: 6, roll: true }),
+  carnaval: art({ phone: { count: 16, size: { min: 3, max: 6 } }, wide: { count: 36, size: { min: 4, max: 8 } }, speed: { min: 0.6, max: 1.4 }, spin: 12, roll: true, opacity: { min: 0.7, max: 0.95 } })
 }
 
 const scale = (range: Range, factor: number): Range => ({ min: range.min * factor, max: range.max * factor })
@@ -65,7 +58,7 @@ export const countScale = (density: number, intensity: number): number => (densi
 export const groupCounts = (season: Season, wide: boolean, factor: number): { far: number; near: number } => {
   const at = wide ? 'wide' : 'phone'
   if (season === 'christmas') return { far: count(FAR.count[at], factor), near: count(NEAR.count[at], factor) }
-  return { far: count(EMOJI_LOOKS[season][at].count, factor), near: 0 }
+  return { far: count(ART_LOOKS[season][at].count, factor), near: 0 }
 }
 
 const interactivity = (maxSize: number, on: boolean): ISourceOptions['interactivity'] => ({
@@ -92,19 +85,17 @@ export interface BuildInput extends Omit<Tuning, 'density'> {
   density: number
   season: Season
   wide: boolean
-  /** The Christmas flake images (`flakeSources` in glyphs.ts, loaded on demand); each flake picks one at random. */
-  flakes: { src: string; width: number; height: number }[]
-  /** The canvas pixel ratio, which scales the emoji bitmap's padding like it scales the radius. */
-  pixelRatio: number
+  /** The season's images (glyphs.ts for Christmas, art.ts for the rest, both loaded on demand); each particle picks one at random. */
+  images: { src: string; width: number; height: number }[]
   /** Hover state at build time, so the first frame already respects a held button. */
   hover: boolean
 }
 
 export const buildOptions = (input: BuildInput): ISourceOptions => {
-  const { season, wide, density, size, speed, pixelRatio } = input
+  const { season, wide, density, size, speed } = input
   const at = wide ? 'wide' : 'phone'
   const counts = groupCounts(season, wide, density)
-  const hover = input.cursor ? { interactivity: interactivity((season === 'christmas' ? NEAR.size.max : EMOJI_LOOKS[season].wide.size.max) * size, input.hover) } : {}
+  const hover = input.cursor ? { interactivity: interactivity((season === 'christmas' ? NEAR.size.max : ART_LOOKS[season].wide.size.max) * size, input.hover) } : {}
 
   if (season === 'christmas') {
     const { far, near } = counts
@@ -114,7 +105,7 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
       particles: {
         // The total; the near group takes its share first, the rest are far flakes.
         number: { value: far + near, density: { enable: false } },
-        shape: { type: 'image', options: { image: input.flakes } },
+        shape: { type: 'image', options: { image: input.images } },
         rotate: { value: { min: 0, max: 360 }, direction: 'random', animation: { enable: true, speed: SPIN_SPEED } },
         opacity: { value: FAR.opacity },
         size: { value: scale(FAR.size, size) },
@@ -137,20 +128,20 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
     }
   }
 
-  const look = EMOJI_LOOKS[season]
-  const variant = look[at]
+  const look = ART_LOOKS[season]
   return {
     ...base,
     ...hover,
     particles: {
       number: { value: counts.far, density: { enable: false } },
-      shape: { type: 'emoji', options: { emoji: { value: look.emoji, padding: Math.ceil(variant.size.max * size * pixelRatio * EMOJI_PADDING) } } },
+      shape: { type: 'image', options: { image: input.images } },
+      rotate: { value: { min: 0, max: 360 }, direction: 'random', animation: { enable: true, speed: look.spin } },
+      ...(look.roll && { roll: { enable: true, mode: 'both', speed: { min: 12, max: 22 }, darken: { enable: false, value: 0 }, enlighten: { enable: false, value: 0 } } }),
       opacity: { value: look.opacity },
-      size: { value: scale(variant.size, size) },
+      size: { value: scale(look[at].size, size) },
       move: {
         enable: true,
         direction: 'bottom',
-        size: true,
         speed: scale(look.speed, speed),
         straight: false,
         outModes: { default: 'out' }

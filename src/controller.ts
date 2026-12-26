@@ -75,8 +75,9 @@ type Stored = { intensity?: number; level?: number; muted?: boolean }
 let engine: Promise<Engine> | undefined
 // Loaded once, and only when a season is running: the engine is a separate chunk.
 const defaultEngine = (): Promise<Engine> =>
-  (engine ??= Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim')]).then(async ([{ tsParticles }, { loadSlim }]) => {
+  (engine ??= Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim'), import('@tsparticles/updater-roll')]).then(async ([{ tsParticles }, { loadSlim }, { loadRollUpdater }]) => {
     await loadSlim(tsParticles)
+    await loadRollUpdater(tsParticles)
     return tsParticles as unknown as Engine
   }))
 
@@ -162,17 +163,19 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     return glow
   }
 
-  // The flake glyphs are a chunk of their own: only Christmas downloads them.
+  // Each season's images are a chunk of their own: a page only downloads the season it is in.
+  const imagesFor = async (season: Season) =>
+    season === 'christmas' ? (await import('./glyphs.js')).flakeSources(tokens.snow) : (await import('./art.js')).artSources(season)
+
   const optionsFor = async (season: Season, wide: boolean): Promise<ISourceOptions> =>
     buildOptions({
       season,
       wide,
-      flakes: season === 'christmas' ? (await import('./glyphs.js')).flakeSources(tokens.snow) : [],
+      images: await imagesFor(season),
       density: countScale(options.density, intensity),
       size: options.size,
       speed: options.speed,
       cursor: options.cursor,
-      pixelRatio: window.devicePixelRatio || 1,
       hover: Boolean(gate?.allowed())
     })
 

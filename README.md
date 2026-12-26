@@ -119,10 +119,10 @@ The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` 
 | Season     | Window (local date)                                   | Look                               |
 | ---------- | ----------------------------------------------------- | ---------------------------------- |
 | Christmas  | 20 Dec to 7 Jan                                       | six snowflake outlines, two depths |
-| Halloween  | 25 Oct to 1 Nov                                       | bats and leaves, a glow at the bottom |
-| Valentine  | 10 to 14 Feb                                          | hearts                             |
-| Easter     | Good Friday to Easter Monday                          | blossoms                           |
-| Carnaval   | Easter minus 50 to minus 46 days                      | masks and confetti                 |
+| Halloween  | 25 Oct to 1 Nov                                       | bats and leaves in rust and amber, tumbling, a glow at the bottom |
+| Valentine  | 10 to 14 Feb                                          | filled hearts in pinks and reds, turning slowly |
+| Easter     | Good Friday to Easter Monday                          | pastel blossoms and petals, tumbling |
+| Carnaval   | Easter minus 50 to minus 46 days                      | confetti rectangles and ribbons, tumbling, in green, yellow, blue and pink |
 
 Easter comes from the Meeus/Jones/Butcher computus. Where windows overlap (Carnaval and Valentine in some years) the order is
 Carnaval, Easter, Valentine, Halloween, Christmas. A season is resolved when the effect starts; it does not flip at midnight on a page
@@ -188,9 +188,10 @@ Measured with `npm run size` (gzip, minified):
 
 | What                                          | Size         | When it loads                    |
 | --------------------------------------------- | ------------ | -------------------------------- |
-| snow-seasons core (dates, looks, piles, gate)    | 7.6 kB       | with your app                    |
-| tsParticles engine and slim bundle, 11 chunks | 69.7 kB      | only inside a season window      |
-| Snowflake outlines                            | 5.9 kB       | only for Christmas               |
+| snow-seasons core (dates, looks, piles, gate)    | 7.7 kB       | with your app                    |
+| tsParticles engine, slim bundle and roll updater, 13 chunks | 71.5 kB | only inside a season window |
+| Snowflake outlines                            | 6.0 kB       | only for Christmas               |
+| Icons and shapes of the other seasons         | 1.9 kB       | only in those seasons            |
 
 ## Heading piles
 
@@ -228,6 +229,7 @@ The very first publish is manual, because the trusted publisher can only be set 
   codump, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): a hidden collision mask of the text, where a flake that
   reaches a glyph pixel stays. The code here is written from scratch, and the algorithm is adapted: columns, a capped height and a
   landing line instead of a pixel-exact mask.
+- The bats, leaves, hearts and blossoms are filled icons from [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT), tinted per piece; the confetti and petals are plain shapes.
 - The six snowflake outlines are from [magic-snowflakes](https://github.com/hcodes/snowflakes) 7.1.0 by hcodes (MIT).
 
 ## License
