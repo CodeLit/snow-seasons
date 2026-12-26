@@ -21,6 +21,8 @@ for (const locale of ['ru-RU', 'en-US']) {
       await page.setViewportSize({ width: 1290, height: 800 })
       await boot(page)
       await page.waitForFunction(() => document.querySelector('.title codelit-credit')?.shadowRoot?.querySelector('span'))
+      // The title's width depends on the machine's fonts, and a byline that does not fit wraps by design: size the title so it fits anywhere.
+      await page.locator('main h1').evaluate((h1) => (h1.style.fontSize = '2.6rem'))
       const m = await read(page)
       const note = JSON.stringify(m)
       expect(m.byline.left, note).toBeGreaterThanOrEqual(m.lastRight - 1)

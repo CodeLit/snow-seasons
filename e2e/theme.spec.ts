@@ -1,11 +1,13 @@
 import type { Page } from '@playwright/test'
-import { bootFrozen, expect, test } from './helpers'
+import { bootFrozen, expect, layers, test } from './helpers'
 
 // Both themes see the same snow rules: what a viewer must be able to see is the ratio against the page behind it.
 const MIN_CONTRAST = 2
 
 /** WCAG contrast ratio of the flake pixels (the page with the effect layer against the same page without it) and of the opaque pile pixels. */
 const contrast = async (page: Page) => {
+  // The layer fades in over real time, which the fake clock does not move: a fast runner would measure it half faded (1.4 on CI against 2.4 here).
+  await expect(layers(page)).toHaveCSS('opacity', '1')
   const withFx = (await page.screenshot()).toString('base64')
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('body > div[data-season-fx]').forEach((d) => (d.style.visibility = 'hidden')))
   const without = (await page.screenshot()).toString('base64')
