@@ -552,11 +552,11 @@ describe('theme tokens', () => {
     const engine = makeEngine()
     start(engine)
     await flush()
-    expect(snowOf([...engine.live][0]!)).toContain('fill="#94a3b8" stroke="#64748b"')
+    expect(snowOf([...engine.live][0]!)).toContain('fill="#64748b" stroke="#475569"')
     document.body.style.background = 'rgb(15, 23, 42)'
     fx!.refreshTokens()
     await flush()
-    expect(snowOf([...engine.live][0]!)).toContain('fill="#e2e8f0"')
+    expect(snowOf([...engine.live][0]!)).toContain('fill="#f8fafc"')
     expect(snowOf([...engine.live][0]!)).not.toContain('stroke')
     document.body.style.background = ''
   })

@@ -215,12 +215,12 @@ The effect takes its colours from three CSS custom properties on `<html>`. Defin
 
 ```css
 :root {
-  --season-snow: #8fa6c1;                       /* flakes: pale blue-grey reads on a light page */
+  --season-snow: #64748b;                       /* flakes: slate grey reads on a light page */
   --season-snow-edge: rgba(15, 23, 42, 0.35);   /* soft shadow under the heading piles; transparent on a dark page */
   --season-glow: rgba(249, 115, 22, 0.28);      /* Halloween glow along the bottom edge */
 }
 :root[data-theme='dark'] {
-  --season-snow: #e2e8f0;
+  --season-snow: #f8fafc;
   --season-snow-edge: transparent;              /* white already reads on dark */
   --season-glow: rgba(249, 115, 22, 0.35);
 }
@@ -240,7 +240,7 @@ still read on a light page. It works in page mode and in a band.
 <SeasonFx area="band" :tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }" />
 ```
 
-Missing tokens fall back to `#e2e8f0` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow). On a light page (the library reads the background behind the middle of the screen) a missing `snow` is a blue-grey `#94a3b8` with a `#64748b` rim, and the piles match it, so the snow shows on white.
+Missing tokens fall back to `#f8fafc` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow). On a light page (the library reads the background behind the middle of the screen) a missing `snow` is a slate grey `#64748b` with a `#475569` rim, and the piles match it, so the snow shows on white.
 
 ### Where the layer sits
 

@@ -84,9 +84,9 @@ export interface SeasonFx {
 }
 
 const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowRim: '--season-snow-rim', snowEdge: '--season-snow-edge', glow: '--season-glow' }
-const TOKEN_FALLBACK = { snow: '#e2e8f0', snowRim: '', snowEdge: 'rgba(15, 23, 42, 0.35)', glow: 'rgba(249, 115, 22, 0.25)' }
-// On a light page white snow vanishes: the default is a slate blue-grey with a darker rim, and the pile matches it (about 2.3:1 on white).
-const LIGHT_FALLBACK = { snow: '#94a3b8', snowRim: '#64748b', pile: '#94a3b8' }
+const TOKEN_FALLBACK = { snow: '#f8fafc', snowRim: '', snowEdge: 'rgba(15, 23, 42, 0.35)', glow: 'rgba(249, 115, 22, 0.25)' }
+// On a light page white snow vanishes: the default is a slate grey with a darker rim, and the pile matches it (about 4.5:1 on white).
+const LIGHT_FALLBACK = { snow: '#64748b', snowRim: '#475569', pile: '#64748b' }
 const DARK_PILE = '#f4f7fb'
 const BAND_HEIGHT = 240
 // Transparent at the top and over the last fifth, so flakes ease in and are gone before the text below.

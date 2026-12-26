@@ -1,7 +1,7 @@
 /* The tokens snow-seasons reads: a page provides these in light and dark. */
 :root {
-  --season-snow: #94a3b8;
-  --season-snow-rim: #64748b;
+  --season-snow: #64748b;
+  --season-snow-rim: #475569;
   --season-snow-edge: rgba(15, 23, 42, 0.35);
   --season-glow: rgba(249, 115, 22, 0.28);
   --bg: #f4f7fb;
@@ -20,7 +20,7 @@
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --season-snow: #e2e8f0;
+  --season-snow: #f8fafc;
   --season-snow-rim: transparent;
   --season-snow-edge: transparent;
   --season-glow: rgba(249, 115, 22, 0.35);

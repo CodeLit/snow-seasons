@@ -33,7 +33,7 @@ First stable release: the public API (createSeasonFx, snow-seasons/vue, snow-sea
 - The demo's credit follows the last line of the title, and drops under it only when the line is full. Its page description now names plain JS, React and Vue.
 - Flakes added after the field was thinned out came in with the size, opacity and speed of the far layer; the near layer now keeps its own.
 - A heading that wraps onto several lines gets a pile on every line, and the hover melt sweeps along the path the pointer took.
-- On a light page the default snow was invisible: the flakes were pale grey and the piles were the same white as the page. When the page leaves the colours out, a light page (read from its own background) now gets blue-grey flakes with a darker rim and a matching pile, about 2.3:1 against white. Colours a page sets itself are kept.
+- On a light page the default snow was invisible: the flakes were pale grey and the piles were the same white as the page. When the page leaves the colours out, a light page (read from its own background) now gets slate-grey flakes with a darker rim and a matching pile, about 4.5:1 against white. The default dark-page snow is a little whiter (`#f8fafc`). Colours a page sets itself are kept.
 - `setOptions({ tokens: undefined })` (and a React or Vue `tokens` prop that goes away) now puts the colours back to the page's CSS variables; before, the old colours stayed.
 
 ## [0.1.1] - 2026-12-25
