@@ -216,7 +216,10 @@ npm run size             # the gzip numbers above
 with the button free and held, flake count after off then on, pile pixels during a drag, frames per second). It needs a
 `playwright-core` install; see the header of the script.
 
-Releases: tag `vX.Y.Z` and the `publish` workflow runs `npm publish --provenance` through npm trusted publishing.
+Releasing: bump `version` in `package.json` and add its section to `CHANGELOG.md`, then commit.
+Run `git tag vX.Y.Z && git push --tags`; the `publish` workflow checks the tag against `package.json`, runs typecheck, tests and build,
+publishes with `npm publish --provenance` (npm trusted publishing) and opens a GitHub release from the CHANGELOG section.
+The very first publish is manual, because the trusted publisher can only be set up once the package exists.
 
 ## Credits
 
