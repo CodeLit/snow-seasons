@@ -24,7 +24,7 @@ export const SeasonFx = defineComponent({
     bandHeight: { type: Number, default: 240 },
     bandAnchor: { type: String, default: undefined },
     piles: { type: Boolean, default: true },
-    melt: { type: Boolean, default: true },
+    melt: { type: [Boolean, String] as PropType<boolean | 'click' | 'hover'>, default: true },
     pileSelector: { type: String, default: 'main h1, main h2' }
   },
   emits: { 'update:intensity': (_value: number) => true, 'update:muted': (_muted: boolean) => true },

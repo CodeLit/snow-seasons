@@ -156,3 +156,86 @@ test.describe('snow on headings', () => {
     expect(await page.evaluate(() => document.querySelectorAll('canvas.season-fx-pile').length)).toBe(0)
   })
 })
+
+// Lit pixels of one heading's own pile canvas.
+const inkOf = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((heading) => {
+    const canvas = heading.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')!
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    let lit = 0
+    for (let i = 3; i < data.length; i += 4) if (data[i]! >= 64) lit++
+    return lit
+  })
+
+const MELT_MS = 400
+const FIRST = 'main h1'
+const SECOND_HEADING = 'main h2'
+
+// A lot of snow quickly, so both headings carry a pile worth melting.
+const pileUp = async (page: Page) => {
+  await bootFast(page)
+  await setLevel(page, 1)
+  await page.getByTestId('density').evaluate((input: HTMLInputElement) => {
+    input.value = '3'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await run(page, 40)
+  expect(await inkOf(page, FIRST)).toBeGreaterThan(0)
+  expect(await inkOf(page, SECOND_HEADING)).toBeGreaterThan(0)
+}
+
+test.describe('melting piles', () => {
+  test.setTimeout(4 * 60 * SECOND)
+
+  test('selecting a heading melts its pile and leaves the others', async ({ page }) => {
+    await pileUp(page)
+    const [mine, other] = [await inkOf(page, FIRST), await inkOf(page, SECOND_HEADING)]
+    await page.evaluate(() => {
+      const range = document.createRange()
+      range.selectNodeContents(document.querySelector('main h1')!)
+      getSelection()!.removeAllRanges()
+      getSelection()!.addRange(range)
+    })
+    await page.clock.runFor(MELT_MS / 2)
+    expect(await inkOf(page, FIRST), 'half way').toBeLessThan(mine)
+    await page.clock.runFor(MELT_MS)
+    expect(await inkOf(page, FIRST)).toBe(0)
+    expect(await inkOf(page, SECOND_HEADING)).toBeGreaterThanOrEqual(other)
+
+    // Snow stays off while the heading is selected, and settles again once the selection is dropped.
+    await run(page, 5)
+    expect(await inkOf(page, FIRST)).toBe(0)
+    await page.evaluate(() => getSelection()!.removeAllRanges())
+    await run(page, 20)
+    expect(await inkOf(page, FIRST)).toBeGreaterThan(0)
+  })
+
+  test('with hover melting on, the pointer drawn along a pile takes the snow under it', async ({ page }) => {
+    await pileUp(page)
+    await page.getByTestId('melt-hover').check()
+    const before = await inkOf(page, FIRST)
+    const other = await inkOf(page, SECOND_HEADING)
+    const box = (await page.locator(FIRST).first().boundingBox())!
+    // Along the top edge of the heading, where the pile sits.
+    await page.mouse.move(box.x, box.y + 2)
+    for (let x = box.x; x < box.x + box.width; x += 8) {
+      await page.mouse.move(x, box.y + 2)
+      await page.clock.runFor(20)
+    }
+    await page.clock.runFor(MELT_MS * 2)
+    expect(await inkOf(page, FIRST)).toBeLessThan(before * 0.2)
+    expect(await inkOf(page, SECOND_HEADING)).toBeGreaterThanOrEqual(other)
+  })
+
+  test('without hover melting the same pointer path leaves the pile', async ({ page }) => {
+    await pileUp(page)
+    const before = await inkOf(page, FIRST)
+    const box = (await page.locator(FIRST).first().boundingBox())!
+    for (let x = box.x; x < box.x + box.width; x += 8) {
+      await page.mouse.move(x, box.y + 2)
+      await page.clock.runFor(20)
+    }
+    await page.clock.runFor(MELT_MS * 2)
+    expect(await inkOf(page, FIRST)).toBeGreaterThanOrEqual(before * 0.8)
+  })
+})

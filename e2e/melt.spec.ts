@@ -82,3 +82,42 @@ test('with melt off a click leaves the flake alone', async ({ page }) => {
   expect(after.length).toBe(before.length)
   expect(Math.min(...after)).toBeGreaterThan(0.5)
 })
+
+// The flake nearest the middle of the viewport, kept so its melt can be read later.
+const mark = (page: Page) =>
+  page.evaluate(() => {
+    const container = (window as any).__seasonFx.container()
+    const ratio = container.retina.pixelRatio
+    let best: any
+    let bestGap = Infinity
+    for (const p of container.particles.filter(() => true)) {
+      const x = (p.position.x + p.offset.x) / ratio
+      const y = (p.position.y + p.offset.y) / ratio
+      const gap = Math.hypot(x - 500, y - 350)
+      if (gap < bestGap) [best, bestGap] = [{ x, y, p }, gap]
+    }
+    ;(window as any).__marked = { p: best.p, start: best.p.size.value }
+    return { x: best.x as number, y: best.y as number }
+  })
+
+const meltedMark = (page: Page) =>
+  page.evaluate(() => {
+    const { p, start } = (window as any).__marked
+    return p.destroyed || p.size.value < start * 0.9
+  })
+
+test('with hover melting on, a pointer passing over a flake melts it without a click', async ({ page }) => {
+  await page.getByTestId('melt-hover').check()
+  const { x, y } = await mark(page)
+  await page.mouse.move(x - 30, y)
+  await page.mouse.move(x, y, { steps: 6 })
+  await expect.poll(() => meltedMark(page), { timeout: 3000 }).toBe(true)
+})
+
+test('with the default click mode, a pointer passing over a flake leaves it alone', async ({ page }) => {
+  const { x, y } = await mark(page)
+  await page.mouse.move(x - 30, y)
+  await page.mouse.move(x, y, { steps: 6 })
+  await page.waitForTimeout(700)
+  expect(await meltedMark(page)).toBe(false)
+})

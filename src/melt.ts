@@ -6,6 +6,9 @@ export const MELT_REACH = 12
 export const CLICK_SLOP = 6
 export const MELT_MS = 400
 
+const gapTo = (p: Particle, ratio: number, x: number, y: number) =>
+  Math.hypot((p.position.x + p.offset.x) / ratio - x, (p.position.y + p.offset.y) / ratio - y) - p.getRadius() / ratio
+
 /** The flake whose edge is nearest to the viewport point and within MELT_REACH of it. Positions are canvas px; `ratio` is the pixel ratio. */
 export const flakeAt = (container: Container, x: number, y: number): Particle | undefined => {
   const ratio = container.retina.pixelRatio
@@ -17,7 +20,7 @@ export const flakeAt = (container: Container, x: number, y: number): Particle | 
   let bestGap = MELT_REACH
   // One pass over the field at the moment of the click: with the density the layer has (about a hundred) a spatial index buys nothing.
   for (const p of container.particles.filter(() => true)) {
-    const gap = Math.hypot((p.position.x + p.offset.x) / ratio - x, (p.position.y + p.offset.y) / ratio - y) - p.getRadius() / ratio
+    const gap = gapTo(p, ratio, x, y)
     if (gap <= bestGap) {
       best = p
       bestGap = gap
@@ -26,8 +29,19 @@ export const flakeAt = (container: Container, x: number, y: number): Particle | 
   return best
 }
 
+/** Every flake whose edge is within MELT_REACH of the viewport point. */
+export const flakesAt = (container: Container, x: number, y: number): Particle[] => {
+  const ratio = container.retina.pixelRatio
+  const origin = container.canvas?.domElement?.getBoundingClientRect()
+  return container.particles.filter((p) => !p.destroyed && gapTo(p, ratio, x - (origin?.left ?? 0), y - (origin?.top ?? 0)) <= MELT_REACH)
+}
+
+const melting = new WeakSet<Particle>()
+
 /** Shrinks and fades the flake, then removes it. A zero duration removes it at once. */
 export const melt = (particle: Particle, ms: number, done: () => void) => {
+  if (melting.has(particle)) return
+  melting.add(particle)
   const size = particle.size.value
   const opacity = particle.opacity?.value ?? 1
   const start = performance.now()
@@ -44,11 +58,46 @@ export const melt = (particle: Particle, ms: number, done: () => void) => {
   tick(start)
 }
 
+export interface HoverMelt {
+  on: () => boolean
+  /** Called with the pointer's page coordinates, once per frame at most, for what else melts under it (the piles). */
+  also: (x: number, y: number) => void
+  /** Hover melting is for a pointer that hovers; a finger melts by tapping. */
+  fine?: MediaQueryList
+}
+
 /**
- * Melts the flake under a click or tap. Listens on the document in the capture phase and passively, and never stops or prevents anything,
- * so the page's own handlers see every event. Returns the function that removes the listeners.
+ * Melts the flake under a click or tap, and with `hover` also every flake the pointer passes over. Listens on the document in the
+ * capture phase and passively, and never stops or prevents anything, so the page's own handlers see every event.
+ * Returns the function that removes the listeners.
  */
-export const startMelt = (getContainer: () => Container | undefined, enabled: () => boolean, ms: () => number, onMelted: () => void): (() => void) => {
+export const startMelt = (
+  getContainer: () => Container | undefined,
+  enabled: () => boolean,
+  ms: () => number,
+  onMelted: () => void,
+  hover?: HoverMelt
+): (() => void) => {
+  const fine = hover && (hover.fine ?? window.matchMedia('(pointer: fine)'))
+  let at: { x: number; y: number } | undefined
+  let scheduled = false
+  const sweep = () => {
+    scheduled = false
+    const point = at
+    at = undefined
+    if (!point || !hover?.on()) return
+    const container = getContainer()
+    if (container && enabled()) flakesAt(container, point.x, point.y).forEach((flake) => melt(flake, ms(), onMelted))
+    hover.also(point.x + window.scrollX, point.y + window.scrollY)
+  }
+  const move = (e: PointerEvent) => {
+    if (!hover?.on() || !fine?.matches || e.pointerType === 'touch') return
+    at = { x: e.clientX, y: e.clientY }
+    if (!scheduled) {
+      scheduled = true
+      requestAnimationFrame(sweep)
+    }
+  }
   let down: { id: number; x: number; y: number } | undefined
   const press = (e: PointerEvent) => (down = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : undefined)
   const release = (e: PointerEvent) => {
@@ -65,7 +114,9 @@ export const startMelt = (getContainer: () => Container | undefined, enabled: ()
   document.addEventListener('pointerdown', press, options)
   document.addEventListener('pointerup', release, options)
   document.addEventListener('pointercancel', cancel, options)
+  document.addEventListener('pointermove', move, options)
   return () => {
+    document.removeEventListener('pointermove', move, options)
     document.removeEventListener('pointerdown', press, options)
     document.removeEventListener('pointerup', release, options)
     document.removeEventListener('pointercancel', cancel, options)

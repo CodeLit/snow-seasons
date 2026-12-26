@@ -1,5 +1,6 @@
 import type { Container, Particle } from '@tsparticles/engine'
-import { PILE_CAP, deposit, landingColumn, outline, surfaceOf, type Run } from './pile.js'
+import { MELT_MS, MELT_REACH } from './melt.js'
+import { COLUMN, PILE_CAP, deposit, landingColumn, outline, surfaceOf, type Run } from './pile.js'
 
 // Snow that settles on the letters of the page headings: each text is painted once on an offscreen canvas, and a flake that
 // reaches a glyph pixel stays there (idea after codump, CC BY 4.0, see pile.ts).
@@ -24,12 +25,18 @@ type Pile = {
   height: number
   /** Whether this module made the heading `position: relative`, so it can be put back. */
   positioned: boolean
+  /** Height each melting column loses per millisecond; 0 for a column that is not melting. */
+  rate: Float32Array
+  /** The selection covers the heading: no snow settles on it until the selection moves away. */
+  held: boolean
 }
 
 export interface Caps {
   setEdge(color: string): void
   /** `fade` lets the piles dissolve over FADE_MS; either way the flakes stop landing at once. */
   stop(fade?: boolean): void
+  /** Melts the pile columns within reach of a page point, so a pointer can draw through the snow. */
+  meltAt(x: number, y: number): void
 }
 
 /** Paints each word of the element where the browser laid it out, so the mask follows wraps and fonts. */
@@ -127,7 +134,7 @@ const build = (el: HTMLElement, existing?: Pile): Pile => {
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box), surface, heights: new Float32Array(surface.length), dirty: false, drawnAt: 0, ...place(box), positioned }
+  return { el, canvas, key: keyOf(el, box), surface, heights: new Float32Array(surface.length), dirty: false, drawnAt: 0, ...place(box), positioned, rate: new Float32Array(surface.length), held: false }
 }
 
 const place = (box: DOMRect) => ({ left: box.left + window.scrollX, top: box.top + window.scrollY, width: box.width, height: box.height })
@@ -141,10 +148,20 @@ const release = (pile: Pick<Pile, 'el' | 'canvas' | 'positioned'>) => {
  * Starts settling the flakes of the running container on the elements matching `selector`.
  * `busy` holds everything still while the page is dragged, zoomed or scrolled: no landing, no rebuild, no redraw.
  * `rate` scales how fast the piles grow, read at every landing so a live change applies at once.
+ * `meltMs` is how long a melt takes; 0 clears at once. Selecting a heading's text melts its pile and keeps it bare until the selection moves on.
  */
-export const startCaps = (getContainer: () => Container | undefined, selector: string, edge: string, busy: () => boolean, rate: () => number = () => 1): Caps => {
+export const startCaps = (
+  getContainer: () => Container | undefined,
+  selector: string,
+  edge: string,
+  busy: () => boolean,
+  rate: () => number = () => 1,
+  meltMs: () => number = () => MELT_MS
+): Caps => {
   const piles = new Map<HTMLElement, Pile>()
+  const melting = new Set<Pile>()
   let edgeColor = edge
+  let selectionMoved = false
 
   // A heading is rebuilt only when its text, font or size changed.
   const sync = () => {
@@ -185,21 +202,66 @@ export const startCaps = (getContainer: () => Container | undefined, selector: s
     }
   }
 
+  // Columns from..to (inclusive) lose their snow over the melt time; the piles left with nothing to do drop out of `melting`.
+  const meltColumns = (pile: Pile, from: number, to: number) => {
+    const ms = meltMs()
+    for (let c = Math.max(0, from); c <= Math.min(pile.heights.length - 1, to); c++) {
+      if (pile.heights[c]! <= 0 || pile.rate[c]! > 0) continue
+      if (ms > 0) pile.rate[c] = pile.heights[c]! / ms
+      else pile.heights[c] = 0
+    }
+    if (ms > 0) melting.add(pile)
+    else draw(pile, edgeColor)
+  }
+
+  const thaw = (pile: Pile, elapsed: number) => {
+    let left = false
+    for (let c = 0; c < pile.rate.length; c++) {
+      if (pile.rate[c]! <= 0) continue
+      pile.heights[c] = Math.max(0, pile.heights[c]! - pile.rate[c]! * elapsed)
+      if (pile.heights[c] === 0) pile.rate[c] = 0
+      else left = true
+    }
+    draw(pile, edgeColor)
+    if (!left) melting.delete(pile)
+  }
+
+  const applySelection = () => {
+    const selection = getSelection()
+    for (const pile of piles.values()) {
+      const covered = Boolean(selection?.rangeCount) && !selection!.isCollapsed && selection!.getRangeAt(0).intersectsNode(pile.el)
+      if (covered && !pile.held) meltColumns(pile, 0, pile.heights.length - 1)
+      pile.held = covered
+    }
+  }
+
   let frame = 0
+  let last = performance.now()
   const step = () => {
     frame = requestAnimationFrame(step)
+    const now = performance.now()
+    const elapsed = now - last
+    last = now
+    // A melt runs on even while the page is busy: selecting text is a drag.
+    if (selectionMoved) {
+      selectionMoved = false
+      applySelection()
+    }
+    melting.forEach((pile) => thaw(pile, elapsed))
     const container = getContainer()
     if (!container || busy() || !piles.size) return
     // shortcut: a heading inside a scroller other than the window is re-measured by the scan only, so its pile can lag half a second; upgrade by listening to that scroller.
     const live = [...piles.values()].filter(onScreen)
     if (!live.length) return
     const ratio = container.retina.pixelRatio
-    container.particles.filter(() => true).forEach((particle) => settle(container, particle, ratio, live))
-    const now = performance.now()
+    const open = live.filter((pile) => !pile.held)
+    container.particles.filter(() => true).forEach((particle) => settle(container, particle, ratio, open))
     live.filter((pile) => pile.dirty && now - pile.drawnAt >= REDRAW_MS).forEach((pile) => draw(pile, edgeColor))
   }
 
   const scan = setInterval(sync, SCAN_MS)
+  const onSelection = () => (selectionMoved = true)
+  document.addEventListener('selectionchange', onSelection, { passive: true })
   frame = requestAnimationFrame(step)
 
   const caps: Caps = {
@@ -207,9 +269,19 @@ export const startCaps = (getContainer: () => Container | undefined, selector: s
       edgeColor = color
       piles.forEach((pile) => (pile.dirty = true))
     },
+    meltAt(x, y) {
+      for (const pile of piles.values()) {
+        if (y < pile.top - PILE_CAP - MELT_REACH || y > pile.top + pile.height) continue
+        const reach = Math.ceil(MELT_REACH / COLUMN)
+        const column = Math.floor((x - pile.left) / COLUMN)
+        meltColumns(pile, column - reach, column + reach)
+      }
+    },
     stop(fade = false) {
       cancelAnimationFrame(frame)
       clearInterval(scan)
+      document.removeEventListener('selectionchange', onSelection)
+      melting.clear()
       resizes.disconnect()
       const gone = [...piles.values()]
       piles.clear()

@@ -141,3 +141,90 @@ describe('startMelt', () => {
     expect(p.destroyed).toBe(false)
   })
 })
+
+describe('startMelt on hover', () => {
+  const fine = (matches = true) => ({ matches }) as MediaQueryList
+  const move = (x: number, y: number, init: PointerEventInit = {}) => document.body.dispatchEvent(pointer('pointermove', x, y, init))
+  const start = (flakes: Particle[], also = vi.fn(), on = () => true, matches = true) =>
+    startMelt(() => field(flakes), () => true, () => 0, vi.fn(), { on, also, fine: fine(matches) })
+
+  it('melts the flakes the pointer passes over, with no click, and leaves the rest', () => {
+    const under = flake(100, 100)
+    const beside = flake(104, 100)
+    const away = flake(300, 300)
+    const stop = start([under, beside, away])
+    move(101, 100)
+    advance(16)
+    expect(under.destroyed).toBe(true)
+    expect(beside.destroyed).toBe(true)
+    expect(away.destroyed).toBe(false)
+    stop()
+  })
+
+  it('looks once per frame, at the latest position, and passes the page point on', () => {
+    const near = flake(200, 200)
+    const also = vi.fn()
+    const stop = start([near], also)
+    move(10, 10)
+    move(50, 50)
+    move(200, 200)
+    expect(also).not.toHaveBeenCalled()
+    advance(16)
+    expect(also).toHaveBeenCalledOnce()
+    expect(also).toHaveBeenCalledWith(200 + window.scrollX, 200 + window.scrollY)
+    expect(near.destroyed).toBe(true)
+    stop()
+  })
+
+  it('does nothing in click mode, for a touch pointer, or for a coarse pointer', () => {
+    const p = flake(100, 100)
+    let on = false
+    const also = vi.fn()
+    const stop = start([p], also, () => on)
+    move(100, 100)
+    advance(16)
+    on = true
+    move(100, 100, { pointerType: 'touch' })
+    advance(16)
+    expect(p.destroyed).toBe(false)
+    expect(also).not.toHaveBeenCalled()
+    stop()
+    const coarse = start([p], also, () => true, false)
+    move(100, 100)
+    advance(16)
+    expect(p.destroyed).toBe(false)
+    coarse()
+  })
+
+  it('melts a flake once, however many frames it takes', () => {
+    const p = flake(100, 100)
+    const done = vi.fn()
+    const stop = startMelt(() => field([p]), () => true, () => 400, done, { on: () => true, also: vi.fn(), fine: fine() })
+    move(100, 100)
+    advance(16)
+    move(101, 100)
+    advance(16)
+    advance(400)
+    expect(done).toHaveBeenCalledOnce()
+    stop()
+  })
+
+  it('leaves the pointer events alone and stops listening once stopped', () => {
+    const p = flake(100, 100)
+    const event = pointer('pointermove', 100, 100)
+    const stop = start([p])
+    document.body.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    stop()
+    advance(16)
+    move(100, 100)
+    advance(16)
+    expect(p.destroyed).toBe(true)
+    const q = flake(100, 100)
+    start([q])()
+    move(100, 100)
+    advance(16)
+    expect(q.destroyed).toBe(false)
+  })
+})
+
