@@ -264,12 +264,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   // Reconciles the screen with the wanted state. Every call supersedes the ones before it, including a load still in flight.
   const sync = (fade: boolean) => {
     const mine = ++run
-    // A rebuild of the same run (a second switch before the first has loaded) keeps the spots it already has.
-    if (current?.container) carry = snapshot(current.container)
+    const season = running() && !reducedQuery.matches ? resolveSeason() : null
+    // A rebuild before the last one has loaded keeps the spots it already has.
+    if (!season) carry = undefined
+    else if (current?.container) carry = snapshot(current.container)
     if (current) dismiss(current, fade && !reducedQuery.matches)
     current = undefined
-    const season = running() && !reducedQuery.matches ? resolveSeason() : null
-    if (!season) carry = undefined
     if (season) void mount(season, mine, fade && !reducedQuery.matches)
   }
 
