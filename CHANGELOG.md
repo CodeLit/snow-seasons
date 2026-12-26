@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-25
+
 ### Added
 
 - `melt` option (default on): a click or tap on a flake melts it away in 0.4 s. The page still gets the click, and a drag never melts anything.
