@@ -11,7 +11,7 @@ vi.mock('@tsparticles/engine', () => ({
       engine.loads++
       engine.live++
       return {
-        actualOptions: {},
+        actualOptions: { particles: { groups: { near: {} } } },
         canvas: { size: { width: 100 } },
         particles: { count: 1, filter: (fn: () => boolean) => [{ position: { x: 0, y: 0 }, velocity: { x: 0, y: 1 }, retina: { moveSpeed: 1 } }].filter(fn), addParticle() {}, removeQuantity() {} },
         pause() {},

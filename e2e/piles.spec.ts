@@ -20,14 +20,19 @@ const run = async (page: Page, seconds: number) => {
   for (let s = 0; s < seconds; s++) await page.clock.runFor(SECOND)
 }
 
-// Ink of every pile canvas: total pixels, the tallest column, and the area of each connected blob.
+// The heading piles only: the demo's roof cards have piles of their own, thicker and faster.
+const HEADING_PILES = 'main h1 canvas.season-fx-pile, main h2 canvas.season-fx-pile'
+
+// Ink of every heading pile canvas: total pixels, the tallest column, and the area of each connected blob.
 const ink = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate((sel) => {
     const total = { pixels: 0, tallest: 0, blobs: [] as number[], piles: 0 }
-    for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas.season-fx-pile')) {
+    for (const canvas of document.querySelectorAll<HTMLCanvasElement>(sel)) {
       const { width, height } = canvas
       const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
       const on = (x: number, y: number) => data[(y * width + x) * 4 + 3]! >= 64
+      // A blob joined to a bigger one by faint anti-aliased pixels is the same drift cut by the threshold, not a speck: components run over any visible pixel, their area counts the lit ones.
+      const visible = (x: number, y: number) => data[(y * width + x) * 4 + 3]! > 0
       const seen = new Uint8Array(width * height)
       total.piles++
       for (let x = 0; x < width; x++) {
@@ -38,25 +43,25 @@ const ink = (page: Page) =>
       }
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
-          if (!on(x, y) || seen[y * width + x]) continue
+          if (!visible(x, y) || seen[y * width + x]) continue
           let area = 0
           const queue = [[x, y]] as Array<[number, number]>
           seen[y * width + x] = 1
           while (queue.length) {
             const [cx, cy] = queue.pop()!
-            area++
+            if (on(cx, cy)) area++
             for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1], [cx + 1, cy + 1], [cx - 1, cy - 1], [cx + 1, cy - 1], [cx - 1, cy + 1]] as Array<[number, number]>) {
-              if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen[ny * width + nx] || !on(nx, ny)) continue
+              if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen[ny * width + nx] || !visible(nx, ny)) continue
               seen[ny * width + nx] = 1
               queue.push([nx, ny])
             }
           }
-          total.blobs.push(area)
+          if (area) total.blobs.push(area)
         }
       }
     }
     return total
-  })
+  }, HEADING_PILES)
 
 const pileClears = (page: Page) => page.evaluate(() => (window as any).__pileClears as number)
 
@@ -153,8 +158,8 @@ test.describe('snow on headings', () => {
 
   test('a new season starts piles of its own, and the piles switch removes them', async ({ page }) => {
     await boot(page)
-    await page.waitForFunction(() => document.querySelectorAll('canvas.season-fx-pile').length > 0)
-    const count = () => page.evaluate(() => document.querySelectorAll('canvas.season-fx-pile').length)
+    await page.waitForFunction((sel) => document.querySelectorAll(sel).length > 0, HEADING_PILES)
+    const count = () => page.evaluate((sel) => document.querySelectorAll(sel).length, HEADING_PILES)
     const before = await count()
     await page.getByRole('button', { name: 'Halloween', exact: true }).click()
     await page.waitForTimeout(FADE_MS + 800)
@@ -163,6 +168,7 @@ test.describe('snow on headings', () => {
     await page.getByTestId('piles').uncheck()
     await page.waitForTimeout(FADE_MS + 800)
     expect(await count()).toBe(0)
+    expect(await page.evaluate(() => document.querySelectorAll('canvas.season-fx-pile').length)).toBe(0)
   })
 })
 
