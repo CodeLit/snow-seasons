@@ -4,10 +4,30 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-26
+
 ### Added
 
+- `snow-seasons/react`: a `<SeasonFx {...options} />` component and a `useSeasonFx(options)` hook, marked `'use client'` for Next.js. React 18 or later is an optional peer dependency. The README also has a plain JavaScript section.
+- `keepPiles` option (`false | 'session' | 'local'`, default `'session'`): piled snow comes back after a reload, on the same page and season, for 24 hours. Melted snow stays melted.
+- `roofs` option: a CSS selector for boxes that get a thick snow roof on their top edge, following rounded corners, with a short overhang and a few icicles. A chunk of a full roof breaks off now and then and falls, and a few flakes burst up where it lands. Christmas only.
+- Piles in every season: Halloween, Valentine, Easter and Carnaval leave a drift of their own pieces (maple leaves, hearts, flowers, confetti) on the headings. Halloween gains a filled maple leaf.
+- `melt` takes `'click'` or `'hover'` as well as a boolean; selecting text melts the snow under the selection.
+- Changing the season morphs the field: flakes stay where they are and take the new look.
 - `area: 'band'` with `bandHeight` and `bandAnchor`: the effect stays in a strip at the top of the page (or of an element), fading in at its top and out over its last fifth, with the flake count scaled to the strip. Heading piles are off in a band.
 - `snow` tokens take a list of colours, each flake picks one, and the new `snowRim` token adds a thin edge in the same order. Works in page mode too.
+- The demo has a language picker in 12 languages.
+
+### Changed
+
+- Snow falls at about 60 px/s by default and speeds up with intensity, to about 209 px/s at the top, at a 1728 px wide window. The other seasons stay calmer. Before, intensity changed the count only.
+- Pile runs thinner than two pixels are dropped, and a pile on a wrapped heading no longer streaks.
+- Tests: a coverage gate on `src` (lines and functions 90, branches 85) and a larger Playwright suite.
+
+### Fixed
+
+- Flakes added after the field was thinned out came in with the size, opacity and speed of the far layer; the near layer now keeps its own.
+- A heading that wraps onto several lines gets a pile on every line, and the hover melt sweeps along the path the pointer took.
 
 ## [0.1.1] - 2026-12-25
 
