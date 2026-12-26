@@ -1,6 +1,8 @@
 import { createApp } from 'vue'
+import { defineCredit } from 'snow-seasons/credit'
 import App from './App.vue'
-import '@fontsource/caveat/latin-600.css'
 import './style.css'
 
 createApp(App).mount('#app')
+
+defineCredit()

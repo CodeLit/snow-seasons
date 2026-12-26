@@ -79,7 +79,7 @@ const copy = async () => {
       </nav>
       <div class="title">
         <h1>Snow that sticks</h1>
-        <p class="byline">by <a href="https://github.com/CodeLit">Codelit</a></p>
+        <codelit-credit class="byline" variant="byline"></codelit-credit>
       </div>
       <p class="lede">
         snow-seasons puts a seasonal effect behind your page: falling flakes at Christmas, bats at Halloween, hearts, petals. At Christmas the
@@ -154,5 +154,5 @@ const copy = async () => {
       </aside>
     </div>
   </div>
-  <footer class="foot">by <a href="https://github.com/CodeLit">Codelit</a></footer>
+  <footer class="foot"><codelit-credit variant="foot"></codelit-credit></footer>
 </template>

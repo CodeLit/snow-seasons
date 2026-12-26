@@ -8,7 +8,7 @@ const src = (file: string) => fileURLToPath(new URL(`../src/${file}`, import.met
 // The demo imports the package the way a consumer does; the aliases point it at the sources.
 export default defineConfig({
   base: './',
-  plugins: [vue(), ogImagePlugin()],
-  resolve: { alias: [{ find: /^snow-seasons\/vue$/, replacement: src('vue.ts') }, { find: /^snow-seasons$/, replacement: src('index.ts') }] },
+  plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === 'codelit-credit' } } }), ogImagePlugin()],
+  resolve: { alias: [{ find: /^snow-seasons\/vue$/, replacement: src('vue.ts') }, { find: /^snow-seasons\/credit$/, replacement: src('credit.ts') }, { find: /^snow-seasons$/, replacement: src('index.ts') }] },
   build: { outDir: '../dist-demo', emptyOutDir: true }
 })
