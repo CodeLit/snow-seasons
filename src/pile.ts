@@ -56,3 +56,44 @@ export const deposit = (heights: Float32Array, column: number, radius: number, r
   }
   return grew
 }
+
+/** Columns lower than this are not drawn: a film under a pixel reads as a speck. */
+const MIN_HEIGHT = 1
+/** A run narrower than this many columns is dropped: a lone bump is a speck too. */
+const MIN_RUN = 3
+/** How far the pile reaches into the glyph below it, so it sits on the letter instead of hovering. */
+const SINK = 1
+
+/** One stretch of snow along a word: for each column its centre, the top of the snow and the glyph top it rests on, in CSS px. */
+export type Run = { x: number[]; top: number[]; base: number[] }
+
+/** [1 2 1] / 4 blur, `passes` times, edges held, so one tall column spreads into a mound. */
+export const smooth = (heights: Float32Array, passes = 2): Float32Array => {
+  let from = heights
+  for (let pass = 0; pass < passes; pass++) {
+    const to = new Float32Array(from.length)
+    for (let i = 0; i < from.length; i++) to[i] = (from[i - 1] ?? from[i]!) * 0.25 + from[i]! * 0.5 + (from[i + 1] ?? from[i]!) * 0.25
+    from = to
+  }
+  return from
+}
+
+/** The smoothed pile as continuous runs, each ready to be drawn as one curve. */
+export const outline = (surface: Int16Array, heights: Float32Array): Run[] => {
+  const soft = smooth(heights)
+  const runs: Run[] = []
+  let run: Run | undefined
+  for (let column = 0; column <= soft.length; column++) {
+    const rest = surface[column]
+    if (column < soft.length && rest !== undefined && rest >= 0 && soft[column]! >= MIN_HEIGHT) {
+      run ??= { x: [], top: [], base: [] }
+      run.x.push((column + 0.5) * COLUMN)
+      run.top.push(rest - soft[column]!)
+      run.base.push(rest + SINK)
+    } else if (run) {
+      if (run.x.length >= MIN_RUN) runs.push(run)
+      run = undefined
+    }
+  }
+  return runs
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATCH, COLUMN, PILE_CAP, deposit, landingColumn, surfaceOf } from '../src/pile'
+import { CATCH, COLUMN, PILE_CAP, deposit, landingColumn, outline, smooth, surfaceOf } from '../src/pile'
 
 // A 6x8 mask: a glyph pixel at column 0 from row 3, at column 1 from row 5, nothing in column 2.
 const mask = () => {
@@ -59,5 +59,35 @@ describe('snow pile maths', () => {
     expect(heights[3]).toBeGreaterThan(heights[2]!)
     expect(() => deposit(heights, 0, 9)).not.toThrow()
     expect(() => deposit(heights, 8, 9)).not.toThrow()
+  })
+})
+
+describe('soft pile outline', () => {
+  const glyphs = (length: number) => new Int16Array(length).fill(10)
+
+  it('spreads one tall column into a mound with no lone peak', () => {
+    const soft = smooth(Float32Array.of(0, 0, 4, 0, 0))
+    expect(soft[2]).toBeLessThan(4)
+    expect(soft[1]).toBeGreaterThan(0)
+    expect(Math.max(...soft)).toBe(soft[2])
+  })
+
+  it('draws one run per stretch of snow, with continuous columns', () => {
+    const runs = outline(glyphs(12), Float32Array.of(0, 0, 2, 3, 4, 3, 2, 0, 0, 0, 0, 0))
+    expect(runs).toHaveLength(1)
+    const { x, top, base } = runs[0]!
+    expect(x.every((value, i) => i === 0 || value - x[i - 1]! === COLUMN)).toBe(true)
+    expect(top.every((value, i) => value < base[i]!)).toBe(true)
+  })
+
+  it('drops films under a pixel and runs too narrow to be more than a speck', () => {
+    expect(outline(glyphs(8), Float32Array.of(0, 0, 0.5, 0.5, 0.5, 0, 0, 0))).toEqual([])
+    expect(outline(glyphs(8), Float32Array.of(0, 0, 0, 3, 0, 0, 0, 0))).toEqual([])
+  })
+
+  it('leaves out columns without a glyph under them', () => {
+    const runs = outline(Int16Array.of(10, 10, 10, -1, -1, 10, 10, 10), new Float32Array(8).fill(4))
+    expect(runs).toHaveLength(2)
+    expect(runs.flatMap((run) => run.x).some((x) => x > 6 && x < 10)).toBe(false)
   })
 })
