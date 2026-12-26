@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { KEEP_MAX_AGE_MS, KEEP_MAX_CHARS, keyOf, load, pack, resample, save, unpack } from '../src/keep'
-import { PILE_CAP } from '../src/pile'
+import { ROOF_CAP } from '../src/pile'
 
 const HOUR = 60 * 60 * 1000
 const pile = (length: number, height = 2) => new Float32Array(length).fill(height)
@@ -17,11 +17,11 @@ describe('pack', () => {
     const heights = Float32Array.from({ length: 250 }, (_, i) => (i % 5) * 0.8)
     const text = pack(heights)
     expect(text.length).toBeLessThan(400)
-    unpack(text).forEach((h, i) => expect(Math.abs(h - heights[i]!)).toBeLessThanOrEqual(PILE_CAP / 255))
+    unpack(text).forEach((h, i) => expect(Math.abs(h - heights[i]!)).toBeLessThanOrEqual(ROOF_CAP / 255))
   })
 
   it('clamps to 0..cap and reads a damaged value as an empty pile', () => {
-    expect([...unpack(pack(Float32Array.of(-3, 99)))]).toEqual([0, PILE_CAP])
+    expect([...unpack(pack(Float32Array.of(-3, 99)))]).toEqual([0, ROOF_CAP])
     expect(unpack('%%%').length).toBe(0)
   })
 })

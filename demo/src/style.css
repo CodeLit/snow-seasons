@@ -96,3 +96,6 @@ main h2 .ico { margin-right: 0.35em; color: var(--accent); }
 /* The credit is the package's own <codelit-credit>, in the demo's muted text and accent. */
 codelit-credit { color: var(--muted); --codelit-credit-color: var(--accent); }
 .foot { max-width: 1180px; margin: 0 auto; padding: 0 16px 32px; }
+
+.roof-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 36px 0 28px; }
+.roof-card { padding: 24px 16px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }

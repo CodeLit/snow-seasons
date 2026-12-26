@@ -4,7 +4,7 @@ import { SEASONS, type Season } from 'snow-seasons'
 import { SeasonFx } from 'snow-seasons/vue'
 import { siGithub, siNpm } from 'simple-icons'
 import {
-  CalendarDays, Check, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
+  CalendarDays, Check, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
   LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sun, SunMoon, Volume2, VolumeX, Wind, Zap
 } from 'lucide-vue-next'
 import { highlight } from './highlight'
@@ -31,6 +31,7 @@ const piles = ref(true)
 const melt = ref(true)
 const meltHover = ref(false)
 const keep = ref(true)
+const roofs = ref(true)
 const copied = ref(false)
 
 watch(theme, (value) => (document.documentElement.dataset.theme = value), { immediate: true })
@@ -55,6 +56,7 @@ const snippet = computed(() => {
   if (!melt.value) props.push(':melt="false"')
   else if (meltHover.value) props.push('melt="hover"')
   if (!keep.value) props.push(':keep-piles="false"')
+  if (roofs.value) props.push('roofs=".card"')
   if (band.value) props.push('area="band"')
   if (brand.value) props.push(`:tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }"`)
   return `<script setup>\nimport { SeasonFx } from 'snow-seasons/vue'\n<\/script>\n\n<template>\n  <SeasonFx ${props.join(' ')} />\n</template>`
@@ -70,7 +72,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="melt && meltHover ? 'hover' : melt" :keep-piles="keep && 'session'" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="melt && meltHover ? 'hover' : melt" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -92,6 +94,14 @@ const copy = async () => {
 
       <h2><Layers class="ico" aria-hidden="true" />{{ t.pilesHead }}</h2>
       <p>{{ t.pilesText }}</p>
+
+      <h2><Home class="ico" aria-hidden="true" />{{ t.roofsHead }}</h2>
+      <p>{{ t.roofsText }}</p>
+      <div class="roof-cards">
+        <div class="roof-card"><strong>{{ t.themeHead }}</strong></div>
+        <div class="roof-card"><strong>{{ t.kindHead }}</strong></div>
+        <div class="roof-card"><strong>{{ t.codeHead }}</strong></div>
+      </div>
 
       <h2><SunMoon class="ico" aria-hidden="true" />{{ t.themeHead }}</h2>
       <p>{{ t.themeText }}</p>
@@ -137,6 +147,7 @@ const copy = async () => {
           <label class="check"><input v-model="piles" type="checkbox" data-testid="piles" /><Mountain class="ico" aria-hidden="true" />{{ t.pilesOption }}</label>
           <label class="check"><input v-model="melt" type="checkbox" data-testid="melt" /><Droplets class="ico" aria-hidden="true" />{{ t.melt }}</label>
           <label class="check"><input v-model="meltHover" type="checkbox" :disabled="!melt" data-testid="melt-hover" /><Wind class="ico" aria-hidden="true" />{{ t.meltHover }}</label>
+          <label class="check"><input v-model="roofs" type="checkbox" data-testid="roofs" /><Home class="ico" aria-hidden="true" />{{ t.roofsOption }}</label>
           <label class="check"><input v-model="keep" type="checkbox" data-testid="keep" /><History class="ico" aria-hidden="true" />{{ t.keepPiles }}</label>
           <label class="check"><input v-model="band" type="checkbox" data-testid="band" /><LayoutPanelTop class="ico" aria-hidden="true" />{{ t.band }}</label>
           <label class="check"><input v-model="brand" type="checkbox" :disabled="season !== 'christmas'" data-testid="brand" /><Palette class="ico" aria-hidden="true" />{{ t.brand }}</label>

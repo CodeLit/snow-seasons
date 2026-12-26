@@ -87,6 +87,45 @@ describe('heading piles', () => {
     expect(calls).not.toContain('moveTo')
   })
 
+  it('puts a roof on the matching box and lets a chunk of a full roof fall, bursting flakes where it lands', () => {
+    sessionStorage.clear()
+    const roof = document.createElement('div')
+    roof.className = 'roof'
+    document.body.append(roof)
+    save('session', 'christmas', new Map([[keepKey(roof, 0), new Float32Array(63).fill(10)]]))
+    const flakes = [1, 2, 3, 4, 5].map(() => ({ destroyed: false, position: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, getRadius: () => 3 }))
+    const container = { destroyed: false, retina: { pixelRatio: 1 }, canvas: { size: { width: 120 } }, particles: { filter: (fn: (p: unknown) => boolean) => flakes.filter(fn) } } as unknown as Container
+    getContext = () => ({ ...ctx2d(), beginPath() {}, moveTo() {}, quadraticCurveTo() {}, lineTo() {}, closePath() {}, fill() {} })
+    const falls: Array<{ onfinish?: () => void }> = []
+    // happy-dom has no Web Animations API
+    ;(HTMLElement.prototype as unknown as { animate: unknown }).animate = () => {
+      const fall = {}
+      falls.push(fall)
+      return fall
+    }
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((() => ({ borderTopLeftRadius: '18px', fontSize: '16px' })) as never)
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+    const caps = startCaps(() => container, '', 'rgba(0,0,0,.3)', () => false, () => 1, () => 0, { mode: 'session', season: 'christmas' }, undefined, '.roof')
+    expect(roof.querySelector('canvas.season-fx-pile')).not.toBeNull()
+    // Past the longest wait a roof can have, one frame later.
+    vi.advanceTimersByTime(21_000)
+    const now = performance.now()
+    vi.spyOn(performance, 'now').mockReturnValue(now + 21_000)
+    frames.splice(0).forEach((cb) => cb(21_000))
+    expect(roof.querySelectorAll('.season-fx-chunk')).toHaveLength(1)
+    falls[0]!.onfinish!()
+    expect(roof.querySelector('.season-fx-chunk')).toBeNull()
+    const moved = flakes.filter((f) => f.position.y !== 0).length
+    expect(moved).toBeGreaterThanOrEqual(3)
+    expect(moved).toBeLessThanOrEqual(5)
+    caps.stop()
+    vi.unstubAllGlobals()
+    delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate
+    // The six columns that came away are kept as bare.
+    expect(load('session', 'christmas').get(keepKey(roof, 0))!.filter((h) => h === 0).length).toBeGreaterThanOrEqual(6)
+  })
+
   it('saves nothing when keeping is off', () => {
     sessionStorage.clear()
     heading()

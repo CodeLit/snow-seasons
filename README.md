@@ -163,6 +163,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `piles`        | `boolean`                                                     | `true`              | Pieces settle on headings: snow at Christmas, leaves, hearts, petals or confetti in the other seasons (bats do not rest). |
 | `melt`         | `boolean \| 'click' \| 'hover'`                               | `true`              | A click or tap on a flake melts it (0.4 s) and a new one falls in; `'hover'` also melts flakes and piled snow under the pointer. Selecting text melts the snow on it. A drag melts nothing; the click still reaches the page. |
 | `keepPiles`    | `false \| 'session' \| 'local'`                               | `'session'`         | Piled snow survives a reload: kept per tab (`'session'`) or across visits (`'local'`), for 24 hours, only on the same page and season, at most 50 KB. Melted snow stays melted. `false` keeps nothing. |
+| `roofs`        | `string`                                                      | none                | Which boxes (cards, panels) get a snow roof on their top edge. Christmas only. See Roofs.          |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
 | `date` *core*  | `Date`                                                        | now                 | The date to resolve the season for.                                                                |
 | `onChange` *core* | `(state: { intensity: number; muted: boolean }) => void`   |                     | Called when either changes. The component emits `update:intensity` and `update:muted` instead.     |
@@ -172,7 +173,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 through. Raising `intensity` to 1 speeds it up to about 209 px/s as well as doubling the count; below 0.5 only the count drops. The other
 seasons use the same scale and fall slower than snow (about 20 to 35 px/s at the default). `speed` multiplies all of it.
 
-Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place. Changing `tokens`
+Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `roofs`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place. Changing `tokens`
 recolours it and keeps the flakes where they are.
 
 The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` and `container()` (the live tsParticles container, for diagnostics).
@@ -273,6 +274,13 @@ number of flakes stays constant. The pile is a canvas inside the heading, so it 
 
 The Christmas pile is white. Its edge is a `drop-shadow` from `--season-snow-edge`. In the other seasons the drift is a row of the
 season's own pieces (maple leaves and leaves, hearts, flowers and petals, confetti and ribbons), tilted at random but the same on every redraw.
+
+## Roofs
+
+`roofs: '.card'` puts a thicker drift on the top edge of every matching box. It follows the rounded corners, hangs a few pixels
+over the sides, grows in about twenty seconds and leaves a few short icicles at the ends. Every so often a chunk of a full roof
+breaks off and falls, and a few flakes burst up where it lands. The `melt` and `keepPiles` options apply to roofs too. Roofs are
+snow only; in the other seasons the option does nothing.
 
 ## Development
 

@@ -42,6 +42,8 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   keepPiles?: false | KeepMode
   /** Which elements the snow piles on. Default `main h1, main h2`. */
   pileSelector?: string
+  /** A CSS selector: each match gets a roof of snow on its top edge, following its rounded corners, with a few icicles; chunks fall from it too. Christmas only. Default: none. */
+  roofs?: string
   /** The date to resolve the season for. Default now. */
   date?: Date
   /** Called whenever the level or the mute changes. */
@@ -242,9 +244,9 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     // The level may have moved while the engine was loading.
     adjust()
     repace()
-    if (options.piles && options.pileSelector && !inBand()) {
+    if (options.piles && (options.pileSelector || options.roofs) && !inBand()) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest)
+        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs)
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
       }
@@ -386,7 +388,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       const before = options
       options = { ...options, ...next }
       if (next.tokens) refreshTokens()
-      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'area', 'bandHeight', 'bandAnchor'] as const
+      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'roofs', 'area', 'bandHeight', 'bandAnchor'] as const
       // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
       if (looks.some((k) => before[k] !== options[k])) sync(resolveSeason() !== current?.season)
     },

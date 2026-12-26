@@ -6,6 +6,8 @@
 export const COLUMN = 2
 /** The tallest a pile gets, in CSS px: the letters under it stay readable. */
 export const PILE_CAP = 4
+/** The deepest snow a roof holds. */
+export const ROOF_CAP = 10
 /** How far above its surface a flake still counts as landing on it, in CSS px. */
 export const CATCH = 6
 
@@ -44,13 +46,13 @@ export const landingColumn = (surface: Int16Array, heights: Float32Array, x: num
   return y >= top && y < top + CATCH ? column : -1
 }
 
-/** Settles a flake of this radius on a column and its neighbours, up to the cap. `rate` scales how much a flake adds. Returns whether any column grew. */
-export const deposit = (heights: Float32Array, column: number, radius: number, rate = 1): boolean => {
+/** Settles a flake of this radius on a column and its neighbours, up to `cap` (the heading cap by default). `rate` scales how much a flake adds. Returns whether any column grew. */
+export const deposit = (heights: Float32Array, column: number, radius: number, rate = 1, cap = PILE_CAP): boolean => {
   let grew = false
   const reach = Math.max(1, Math.round(radius / COLUMN))
   for (let c = Math.max(0, column - reach); c <= Math.min(heights.length - 1, column + reach); c++) {
     const share = 1 - Math.abs(c - column) / (reach + 1)
-    const next = Math.min(PILE_CAP, heights[c]! + radius * 0.8 * share * rate)
+    const next = Math.min(cap, heights[c]! + radius * 0.8 * share * rate)
     if (next > heights[c]!) grew = true
     heights[c] = next
   }

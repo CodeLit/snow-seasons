@@ -2,7 +2,7 @@ import type { Container, Particle } from '@tsparticles/engine'
 import type { Source } from './art.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
 import { keyOf as keepKey, load, resample, save, type KeepMode } from './keep.js'
-import { COLUMN, PILE_CAP, deposit, landingColumn, outline, surfaceOf, type Run } from './pile.js'
+import { COLUMN, PILE_CAP, ROOF_CAP, deposit, landingColumn, outline, surfaceOf, type Run } from './pile.js'
 
 // Snow that settles on the letters of the page headings: each text is painted once on an offscreen canvas, and a flake that
 // reaches a glyph pixel stays there (idea after codump, CC BY 4.0, see pile.ts).
@@ -12,6 +12,16 @@ const SAVE_MS = 2000
 const REDRAW_MS = 100
 const PILE_COLOR = '#f4f7fb'
 export const FADE_MS = 800
+// A roof is snow on the top edge of a box: thicker than a heading's, built faster, hanging over the sides a little.
+const ROOF_OVERHANG = 3
+const ROOF_GROWTH = 4
+const ICICLE_ROOM = 14
+// A capped stretch of snow breaks off every so often, one chunk at a time per element.
+const CHUNK_EVERY_MS = [8000, 20000] as const
+const CHUNK_RETRY_MS = 2000
+const CHUNK_COLUMNS = 6
+const CHUNK_FALL_PX = 160
+const CHUNK_MS = 650
 
 type Pile = {
   el: HTMLElement
@@ -36,6 +46,12 @@ type Pile = {
   rate: Float32Array
   /** The selection covers the heading: no snow settles on it until the selection moves away. */
   held: boolean
+  /** How high the snow can get, and how far the canvas reaches past the element on each side. A roof has more of both. */
+  cap: number
+  overhang: number
+  roof: boolean
+  /** When the next chunk may break off. */
+  chunkAt: number
 }
 
 export interface Caps {
@@ -69,13 +85,14 @@ const paintText = (ctx: CanvasRenderingContext2D, el: HTMLElement, box: DOMRect)
   }
 }
 
-const sizeCanvas = (canvas: HTMLCanvasElement, width: number, height: number) => {
+const sizeCanvas = (canvas: HTMLCanvasElement, width: number, height: number, cap: number, overhang: number) => {
   const ratio = window.devicePixelRatio || 1
   canvas.width = Math.ceil(width * ratio)
   canvas.height = Math.ceil(height * ratio)
   canvas.style.width = `${width}px`
   canvas.style.height = `${height}px`
-  canvas.style.top = `-${PILE_CAP}px`
+  canvas.style.top = `-${cap}px`
+  canvas.style.left = `-${overhang}px`
   canvas.getContext('2d')!.setTransform(ratio, 0, 0, ratio, 0, 0)
 }
 
@@ -90,7 +107,20 @@ const maskOf = (el: HTMLElement, box: DOMRect) => {
   return surfaceOf(ctx.getImageData(0, 0, width, height).data, width, height)
 }
 
-const keyOf = (el: HTMLElement, box: DOMRect) => `${el.textContent}|${getComputedStyle(el).font}|${box.width}x${box.height}`
+const keyOf = (el: HTMLElement, box: DOMRect, roof: boolean) =>
+  roof ? `roof|${box.width}x${box.height}|${getComputedStyle(el).borderTopLeftRadius}` : `${el.textContent}|${getComputedStyle(el).font}|${box.width}x${box.height}`
+
+// The top edge of a rounded box, as the surface snow lands on: the corners curve down, the overhang droops past the edge.
+const roofSurface = (width: number, inner: number, radius: number) => {
+  const surface = new Int16Array(Math.ceil(width / COLUMN))
+  for (let c = 0; c < surface.length; c++) {
+    const x = (c + 0.5) * COLUMN - ROOF_OVERHANG
+    const off = x < 0 || x > inner
+    const dx = Math.max(radius - x, x - (inner - radius), 0)
+    surface[c] = Math.round(ROOF_CAP + (off ? Math.max(radius, 4) : radius - Math.sqrt(Math.max(0, radius * radius - dx * dx))))
+  }
+  return surface
+}
 
 const draw = (pile: Pile, edge: string, pieces?: Piece[]) => {
   const ctx = pile.canvas.getContext('2d')!
@@ -107,6 +137,7 @@ const draw = (pile: Pile, edge: string, pieces?: Piece[]) => {
   ctx.shadowBlur = window.devicePixelRatio || 1
   ctx.shadowOffsetY = window.devicePixelRatio || 1
   outline(pile.surface, pile.heights, pile.jump).forEach((run) => fill(ctx, run))
+  if (pile.roof) icicles(ctx, pile)
   pile.dirty = false
   pile.drawnAt = performance.now()
 }
@@ -140,6 +171,22 @@ const lay = (ctx: CanvasRenderingContext2D, pile: Pile, pieces: Piece[]) => {
   }
 }
 
+/** A few short drips under the lip at both ends of a roof, only where there is snow to hang from. */
+const icicles = (ctx: CanvasRenderingContext2D, pile: Pile) => {
+  const last = pile.heights.length - 1
+  for (const c of [0, 1, last - 1, last]) {
+    if (pile.heights[c]! < 2) continue
+    const x = (c + 0.5) * COLUMN
+    const y = pile.surface[c]! + 1
+    ctx.beginPath()
+    ctx.moveTo(x - 1.5, y)
+    ctx.lineTo(x + 1.5, y)
+    ctx.lineTo(x, y + 4 + noise(c) * 5)
+    ctx.closePath()
+    ctx.fill()
+  }
+}
+
 /** One filled shape per run: a curve through the snow tops, back along the glyph tops. */
 const fill = (ctx: CanvasRenderingContext2D, { x, top, base }: Run) => {
   const last = x.length - 1
@@ -161,8 +208,12 @@ const onScreen = ({ top, height }: Pile) => {
 }
 
 /** A pile for the element: the canvas is its child, so scrolling moves the pile with the text. */
-const build = (el: HTMLElement, existing?: Pile): Pile => {
+const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean): Pile => {
   const box = el.getBoundingClientRect()
+  const cap = roof ? ROOF_CAP : PILE_CAP
+  const overhang = roof ? ROOF_OVERHANG : 0
+  const radius = roof ? Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, box.width / 2) : 0
+  const size = roof ? { width: Math.ceil(box.width) + 2 * overhang, height: cap + radius + ICICLE_ROOM } : { width: Math.ceil(box.width), height: Math.ceil(box.height) + PILE_CAP }
   const canvas = existing?.canvas ?? document.createElement('canvas')
   const positioned = existing?.positioned ?? getComputedStyle(el).position === 'static'
   if (!existing) {
@@ -174,17 +225,17 @@ const build = (el: HTMLElement, existing?: Pile): Pile => {
   if (!canvas.isConnected) el.append(canvas)
   let surface: Int16Array
   try {
-    sizeCanvas(canvas, Math.ceil(box.width), Math.ceil(box.height) + PILE_CAP)
-    surface = maskOf(el, box)
+    sizeCanvas(canvas, size.width, size.height, cap, overhang)
+    surface = roof ? roofSurface(size.width, box.width, radius) : maskOf(el, box)
   } catch (error) {
     // Not in a pile yet, so nothing else would ever remove what was just added.
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box), surface, heights: new Float32Array(surface.length), dirty: false, drawnAt: 0, ...place(box), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false }
+  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false, cap, overhang, roof, chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
 }
 
-const place = (box: DOMRect) => ({ left: box.left + window.scrollX, top: box.top + window.scrollY, width: box.width, height: box.height })
+const place = (box: DOMRect, overhang = 0, height = box.height) => ({ left: box.left + window.scrollX - overhang, top: box.top + window.scrollY, width: box.width + 2 * overhang, height })
 
 const release = (pile: Pick<Pile, 'el' | 'canvas' | 'positioned'>) => {
   pile.canvas.remove()
@@ -198,6 +249,8 @@ const release = (pile: Pick<Pile, 'el' | 'canvas' | 'positioned'>) => {
  * `meltMs` is how long a melt takes; 0 clears at once. Selecting a heading's text melts its pile and keeps it bare until the selection moves on.
  * `keep` stores each pile (about every 2 s and when the page is left) and puts it back when the page opens again.
  * `rest` makes the piles drifts of those images (a season that is not snow) instead of snow.
+ * `roofSelector` puts a snow roof on the top edge of those elements, following their rounded corners (snow only).
+ * Where the snow is at its cap, a chunk now and then breaks off and falls (snow only).
  */
 export const startCaps = (
   getContainer: () => Container | undefined,
@@ -207,7 +260,8 @@ export const startCaps = (
   rate: () => number = () => 1,
   meltMs: () => number = () => MELT_MS,
   keep?: { mode: KeepMode; season: string },
-  rest?: Source[]
+  rest?: Source[],
+  roofSelector?: string
 ): Caps => {
   const piles = new Map<HTMLElement, Pile>()
   const melting = new Set<Pile>()
@@ -237,26 +291,27 @@ export const startCaps = (
   const sync = () => {
     if (busy() || document.hidden) return
     // A heading that takes no room (a hidden panel's) has no glyphs to mask, and reading its empty canvas throws.
-    const matches = [...document.querySelectorAll<HTMLElement>(selector)]
-    const els = new Set(matches.filter(hasRoom))
+    const heads = selector ? [...document.querySelectorAll<HTMLElement>(selector)] : []
+    const roofs = roofSelector && !rest ? [...document.querySelectorAll<HTMLElement>(roofSelector)] : []
+    const els = new Map<HTMLElement, boolean>([...heads.filter(hasRoom).map((el) => [el, false] as const), ...roofs.filter(hasRoom).map((el) => [el, true] as const)])
     for (const [el, pile] of piles) {
       if (els.has(el)) continue
       release(pile)
       resizes.unobserve(el)
       piles.delete(el)
     }
-    for (const el of els) {
+    for (const [el, roof] of els) {
       const pile = piles.get(el)
       const box = el.getBoundingClientRect()
-      if (pile?.canvas.isConnected && pile.key === keyOf(el, box)) {
-        Object.assign(pile, place(box))
+      if (pile?.canvas.isConnected && pile.key === keyOf(el, box, roof)) {
+        Object.assign(pile, place(box, pile.overhang, roof ? pile.height : box.height))
         continue
       }
-      const next = build(el, pile)
+      const next = build(el, pile, roof)
       if (keep) {
         // The snow stays through a resize or a font swap (same text), and comes back from storage the first time the heading is built.
-        next.keep = keepKey(el, matches.indexOf(el))
-        const was = pile && pile.key.startsWith(`${el.textContent}|`) ? pile.heights : kept.get(next.keep)
+        next.keep = keepKey(el, (roof ? roofs : heads).indexOf(el))
+        const was = pile && (roof || pile.key.startsWith(`${el.textContent}|`)) ? pile.heights : kept.get(next.keep)
         if (was) {
           next.heights = resample(was, next.heights.length)
           next.dirty = true
@@ -273,13 +328,57 @@ export const startCaps = (
     const x = (particle.position.x + particle.offset.x) / ratio + window.scrollX
     const y = (particle.position.y + particle.offset.y) / ratio + window.scrollY
     for (const pile of live) {
-      const column = landingColumn(pile.surface, pile.heights, x - pile.left, y - pile.top + PILE_CAP)
+      const column = landingColumn(pile.surface, pile.heights, x - pile.left, y - pile.top + pile.cap)
       if (column < 0) continue
-      if (deposit(pile.heights, column, particle.getRadius() / ratio, rate())) pile.dirty = true
+      if (deposit(pile.heights, column, particle.getRadius() / ratio, rate() * (pile.roof ? ROOF_GROWTH : 1), pile.cap)) pile.dirty = true
       // The flake is spent: it falls again from the top, so the flake count stays constant.
       particle.position.x = Math.random() * container.canvas.size.width
       particle.position.y = 0
       return
+    }
+  }
+
+  // The last CHUNK_COLUMNS columns of the longest stretch at its cap come away and fall; where they land, a few flakes burst out.
+  const shed = (container: Container, pile: Pile, now: number) => {
+    const full = (c: number) => pile.surface[c]! >= 0 && pile.heights[c]! >= pile.cap - 0.3 && pile.rate[c] === 0
+    let end = -1
+    let best = 0
+    for (let c = 0, run = 0; c < pile.heights.length; c++) {
+      run = full(c) ? run + 1 : 0
+      if (run > best) [best, end] = [run, c]
+    }
+    if (best < CHUNK_COLUMNS) {
+      pile.chunkAt = now + CHUNK_RETRY_MS
+      return
+    }
+    pile.chunkAt = now + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0])
+    const from = end - CHUNK_COLUMNS + 1
+    const left = from * COLUMN - pile.overhang
+    const top = pile.surface[end]! - pile.cap - pile.heights[end]!
+    pile.heights.fill(0, from, end + 1)
+    paint(pile)
+    const chunk = document.createElement('div')
+    chunk.className = 'season-fx-chunk'
+    chunk.setAttribute('aria-hidden', 'true')
+    chunk.style.cssText = `position:absolute;pointer-events:none;left:${left}px;top:${top}px;width:${CHUNK_COLUMNS * COLUMN}px;height:6px;border-radius:50%;background:${PILE_COLOR};box-shadow:0 1px 0 ${edgeColor}`
+    pile.el.append(chunk)
+    const drift = (Math.random() - 0.5) * 24
+    const fall = chunk.animate(
+      [{ transform: 'none', opacity: 1 }, { transform: `translate(${drift}px, ${CHUNK_FALL_PX}px) rotate(${drift * 2}deg)`, opacity: 0.5 }],
+      { duration: CHUNK_MS, easing: 'cubic-bezier(0.55, 0, 1, 0.45)' }
+    )
+    fall.onfinish = () => {
+      const box = chunk.getBoundingClientRect()
+      chunk.remove()
+      if (container.destroyed) return
+      // Existing flakes are moved to the spot, so the flake count stays what the level asks for.
+      const ratio = container.retina.pixelRatio
+      const flakes = container.particles.filter((p) => !p.destroyed)
+      for (let i = 0; i < 3 + Math.floor(Math.random() * 3) && flakes.length; i++) {
+        const flake = flakes.splice(Math.floor(Math.random() * flakes.length), 1)[0]!
+        flake.position.x = (box.left + box.width / 2 + (Math.random() - 0.5) * 16) * ratio
+        flake.position.y = (box.top + box.height / 2) * ratio
+      }
     }
   }
 
@@ -337,6 +436,7 @@ export const startCaps = (
     const ratio = container.retina.pixelRatio
     const open = live.filter((pile) => !pile.held)
     container.particles.filter(() => true).forEach((particle) => settle(container, particle, ratio, open))
+    if (!rest) open.filter((pile) => now >= pile.chunkAt).forEach((pile) => shed(container, pile, now))
     live.filter((pile) => pile.dirty && now - pile.drawnAt >= REDRAW_MS).forEach(paint)
   }
 
@@ -354,7 +454,7 @@ export const startCaps = (
     },
     meltAt(x, y) {
       for (const pile of piles.values()) {
-        if (y < pile.top - PILE_CAP - MELT_REACH || y > pile.top + pile.height) continue
+        if (y < pile.top - pile.cap - MELT_REACH || y > pile.top + pile.height) continue
         const reach = Math.ceil(MELT_REACH / COLUMN)
         const column = Math.floor((x - pile.left) / COLUMN)
         meltColumns(pile, column - reach, column + reach)

@@ -1,4 +1,4 @@
-import { PILE_CAP } from './pile.js'
+import { ROOF_CAP } from './pile.js'
 
 /** Where the piles are kept: the tab (`'session'`) or the browser (`'local'`). */
 export type KeepMode = 'session' | 'local'
@@ -12,9 +12,9 @@ export const KEEP_MAX_CHARS = 50_000
 type Entry = { t: number; season: string; h: string }
 type Book = Record<string, Entry>
 
-/** Heights in 0..PILE_CAP as one byte each, base64: a 500 px heading is about 340 characters. */
+/** Heights in 0..ROOF_CAP as one byte each, base64: a 500 px heading is about 340 characters. */
 export const pack = (heights: Float32Array): string => {
-  const bytes = Uint8Array.from(heights, (h) => Math.round((Math.min(PILE_CAP, Math.max(0, h)) / PILE_CAP) * 255))
+  const bytes = Uint8Array.from(heights, (h) => Math.round((Math.min(ROOF_CAP, Math.max(0, h)) / ROOF_CAP) * 255))
   let binary = ''
   bytes.forEach((b) => (binary += String.fromCharCode(b)))
   return btoa(binary)
@@ -22,7 +22,7 @@ export const pack = (heights: Float32Array): string => {
 
 export const unpack = (text: string): Float32Array => {
   try {
-    return Float32Array.from(atob(text), (c) => (c.charCodeAt(0) / 255) * PILE_CAP)
+    return Float32Array.from(atob(text), (c) => (c.charCodeAt(0) / 255) * ROOF_CAP)
   } catch {
     return new Float32Array(0)
   }

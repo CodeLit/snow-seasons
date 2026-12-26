@@ -26,7 +26,8 @@ export const SeasonFx = defineComponent({
     piles: { type: Boolean, default: true },
     melt: { type: [Boolean, String] as PropType<boolean | 'click' | 'hover'>, default: true },
     keepPiles: { type: [Boolean, String] as PropType<false | 'session' | 'local'>, default: 'session' },
-    pileSelector: { type: String, default: 'main h1, main h2' }
+    pileSelector: { type: String, default: 'main h1, main h2' },
+    roofs: { type: String, default: undefined }
   },
   emits: { 'update:intensity': (_value: number) => true, 'update:muted': (_muted: boolean) => true },
   setup(props, { emit, expose }) {
@@ -45,7 +46,8 @@ export const SeasonFx = defineComponent({
       piles: props.piles,
       melt: props.melt,
       keepPiles: props.keepPiles,
-      pileSelector: props.pileSelector
+      pileSelector: props.pileSelector,
+      roofs: props.roofs
     })
 
     // Each model is emitted only when its value changed, so a bound parent never loops.
