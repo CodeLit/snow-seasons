@@ -89,8 +89,10 @@ main h2 .ico { margin-right: 0.35em; color: var(--accent); }
 
 /* The credit sits on the title's baseline at desktop widths and wraps under it on a phone. */
 .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 16px; }
-main .byline { margin: 0; font: 600 1.75rem/1 'Caveat', cursive; }
+/* The credit is signed in handwriting, on the title line and in the footer. */
+.byline, .foot { font-family: 'Caveat', cursive; font-weight: 600; }
+main .byline { margin: 0; font-size: 1.75rem; line-height: 1; }
 .byline a, .foot a { color: var(--accent); text-decoration: none; }
 .byline a:hover, .foot a:hover { text-decoration: underline; }
 .byline a:focus-visible, .foot a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.foot { max-width: 1180px; margin: 0 auto; padding: 0 16px 32px; font-size: 0.9rem; color: var(--muted); }
+.foot { max-width: 1180px; margin: 0 auto; padding: 0 16px 32px; font-size: 1.5rem; color: var(--muted); }
