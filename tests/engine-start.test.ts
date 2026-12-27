@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 // Counts the evaluations of the engine packages: a mock factory runs the first time its module is imported.
 const imported = vi.hoisted(() => ({ n: 0 }))
-vi.mock('@tsparticles/engine', () => ((imported.n += 1), { tsParticles: { load: async () => undefined } }))
+vi.mock('@tsparticles/engine', () => ((imported.n += 1), { tsParticles: { load: async () => undefined, pluginManager: { register: async () => {} } } }))
 vi.mock('@tsparticles/slim', () => ((imported.n += 1), { loadSlim: async () => {} }))
 vi.mock('@tsparticles/updater-roll', () => ((imported.n += 1), { loadRollUpdater: async () => {} }))
 
