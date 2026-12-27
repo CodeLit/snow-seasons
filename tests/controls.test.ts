@@ -126,6 +126,24 @@ describe('<season-controls>', () => {
     expect(raw.setMuted).toHaveBeenCalledWith(true)
   })
 
+  it('closes on a press outside it, not on a press inside, and not on a focus change that names no target', () => {
+    window.matchMedia = ((query: string) => ({ matches: query === '(hover: none)', media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    const el = mount(fakeFx().fx)
+    const open = () => part(el, '.panel').classList.contains('open')
+    part(el, 'button').click()
+    part(el, '.mute').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }))
+    expect(open()).toBe(true)
+    // Safari reports no target when a button is tapped while the slider has focus.
+    part(el, '.box').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+    expect(open()).toBe(true)
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    expect(open()).toBe(false)
+    part(el, 'button').click()
+    el.remove()
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    expect(open()).toBe(true)
+  })
+
   describe('where the panel opens', () => {
     const rect = (r: Partial<DOMRect>) => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0, ...r }) as DOMRect
     const pinnedDiv = (box: Partial<DOMRect>, parent: HTMLElement = document.body) => {

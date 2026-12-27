@@ -104,6 +104,8 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
       private mute = make(document.createElement('button'), { type: 'button', className: 'mute' })
       private slider = make(document.createElement('input'), { type: 'range', min: '0', max: '1', step: '0.01' })
       private replace = () => this.place()
+      // Safari on a phone moves no focus when bare page is tapped, so focusout cannot be the way a tap outside closes the panel.
+      private away = (event: Event) => !event.composedPath().includes(this) && this.show(false)
       private onEvent = (event: Event) => {
         if (!this.target) this.attach((event as CustomEvent<SeasonFx>).detail)
       }
@@ -129,6 +131,7 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
         this.watcher.disconnect()
         window.removeEventListener('scroll', this.replace, true)
         window.removeEventListener('resize', this.replace)
+        window.removeEventListener('pointerdown', this.away, true)
         this.placed = false
         this.stop?.()
         this.stop = undefined
@@ -149,7 +152,8 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
         this.box.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && this.show(true))
         this.box.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && this.show(false))
         this.box.addEventListener('focusin', () => this.toggle.matches(':focus-visible') && this.show(true))
-        this.box.addEventListener('focusout', (e) => !this.box.contains(e.relatedTarget as Node | null) && this.show(false))
+        // A null target is not a move out: Safari reports none when a button is tapped while the slider has focus, and closing then hides the button before its click.
+        this.box.addEventListener('focusout', (e) => e.relatedTarget && !this.box.contains(e.relatedTarget as Node) && this.show(false))
         this.box.addEventListener('keydown', (e) => {
           if (e.key !== 'Escape') return
           this.show(false)
@@ -208,6 +212,7 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
         const on = show ? window.addEventListener : window.removeEventListener
         on.call(window, 'scroll', this.replace, show ? { capture: true, passive: true } : true)
         on.call(window, 'resize', this.replace)
+        on.call(window, 'pointerdown', this.away, true)
       }
 
       private render() {

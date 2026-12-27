@@ -14,6 +14,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - `<season-controls>`: the panel is shown in the top layer (the Popover API), so no z-index or stacking context of the page can paint over it. Where the API is missing it stays in the flow of the control as before. It also opens upward, or downward, away from a fixed or sticky bar (a player bar, a header) that would sit under it, not only away from the screen edge.
 - `keepPiles`: snow kept on a heading follows it from section to section. The key of a heading no longer holds the page path (its id, or its tag and text, numbered when several are alike), so a heading found on every page (a header brand, a nav title) keeps one pile across pages and links. A single-page app that swaps its headings without a reload is covered too: a pile is saved when its heading leaves the page and looked up when a heading is built, not read once at start. Piles stored by an earlier version are not reused and expire within a day.
+- `<season-controls>` on a phone in Safari (WebKit): a tap outside the panel closes it, and a tap on mute while the slider has focus mutes instead of closing the panel first. Safari gives no focus to a tapped button and none to bare page, so the panel no longer depends on focus events for either; a press outside it closes it. Pinned by WebKit e2e tests (an iPhone 13 profile).
 
 ## [1.2.1] - 2026-12-27
 
