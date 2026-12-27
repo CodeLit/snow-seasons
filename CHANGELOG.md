@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
+- The default snow on a light page is picked from the page behind it, not slate grey: pure white (no rim, shadow or halo) where white shows on that background, and a pale sky blue (`#68ccfb`, 1.8:1 on white, with a deeper blue edge) on a white or near-white page. A pile uses the choice for the background behind its own heading. A site that sets `--season-snow` (or the `snow` option) is unchanged. The demo's light theme has a grey page (`#dbe2ec`) behind white cards, so white snow shows.
 - `<season-controls>`: the Christmas button is a real snowflake (three axes turned by 60 degrees, each with a V branch near both ends, 1.5 stroke) instead of three bare lines that read as an asterisk. Muted, it is struck from the top left to the bottom right.
 
 ## [1.3.0] - 2026-12-27

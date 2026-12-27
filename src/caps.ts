@@ -2,7 +2,7 @@ import type { Container, Particle } from '@tsparticles/engine'
 import type { Source } from './art.js'
 import type { Ground } from './balls.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
-import { isLightBehind, pileFill } from './page.js'
+import { pileFill } from './page.js'
 import { keysOf, load, resample, save, type KeepMode } from './keep.js'
 import { COLUMN, PILE_CAP, ROOF_CAP, deposit, landingColumn, outline, snowColumnAt, surfaceOf, type Run } from './pile.js'
 
@@ -247,7 +247,7 @@ const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean): Pile
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), fill: pileFill(isLightBehind(el)), dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false, cap, overhang, roof, ink: roof ? 0 : inkOf(surface), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
+  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), fill: pileFill(el), dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false, cap, overhang, roof, ink: roof ? 0 : inkOf(surface), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
 }
 
 const place = (box: DOMRect, overhang = 0, height = box.height) => ({ left: box.left + window.scrollX - overhang, top: box.top + window.scrollY, width: box.width + 2 * overhang, height })
@@ -526,7 +526,7 @@ export const startCaps = (
     setEdge(color) {
       edgeColor = color
       piles.forEach((pile) => {
-        pile.fill = pileFill(isLightBehind(pile.el))
+        pile.fill = pileFill(pile.el)
         pile.dirty = true
       })
     },

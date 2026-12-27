@@ -568,13 +568,19 @@ describe('theme tokens', () => {
     expect(snowOf([...engine.live][0]!)).toContain('#eeeeee')
   })
 
-  it('gives a light page grey-blue snow with a rim, and a dark one the pale snow', async () => {
+  it('gives a near-white page sky blue snow, a grey page white snow, and a dark one the pale snow, none with a rim', async () => {
     document.documentElement.style.removeProperty('--season-snow')
     document.body.style.background = 'rgb(244, 247, 251)'
     const engine = makeEngine()
     start(engine)
     await flush()
-    expect(snowOf([...engine.live][0]!)).toContain('fill="#64748b" stroke="#475569"')
+    expect(snowOf([...engine.live][0]!)).toContain('fill="#68ccfb"')
+    expect(snowOf([...engine.live][0]!)).not.toContain('stroke')
+    document.body.style.background = 'rgb(219, 226, 236)'
+    fx!.refreshTokens()
+    await flush()
+    expect(snowOf([...engine.live][0]!)).toContain('fill="#ffffff"')
+    expect(snowOf([...engine.live][0]!)).not.toContain('stroke')
     document.body.style.background = 'rgb(15, 23, 42)'
     fx!.refreshTokens()
     await flush()

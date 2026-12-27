@@ -1,10 +1,11 @@
 /* The tokens snow-seasons reads: a page provides these in light and dark. */
 :root {
-  --season-snow: #64748b;
-  --season-snow-rim: #475569;
-  --season-snow-edge: rgba(15, 23, 42, 0.35);
+  --season-snow: #ffffff;
+  --season-snow-rim: transparent;
+  --season-snow-edge: transparent;
   --season-glow: rgba(249, 115, 22, 0.28);
   --bg: #f4f7fb;
+  --page: #dbe2ec;
   --card: #ffffff;
   --text: #0f172a;
   --muted: #526078;
@@ -25,6 +26,7 @@
   --season-snow-edge: transparent;
   --season-glow: rgba(249, 115, 22, 0.35);
   --bg: #0f172a;
+  --page: var(--bg);
   --card: #18233b;
   --text: #e8eef9;
   --muted: #9aabc6;
@@ -41,7 +43,7 @@
 
 * { box-sizing: border-box; }
 /* The page background sits on body only, so html's canvas takes it and the z -1 layer shows above it. */
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
 
 .layout { display: grid; gap: 24px; max-width: 1180px; margin: 0 auto; padding: 20px 16px 64px; }
 .panel-slot { order: -1; }

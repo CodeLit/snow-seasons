@@ -1,7 +1,7 @@
 import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { startBalls } from './balls.js'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
-import { pageIsLight } from './page.js'
+import { lightSnow, pageBehind } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { afterLoad } from './idle.js'
 import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
@@ -95,8 +95,6 @@ export interface SeasonFx {
 
 const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowRim: '--season-snow-rim', snowEdge: '--season-snow-edge', glow: '--season-glow' }
 const TOKEN_FALLBACK = { snow: '#f8fafc', snowRim: '', snowEdge: 'rgba(15, 23, 42, 0.35)', glow: 'rgba(249, 115, 22, 0.25)' }
-// On a light page white snow vanishes: the default is a slate grey with a darker rim, and the pile matches it (about 4.5:1 on white).
-const LIGHT_FALLBACK = { snow: '#64748b', snowRim: '#475569' }
 const BAND_HEIGHT = 240
 // Transparent at the top and over the last fifth, so flakes ease in and are gone before the text below.
 const BAND_MASK = 'linear-gradient(to bottom, transparent, #000 12%, #000 80%, transparent)'
@@ -156,10 +154,10 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   const resolveTokens = (): Resolved => {
     const style = getComputedStyle(document.documentElement)
     const given = (key: keyof Tokens) => options.tokens?.[key] || style.getPropertyValue(TOKEN_VARS[key]).trim()
-    const light = pageIsLight()
-    // The light defaults replace only what the page left out: a snow colour it chose keeps no rim it did not ask for.
-    const plain = light && !given('snow')
-    const pick = (key: keyof Tokens) => given(key) || (plain && key in LIGHT_FALLBACK ? LIGHT_FALLBACK[key as 'snow' | 'snowRim'] : TOKEN_FALLBACK[key])
+    const { light, back } = pageBehind()
+    // The light defaults replace only what the page left out: a snow colour it chose keeps the usual edge.
+    const auto = light && !given('snow') ? lightSnow(back) : null
+    const pick = (key: keyof Tokens) => given(key) || (auto && (key === 'snow' || key === 'snowEdge') ? auto[key === 'snow' ? 'fill' : 'edge'] : TOKEN_FALLBACK[key])
     return { snow: colours(pick('snow')), snowRim: colours(pick('snowRim')), snowEdge: String(pick('snowEdge')), glow: String(pick('glow')) }
   }
   let tokens = resolveTokens()

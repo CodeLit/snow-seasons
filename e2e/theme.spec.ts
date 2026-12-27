@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { bootFrozen, expect, test } from './helpers'
 
-// Both themes see the same snow rules: what a viewer must be able to see is the ratio against the page behind it.
-const MIN_CONTRAST = 2
+// What a viewer must be able to see is the ratio against the page behind it. Snow is pure white, so the light page is tinted grey to give it 1.3:1.
+const MIN_CONTRAST = { light: 1.25, dark: 2 }
 
 /**
  * WCAG contrast ratio of the flake pixels, each composited over the page's background colour. They are read from the effect canvas, not
@@ -57,15 +57,15 @@ for (const scheme of ['light', 'dark'] as const) {
     // 40 simulated seconds plus two screenshots take over a minute on a slow Linux runner.
     test.setTimeout(3 * 60 * 1000)
 
-    test('with the library defaults, flakes and piles stand out from the page by 2:1', async ({ page }) => {
+    test('with the library defaults, flakes and piles stand out from the page', async ({ page }) => {
       await bootFrozen(page)
       // The demo's own tokens equal the defaults; reset them so the library's choice is what is measured.
       await page.evaluate(() => ['--season-snow', '--season-snow-rim', '--season-snow-edge'].forEach((name) => document.documentElement.style.setProperty(name, 'initial')))
       for (let s = 0; s < 40; s++) await page.clock.runFor(1000)
       const flakes = await contrast(page)
       expect(flakes.pixels).toBeGreaterThan(200)
-      expect(flakes.p90).toBeGreaterThanOrEqual(MIN_CONTRAST)
-      expect(await pileContrast(page)).toBeGreaterThanOrEqual(MIN_CONTRAST)
+      expect(flakes.p90).toBeGreaterThanOrEqual(MIN_CONTRAST[scheme])
+      expect(await pileContrast(page)).toBeGreaterThanOrEqual(MIN_CONTRAST[scheme])
     })
   })
 }
@@ -90,12 +90,12 @@ test('the brand colours switch off again: flakes go back to the page colours', a
   await expect.poll(settled).toBe(before)
 })
 
-// The fill of a pile follows what is behind its own heading, not the page: a dark band on a light page gets the light pile.
+// The fill of a pile follows what is behind its own heading, not the page: a dark band on a light page gets the near-white pile, the others the white one.
 test.describe('light page', () => {
   test.use({ colorScheme: 'light' })
   test.setTimeout(3 * 60 * 1000)
 
-  test('a heading on a dark band gets a light pile, the others the slate one', async ({ page }) => {
+  test('a heading on a dark band gets the near-white pile, the others the white one', async ({ page }) => {
     await page.addInitScript(() =>
       addEventListener('DOMContentLoaded', () => {
         const style = document.createElement('style')
@@ -114,6 +114,6 @@ test.describe('light page', () => {
         return null
       }, heading)
     expect(await fill('main h1')).toEqual([244, 247, 251])
-    expect(await fill('main h2')).toEqual([100, 116, 139])
+    expect(await fill('main h2')).toEqual([255, 255, 255])
   })
 })

@@ -1,22 +1,43 @@
 const RGB = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?/
 
+type Rgb = [number, number, number]
+export type Behind = { light: boolean; back: Rgb | null }
+
+// White snow shows on a page that is at least this much darker than white (WCAG contrast); on a whiter page it gets a pale sky blue.
+const WHITE_SNOW_MIN_CONTRAST = 1.25
+// The lightest sky blue with 1.8:1 on white; its edge is a deeper sky blue, never a dark stroke.
+const WHITE_SNOW = { fill: '#ffffff', edge: 'transparent' }
+const BLUE_SNOW = { fill: '#68ccfb', edge: 'rgba(2, 132, 199, 0.35)' }
+
+const luminance = ([r, g, b]: Rgb) => [r, g, b].reduce((sum, v, i) => sum + ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]!, 0)
+
+/** The default snow of a light page: white where it shows on `back` (no painted background means white), else pale blue. */
+export const lightSnow = (back: Rgb | null) => (1.05 / ((back ? luminance(back) : 1) + 0.05) >= WHITE_SNOW_MIN_CONTRAST ? WHITE_SNOW : BLUE_SNOW)
+
 /**
- * Whether what sits behind `start` is light: `data-snow-tone="light|dark"` on it or an ancestor if there is one (unless `honourTone` is
- * off), else the first painted background colour from it up to the root, else the system scheme.
+ * What sits behind `start`: the first painted background colour from it up to the root (`back`), and whether it is light:
+ * `data-snow-tone="light|dark"` on it or an ancestor if there is one (unless `honourTone` is off), else that colour, else the system scheme.
  * shortcut: a background image or gradient is not sampled; put `data-snow-tone` on the band when its colour is not a plain background-color.
  */
-export const isLightBehind = (start: Element | null, honourTone = true): boolean => {
+export const behind = (start: Element | null, honourTone = true): Behind => {
   const tone = honourTone ? start?.closest('[data-snow-tone]')?.getAttribute('data-snow-tone') : null
-  if (tone === 'light' || tone === 'dark') return tone === 'light'
-  for (let el = start; el; el = el.parentElement) {
+  let back: Rgb | null = null
+  for (let el = start; el && !back; el = el.parentElement) {
     const [, r, g, b, a] = RGB.exec(getComputedStyle(el).backgroundColor) ?? []
-    if (r !== undefined && parseFloat(a ?? '1') > 0) return 0.2126 * +r + 0.7152 * +g! + 0.0722 * +b! > 140
+    if (r !== undefined && parseFloat(a ?? '1') > 0) back = [+r, +g!, +b!]
   }
-  return !window.matchMedia('(prefers-color-scheme: dark)').matches
+  if (tone === 'light' || tone === 'dark') return { light: tone === 'light', back }
+  if (back) return { light: 0.2126 * back[0] + 0.7152 * back[1] + 0.0722 * back[2] > 140, back }
+  return { light: !window.matchMedia('(prefers-color-scheme: dark)').matches, back }
 }
 
-/** The page behind the flakes: what is behind the middle of the screen. `data-snow-tone` is for piles only, so a tall band marked with it does not flip the flakes. */
-export const pageIsLight = (): boolean => isLightBehind(document.elementFromPoint?.(innerWidth / 2, innerHeight / 2) ?? document.body, false)
+export const isLightBehind = (start: Element | null, honourTone = true): boolean => behind(start, honourTone).light
 
-/** The fill of a pile: slate on a light background (about 4.5:1 on white), near-white on a dark one. */
-export const pileFill = (light: boolean): string => (light ? '#64748b' : '#f4f7fb')
+/** The page behind the flakes: what is behind the middle of the screen. `data-snow-tone` is for piles only, so a tall band marked with it does not flip the flakes. */
+export const pageBehind = (): Behind => behind(document.elementFromPoint?.(innerWidth / 2, innerHeight / 2) ?? document.body, false)
+
+/** The fill of the pile on `el`: the light page's default snow on a light background, near-white on a dark one. */
+export const pileFill = (el: Element): string => {
+  const { light, back } = behind(el)
+  return light ? lightSnow(back).fill : '#f4f7fb'
+}

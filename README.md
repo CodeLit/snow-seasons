@@ -226,13 +226,13 @@ The effect takes its colours from three CSS custom properties on `<html>`. Defin
 
 ```css
 :root {
-  --season-snow: #64748b;                       /* flakes: slate grey reads on a light page */
-  --season-snow-edge: rgba(15, 23, 42, 0.35);   /* soft shadow under the heading piles; transparent on a dark page */
+  --season-snow: #ffffff;                       /* flakes: always wins over the automatic choice */
+  --season-snow-edge: transparent;              /* optional soft shadow under the heading piles, e.g. rgba(15, 23, 42, 0.35) */
   --season-glow: rgba(249, 115, 22, 0.28);      /* Halloween glow along the bottom edge */
 }
 :root[data-theme='dark'] {
   --season-snow: #f8fafc;
-  --season-snow-edge: transparent;              /* white already reads on dark */
+  --season-snow-edge: transparent;
   --season-glow: rgba(249, 115, 22, 0.35);
 }
 ```
@@ -251,7 +251,7 @@ still read on a light page. It works in page mode and in a band.
 <SeasonFx area="band" :tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }" />
 ```
 
-Missing tokens fall back to `#f8fafc` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow). On a light page (the library reads the background behind the middle of the screen) a missing `snow` is a slate grey `#64748b` with a `#475569` rim, and the piles match it, so the snow shows on white.
+Missing tokens fall back to `#f8fafc` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow). On a light page (the library reads the background behind the middle of the screen) a missing `snow` is chosen from that background: pure white `#ffffff` with no rim or shadow where white shows on it (contrast against white of 1.25 or more, e.g. a light grey such as `#dbe2ec`), otherwise a pale sky blue `#68ccfb` (1.8:1 on white) with a deeper blue edge. A pile takes the same choice from the background behind its own heading. `--season-snow` (or the `snow` option) always overrides the automatic choice, and the choice is made again when the theme changes.
 
 ### Where the layer sits
 
@@ -328,7 +328,7 @@ number of flakes stays constant. The pile is a canvas inside the heading, so it 
 
 A pile takes its colour from what is behind its own heading, not from the page: a white heading on a dark band gets the light pile and the next heading on a white page gets the slate one. The colour is the first painted background above the heading; for a band painted with an image or a gradient put `data-snow-tone="dark"` (or `"light"`) on the heading or its band. The flakes keep the page-level choice.
 
-The Christmas pile is white on a dark background. Its edge is a `drop-shadow` from `--season-snow-edge`. In the other seasons the drift is a row of the
+The Christmas pile is white. Its edge is a `drop-shadow` from `--season-snow-edge`. In the other seasons the drift is a row of the
 season's own pieces (maple leaves and leaves, hearts, flowers and petals, confetti and ribbons), tilted at random but the same on every redraw.
 
 ## Snowballs
