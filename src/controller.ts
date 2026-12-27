@@ -70,6 +70,8 @@ export interface SeasonFx {
   readonly muted: boolean
   /** The season running now, or null. */
   readonly season: Season | null
+  /** The season the date, the options and the URL ask for, even while muted; null when none is due or reduced motion is on. A control shows itself when this is set. */
+  readonly scheduled: Season | null
   /** The live tsParticles container, for diagnostics. */
   readonly container: Container | undefined
   /**
@@ -79,6 +81,8 @@ export interface SeasonFx {
   setIntensity(value: number): void
   /** Muting fades the effect out over 0.8 s; unmuting re-creates it at the remembered level and fades it in. Persisted. */
   setMuted(muted: boolean): void
+  /** Calls `listener` after every change of level, mute, season or options. Returns the function that stops it. */
+  on(listener: (state: SeasonFxState) => void): () => void
   /** Changes options; look options restart the effect in place, `tokens` recolours it keeping the flakes where they are. */
   setOptions(next: Omit<SeasonFxOptions, 'storageKey' | 'onChange' | 'loadEngine' | 'intensity' | 'muted'>): void
   /** Re-reads the CSS tokens. Theme changes on `<html>` (class, style, data-theme) and the system scheme call this themselves. */
@@ -89,13 +93,12 @@ export interface SeasonFx {
 const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowRim: '--season-snow-rim', snowEdge: '--season-snow-edge', glow: '--season-glow' }
 const TOKEN_FALLBACK = { snow: '#f8fafc', snowRim: '', snowEdge: 'rgba(15, 23, 42, 0.35)', glow: 'rgba(249, 115, 22, 0.25)' }
 // On a light page white snow vanishes: the default is a slate grey with a darker rim, and the pile matches it (about 4.5:1 on white).
-const LIGHT_FALLBACK = { snow: '#64748b', snowRim: '#475569', pile: '#64748b' }
-const DARK_PILE = '#f4f7fb'
+const LIGHT_FALLBACK = { snow: '#64748b', snowRim: '#475569' }
 const BAND_HEIGHT = 240
 // Transparent at the top and over the last fifth, so flakes ease in and are gone before the text below.
 const BAND_MASK = 'linear-gradient(to bottom, transparent, #000 12%, #000 80%, transparent)'
 
-type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; glow: string; pile: string }
+type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; glow: string }
 // A CSS value is one colour or a comma-separated list; commas inside rgb( ) or hsl( ) do not split it.
 const colours = (value: string | string[] | undefined): string[] =>
   (Array.isArray(value) ? value : (value ?? '').split(/,(?![^(]*\))/)).map((c) => c.trim()).filter(Boolean)
@@ -113,6 +116,12 @@ const defaultEngine = (): Promise<Engine> =>
     await loadRollUpdater(tsParticles)
     return tsParticles as unknown as Engine
   }))
+
+/** Fired on `document` with the new instance as `detail`, so a control placed before `createSeasonFx` runs still finds it. */
+export const SEASON_FX_EVENT = 'season-fx'
+let latest: SeasonFx | undefined
+/** The newest instance that is not destroyed: what a `<season-controls>` attaches to when it is not given one. */
+export const latestSeasonFx = (): SeasonFx | undefined => latest
 
 export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, melt: true, keepPiles: 'session' as false | KeepMode, pileSelector: DEFAULT_SELECTOR, urlOverride: true, zIndex: DEFAULT_Z_INDEX, ...input }
@@ -148,7 +157,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     // The light defaults replace only what the page left out: a snow colour it chose keeps no rim it did not ask for.
     const plain = light && !given('snow')
     const pick = (key: keyof Tokens) => given(key) || (plain && key in LIGHT_FALLBACK ? LIGHT_FALLBACK[key as 'snow' | 'snowRim'] : TOKEN_FALLBACK[key])
-    return { snow: colours(pick('snow')), snowRim: colours(pick('snowRim')), snowEdge: String(pick('snowEdge')), glow: String(pick('glow')), pile: light ? LIGHT_FALLBACK.pile : DARK_PILE }
+    return { snow: colours(pick('snow')), snowRim: colours(pick('snowRim')), snowEdge: String(pick('snowEdge')), glow: String(pick('glow')) }
   }
   let tokens = resolveTokens()
 
@@ -259,7 +268,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     repace()
     if (options.piles && (options.pileSelector || options.roofs) && !inBand()) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs, tokens.pile, () => melts('select'))
+        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs, () => melts('select'))
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
       }
@@ -317,7 +326,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   const recolour = async () => {
     const layer = current
     if (!layer?.container) return
-    layer.caps?.setEdge(tokens.snowEdge, tokens.pile)
+    layer.caps?.setEdge(tokens.snowEdge)
     if (layer.glow) layer.glow.style.background = `linear-gradient(to top,${tokens.glow},transparent)`
     if (layer.season !== 'christmas') return
     const mine = run
@@ -341,7 +350,10 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
 
   const watchTheme = new MutationObserver(refreshTokens)
   watchTheme.observe(document.documentElement, { attributes: true, attributeFilter: THEME_ATTRS })
-  const onReduced = () => sync(false)
+  const onReduced = () => {
+    sync(false)
+    tell()
+  }
   reducedQuery.addEventListener('change', onReduced)
   darkQuery.addEventListener('change', refreshTokens)
   document.addEventListener('visibilitychange', syncPause)
@@ -352,6 +364,13 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     also: (x, y) => current?.caps?.meltAt(x, y)
   })
 
+  const listeners = new Set<(state: SeasonFxState) => void>()
+  const tell = () => listeners.forEach((listener) => listener({ intensity, muted }))
+  const notify = () => {
+    options.onChange?.({ intensity, muted })
+    tell()
+  }
+
   // A change of level or mute: remembered, reported, then shown. Crossing between running and not fades; a level change inside running is live.
   const commit = (wasRunning: boolean) => {
     try {
@@ -359,7 +378,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     } catch {
       // Storage can be blocked; the level still works for this page.
     }
-    options.onChange?.({ intensity, muted })
+    notify()
     if (wasRunning !== running()) sync(true)
     else {
       adjust()
@@ -369,7 +388,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
 
   sync(true)
 
-  return {
+  const fx: SeasonFx = {
     get intensity() {
       return intensity
     },
@@ -379,8 +398,15 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     get season() {
       return current?.season ?? null
     },
+    get scheduled() {
+      return reducedQuery.matches ? null : resolveSeason()
+    },
     get container() {
       return current?.container
+    },
+    on(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
     },
     setIntensity(value) {
       const next = clamp(value)
@@ -407,9 +433,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
       // The list is compared by content: a framework hands over a new array on every render.
       if (looks.some((k) => before[k] !== options[k]) || JSON.stringify(before.seasons) !== JSON.stringify(options.seasons)) sync(resolveSeason() !== current?.season)
+      tell()
     },
     refreshTokens,
     destroy() {
+      if (latest === fx) latest = undefined
+      listeners.clear()
       run++
       if (current) destroyLayer(current)
       current = undefined
@@ -422,4 +451,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       stopMelt()
     }
   }
+  latest = fx
+  document.dispatchEvent(new CustomEvent(SEASON_FX_EVENT, { detail: fx }))
+  return fx
 }

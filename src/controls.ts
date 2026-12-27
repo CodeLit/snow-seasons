@@ -1,0 +1,177 @@
+import { SEASON_FX_EVENT, latestSeasonFx, type SeasonFx } from './controller.js'
+import { ICONS } from './icons.js'
+import { languageOf } from './lang.js'
+import { isLightBehind } from './page.js'
+import type { Season } from './season.js'
+
+export const CONTROLS_TAG = 'season-controls'
+
+// [the button's name, the slider's name]. A language without an entry reads English.
+const LABELS = new Map<string, readonly [string, string]>([
+  ['en', ['Seasonal effect', 'Amount']],
+  ['ru', ['Сезонный эффект', 'Количество']],
+  ['uk', ['Сезонний ефект', 'Кількість']],
+  ['es', ['Efecto de temporada', 'Cantidad']],
+  ['pt', ['Efeito sazonal', 'Quantidade']],
+  ['de', ['Saisoneffekt', 'Menge']],
+  ['fr', ['Effet de saison', 'Quantité']],
+  ['it', ['Effetto stagionale', 'Quantità']],
+  ['zh', ['季节特效', '数量']],
+  ['ja', ['季節エフェクト', '量']],
+  ['ko', ['계절 효과', '양']],
+  ['kk', ['Маусымдық әсер', 'Мөлшері']]
+])
+
+const SVG = 'http://www.w3.org/2000/svg'
+const SNOWFLAKE = 'M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7'
+const SPARKLE = 'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z'
+const SHAPES: Record<Season, readonly string[]> = { christmas: [SNOWFLAKE], halloween: ICONS.bat, valentine: ICONS.heart, easter: ICONS.flower, carnaval: [SPARKLE] }
+
+const STYLE = `
+:host { display: inline-block; position: relative; }
+:host([hidden]) { display: none; }
+.box { --bg: #fff; --fg: #334155; --edge: #cbd5e1; }
+.box[data-tone='dark'] { --bg: #1e293b; --fg: #e2e8f0; --edge: #475569; }
+button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; cursor: pointer; color: var(--season-controls-color, currentColor); }
+button:focus-visible, input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+button[aria-pressed='false'] { opacity: 0.6; }
+svg { width: 24px; height: 24px; }
+.stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.fill { fill: currentColor; }
+.strike { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.panel { display: none; position: absolute; top: 100%; left: 0; z-index: 1; box-sizing: border-box; width: 180px; min-height: 44px; align-items: center; gap: 4px; padding: 0 12px; border-radius: 8px; color: var(--season-controls-panel-color, var(--fg)); background: var(--season-controls-panel-bg, var(--bg)); border: 1px solid var(--season-controls-border, var(--edge)); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18); }
+.panel.open { display: flex; }
+.panel.end { left: auto; right: 0; }
+.panel button { color: inherit; }
+.mute { display: none; margin-left: -12px; }
+@media (hover: none) { .mute { display: flex; } }
+input { flex: 1; min-width: 0; min-height: 44px; margin: 0; accent-color: var(--season-controls-accent, #94a3b8); cursor: pointer; }`
+
+const make = <T extends HTMLElement>(node: T, props: Partial<T>): T => Object.assign(node, props)
+
+// Built with DOM calls, not innerHTML: a page under `require-trusted-types-for 'script'` rejects a string assigned to it.
+const icon = (season: Season, struck: boolean) => {
+  const svg = document.createElementNS(SVG, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const stroked = season === 'christmas'
+  for (const d of SHAPES[season]) {
+    const path = document.createElementNS(SVG, 'path')
+    path.setAttribute('d', d)
+    path.setAttribute('class', stroked ? 'stroke' : 'fill')
+    svg.append(path)
+  }
+  if (struck) {
+    const line = document.createElementNS(SVG, 'path')
+    line.setAttribute('d', 'M4 20L20 4')
+    line.setAttribute('class', 'strike')
+    svg.append(line)
+  }
+  return svg
+}
+
+/**
+ * Registers `<season-controls>`: a button that switches the running effect off and on, and a slider for how much of it, like a volume
+ * control. It attaches to the newest `createSeasonFx` instance (or the one set as `el.fx`) and shows only while a season is due. The level
+ * and the mute are the instance's, so they are stored under its `storageKey`. Colours: `--season-controls-color` (the button, default the
+ * page text), `-panel-bg`, `-panel-color`, `-border` and `-accent`; the panel follows the background behind it, light or dark.
+ * With a mouse the slider opens on hover or keyboard focus and the button mutes; on a touch screen the button opens the panel, which
+ * carries its own mute button. The labels follow `<html lang>` like the credit. Safe to call twice and a no-op where there is no DOM.
+ */
+export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
+  if (typeof customElements === 'undefined' || customElements.get(tag)) return
+  customElements.define(
+    tag,
+    class extends HTMLElement {
+      private target?: SeasonFx
+      private stop?: () => void
+      private open = false
+      private touch = false
+      private watcher = new MutationObserver(() => this.render())
+      private box = make(document.createElement('div'), { className: 'box' })
+      private toggle = make(document.createElement('button'), { type: 'button' })
+      private panel = make(document.createElement('div'), { className: 'panel' })
+      private mute = make(document.createElement('button'), { type: 'button', className: 'mute' })
+      private slider = make(document.createElement('input'), { type: 'range', min: '0', max: '1', step: '0.01' })
+      private onEvent = (event: Event) => {
+        if (!this.target) this.attach((event as CustomEvent<SeasonFx>).detail)
+      }
+
+      /** The effect this control drives: the newest instance unless one is set. */
+      get fx(): SeasonFx | undefined {
+        return this.target
+      }
+      set fx(next: SeasonFx | undefined) {
+        this.attach(next)
+      }
+
+      connectedCallback() {
+        if (!this.shadowRoot) this.build()
+        this.touch = matchMedia('(hover: none)').matches
+        document.addEventListener(SEASON_FX_EVENT, this.onEvent)
+        this.watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
+        this.attach(this.target ?? latestSeasonFx())
+      }
+
+      disconnectedCallback() {
+        document.removeEventListener(SEASON_FX_EVENT, this.onEvent)
+        this.watcher.disconnect()
+        this.stop?.()
+        this.stop = undefined
+      }
+
+      private build() {
+        const style = make(document.createElement('style'), { textContent: STYLE })
+        this.panel.append(this.mute, this.slider)
+        this.box.append(this.toggle, this.panel)
+        this.attachShadow({ mode: 'open' }).append(style, this.box)
+        this.toggle.addEventListener('click', () => (this.touch ? this.show(!this.open) : this.target?.setMuted(!this.target.muted)))
+        this.mute.addEventListener('click', () => this.target?.setMuted(!this.target.muted))
+        this.slider.addEventListener('input', () => this.target?.setIntensity(Number(this.slider.value)))
+        this.box.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && this.show(true))
+        this.box.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && this.show(false))
+        this.box.addEventListener('focusin', () => this.toggle.matches(':focus-visible') && this.show(true))
+        this.box.addEventListener('focusout', (e) => !this.box.contains(e.relatedTarget as Node | null) && this.show(false))
+        this.box.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return
+          this.show(false)
+          this.toggle.focus()
+        })
+      }
+
+      private attach(next: SeasonFx | undefined) {
+        this.stop?.()
+        this.target = next
+        this.stop = next?.on(() => this.render())
+        this.render()
+      }
+
+      private show(open: boolean) {
+        this.open = open
+        this.render()
+      }
+
+      private render() {
+        if (!this.shadowRoot) return
+        const fx = this.target
+        const season = fx?.scheduled ?? null
+        this.hidden = !season
+        if (!fx || !season) return
+        const [name, amount] = LABELS.get(languageOf(this)) ?? LABELS.get('en')!
+        const struck = fx.muted
+        this.box.dataset.tone = isLightBehind(this) ? 'light' : 'dark'
+        for (const button of [this.toggle, this.mute]) {
+          button.setAttribute('aria-label', name)
+          button.setAttribute('aria-pressed', String(!struck))
+          button.replaceChildren(icon(season, struck))
+        }
+        this.toggle.setAttribute('aria-expanded', String(this.open))
+        this.slider.setAttribute('aria-label', amount)
+        this.slider.value = String(struck ? 0 : fx.intensity)
+        this.panel.classList.toggle('open', this.open)
+        // Opens toward the side of the screen with room, so it never runs off the edge on a phone.
+        this.panel.classList.toggle('end', this.getBoundingClientRect().left + this.panel.offsetWidth > innerWidth)
+      }
+    }
+  )
+}

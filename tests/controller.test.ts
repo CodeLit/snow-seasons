@@ -141,6 +141,24 @@ describe('window', () => {
     expect([...document.body.querySelectorAll<HTMLElement>('div[aria-hidden="true"]')].some((h) => h.style.zIndex === '5')).toBe(true)
   })
 
+  it('tells its listeners about level, mute and option changes, and keeps the due season while muted', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    const seen: string[] = []
+    const stop = fx!.on((state) => seen.push(`${state.intensity}/${state.muted}`))
+    fx!.setIntensity(0.8)
+    fx!.setMuted(true)
+    expect(fx!.season).toBeNull()
+    expect(fx!.scheduled).toBe('christmas')
+    fx!.setOptions({ season: 'easter' })
+    expect(seen).toEqual(['0.8/false', '0.8/true', '0.8/true'])
+    expect(fx!.scheduled).toBe('easter')
+    stop()
+    fx!.setMuted(false)
+    expect(seen).toHaveLength(3)
+  })
+
   it('a season switch keeps the flakes where they were and cross-fades the layers', async () => {
     const engine = makeEngine()
     start(engine)

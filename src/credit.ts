@@ -1,3 +1,5 @@
+import { languageOf } from './lang.js'
+
 export const CREDIT_TAG = 'codelit-credit'
 export const CREDIT_URL = 'https://github.com/CodeLit'
 
@@ -78,7 +80,7 @@ export const defineCredit = (tag: string = CREDIT_TAG): void => {
       }
 
       private render() {
-        const tag = (this.closest('[lang]')?.getAttribute('lang') || navigator.language || '').toLowerCase().split('-')[0]!
+        const tag = languageOf(this)
         const lang = PHRASES.has(tag) ? tag : 'en'
         const [before, after] = PHRASES.get(lang)!
         // Built with DOM calls, not innerHTML: a page under `require-trusted-types-for 'script'` rejects a string assigned to it.

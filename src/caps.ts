@@ -1,6 +1,7 @@
 import type { Container, Particle } from '@tsparticles/engine'
 import type { Source } from './art.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
+import { isLightBehind, pileFill } from './page.js'
 import { keyOf as keepKey, load, resample, save, type KeepMode } from './keep.js'
 import { COLUMN, PILE_CAP, ROOF_CAP, deposit, landingColumn, outline, surfaceOf, type Run } from './pile.js'
 
@@ -10,7 +11,6 @@ const SCAN_MS = 500
 const SAVE_MS = 2000
 /** A pile is redrawn at most this often, however many flakes land. */
 const REDRAW_MS = 100
-const PILE_COLOR = '#f4f7fb'
 export const FADE_MS = 800
 // A roof is snow on the top edge of a box: thicker than a heading's, built faster, hanging over the sides a little.
 const ROOF_OVERHANG = 3
@@ -40,6 +40,8 @@ type Pile = {
   positioned: boolean
   /** The key the heights are kept under, when they are kept. */
   keep?: string
+  /** The fill, from the background behind this heading, so a white heading on a dark band gets a light pile on a light page. */
+  fill: string
   /** The tallest step between neighbouring columns that still belongs to one line of text, in CSS px. */
   jump: number
   /** Height each melting column loses per millisecond; 0 for a column that is not melting. */
@@ -55,8 +57,8 @@ type Pile = {
 }
 
 export interface Caps {
-  /** The snow's edge colour, and its fill when the page's brightness changed. */
-  setEdge(color: string, fill?: string): void
+  /** The snow's edge colour; the fills are read again from what is behind each heading, for when the page's brightness changed. */
+  setEdge(color: string): void
   /** `fade` lets the piles dissolve over FADE_MS; either way the flakes stop landing at once. */
   stop(fade?: boolean): void
   /** Melts the pile columns within reach of a page point, so a pointer can draw through the snow. */
@@ -123,7 +125,7 @@ const roofSurface = (width: number, inner: number, radius: number) => {
   return surface
 }
 
-const draw = (pile: Pile, edge: string, paintColor: string, pieces?: Piece[]) => {
+const draw = (pile: Pile, edge: string, pieces?: Piece[]) => {
   const ctx = pile.canvas.getContext('2d')!
   ctx.clearRect(0, 0, pile.canvas.width, pile.canvas.height)
   if (pieces) {
@@ -132,7 +134,7 @@ const draw = (pile: Pile, edge: string, paintColor: string, pieces?: Piece[]) =>
     pile.drawnAt = performance.now()
     return
   }
-  ctx.fillStyle = paintColor
+  ctx.fillStyle = pile.fill
   // A canvas shadow is not scaled by the transform. The edge colour is transparent on a dark page, so there is no rim there.
   ctx.shadowColor = edge
   ctx.shadowBlur = window.devicePixelRatio || 1
@@ -233,7 +235,7 @@ const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean): Pile
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false, cap, overhang, roof, chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
+  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), fill: pileFill(isLightBehind(el)), dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false, cap, overhang, roof, chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
 }
 
 const place = (box: DOMRect, overhang = 0, height = box.height) => ({ left: box.left + window.scrollX - overhang, top: box.top + window.scrollY, width: box.width + 2 * overhang, height })
@@ -263,13 +265,11 @@ export const startCaps = (
   keep?: { mode: KeepMode; season: string },
   rest?: Source[],
   roofSelector?: string,
-  fill = PILE_COLOR,
   onSelect: () => boolean = () => true
 ): Caps => {
   const piles = new Map<HTMLElement, Pile>()
   const melting = new Set<Pile>()
   let edgeColor = edge
-  let fillColor = fill
   let selectionMoved = false
   const kept = keep ? load(keep.mode, keep.season) : new Map<string, Float32Array>()
   let unsaved = false
@@ -287,7 +287,7 @@ export const startCaps = (
     return { image, ratio: width / height }
   })
   const paint = (pile: Pile) => {
-    draw(pile, edgeColor, fillColor, pieces)
+    draw(pile, edgeColor, pieces)
     unsaved = true
   }
 
@@ -364,7 +364,7 @@ export const startCaps = (
     const chunk = document.createElement('div')
     chunk.className = 'season-fx-chunk'
     chunk.setAttribute('aria-hidden', 'true')
-    chunk.style.cssText = `position:absolute;pointer-events:none;left:${left}px;top:${top}px;width:${CHUNK_COLUMNS * COLUMN}px;height:6px;border-radius:50%;background:${fillColor};box-shadow:0 1px 0 ${edgeColor}`
+    chunk.style.cssText = `position:absolute;pointer-events:none;left:${left}px;top:${top}px;width:${CHUNK_COLUMNS * COLUMN}px;height:6px;border-radius:50%;background:${pile.fill};box-shadow:0 1px 0 ${edgeColor}`
     pile.el.append(chunk)
     const drift = (Math.random() - 0.5) * 24
     const fall = chunk.animate(
@@ -452,10 +452,12 @@ export const startCaps = (
   frame = requestAnimationFrame(step)
 
   const caps: Caps = {
-    setEdge(color, fill = fillColor) {
+    setEdge(color) {
       edgeColor = color
-      fillColor = fill
-      piles.forEach((pile) => (pile.dirty = true))
+      piles.forEach((pile) => {
+        pile.fill = pileFill(isLightBehind(pile.el))
+        pile.dirty = true
+      })
     },
     meltAt(x, y) {
       for (const pile of piles.values()) {

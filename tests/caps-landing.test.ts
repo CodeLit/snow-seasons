@@ -236,7 +236,7 @@ describe('flakes landing on headings', () => {
     it('leaves a selected heading alone when selection melting is off', () => {
       const el = heading()
       const flakes = [...Array(10)].map(() => flake())
-      const caps = startCaps(() => field(flakes), 'h1', '#fff', () => false, () => 1, () => 0, undefined, undefined, undefined, undefined, () => false)
+      const caps = startCaps(() => field(flakes), 'h1', '#fff', () => false, () => 1, () => 0, undefined, undefined, undefined, () => false)
       snowOn(flakes)
       select(el)
       document.dispatchEvent(new Event('selectionchange'))

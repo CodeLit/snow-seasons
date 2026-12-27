@@ -89,3 +89,31 @@ test('the brand colours switch off again: flakes go back to the page colours', a
   await page.getByTestId('brand').uncheck()
   await expect.poll(settled).toBe(before)
 })
+
+// The fill of a pile follows what is behind its own heading, not the page: a dark band on a light page gets the light pile.
+test.describe('light page', () => {
+  test.use({ colorScheme: 'light' })
+  test.setTimeout(3 * 60 * 1000)
+
+  test('a heading on a dark band gets a light pile, the others the slate one', async ({ page }) => {
+    await page.addInitScript(() =>
+      addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style')
+        style.textContent = 'main h1 { background: #0b3d2e }'
+        document.head.append(style)
+      })
+    )
+    await bootFrozen(page)
+    for (let s = 0; s < 40; s++) await page.clock.runFor(1000)
+    // The colour of the opaque pixels of a heading's pile, as one rgb.
+    const fill = (heading: string) =>
+      page.evaluate((selector) => {
+        const canvas = document.querySelector<HTMLCanvasElement>(`${selector} canvas.season-fx-pile`)!
+        const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+        for (let i = 0; i < data.length; i += 4) if (data[i + 3]! >= 250) return [data[i]!, data[i + 1]!, data[i + 2]!]
+        return null
+      }, heading)
+    expect(await fill('main h1')).toEqual([244, 247, 251])
+    expect(await fill('main h2')).toEqual([100, 116, 139])
+  })
+})

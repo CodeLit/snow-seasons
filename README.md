@@ -273,13 +273,39 @@ snow gets a higher one than the layer).
   when its text, font or size changes. Headings with no box (hidden panels) are skipped.
 - **One registration.** tsParticles takes its plugins once. Restarts only load and destroy containers; they never register again.
 
+## Controls
+
+`<season-controls>` is a button that switches the effect off and on, and a slider for how much of it, like a volume control. Add it
+where you want it in the page:
+
+```html
+<season-controls></season-controls>
+<script type="module">
+  import { createSeasonFx } from 'snow-seasons'
+  import { defineSeasonControls } from 'snow-seasons/controls'
+
+  createSeasonFx()
+  defineSeasonControls()
+</script>
+```
+
+- It attaches to the newest `createSeasonFx()` (the `<SeasonFx>` component makes one too), also when that is created after the element. To drive another one, set `el.fx = instance`.
+- The level and the mute are the instance's own, so they are stored under its `storageKey`; nothing else is kept. A site that already stores them under its own key keeps working: pass the same `storageKey` to `createSeasonFx`.
+- It shows only while a season is due, and hides under reduced motion, so a page out of season has no dead button.
+- With a mouse the slider opens on hover or keyboard focus and the button switches the effect; with a finger the button opens the panel, which has its own switch. Escape closes it. Targets are 44 px, and the panel opens toward the side with room.
+- Colours: the button takes the page's text colour (`--season-controls-color`); the panel follows the background behind it, light or dark, and `--season-controls-panel-bg`, `--season-controls-panel-color`, `--season-controls-border` and `--season-controls-accent` override it.
+- Labels come in 12 languages and follow `<html lang>` like the credit; the markup is built without `innerHTML`, so it works under `require-trusted-types-for 'script'`.
+- With a plain page and no bundler, `import { createSeasonFx, defineSeasonControls } from 'snow-seasons/bundle'` has both.
+
+In Vue, tell the compiler the tag is a custom element (`isCustomElement: (tag) => tag === 'season-controls'`); in React, `<season-controls />` works as is after `defineSeasonControls()`.
+
 ## Accessibility
 
 - Respects `prefers-reduced-motion` and follows it live.
 - Decorative only: `aria-hidden`, no focusable elements, never captures pointer events, so links and text selection work through it.
 - Pauses in a hidden tab instead of burning CPU.
 - Pointer reaction is mouse and trackpad only. Touch screens get the falling snow without the hover logic.
-- The off switch is yours to place; the `intensity` and `muted` models and the `localStorage` key make it a two-line job. Offer it.
+- The off switch and the amount slider are `<season-controls>` (next section): offer it.
 
 ## Size
 
@@ -287,7 +313,7 @@ Measured with `npm run size` (gzip, minified):
 
 | What                                          | Size         | When it loads                    |
 | --------------------------------------------- | ------------ | -------------------------------- |
-| snow-seasons core (dates, looks, piles, gate)    | 12.6 kB      | with your app                    |
+| snow-seasons core (dates, looks, piles, gate)    | 12.8 kB      | with your app                    |
 | tsParticles engine, slim bundle and roll updater, 13 chunks | 71.5 kB | only inside a season window |
 | Snowflake outlines                            | 6.0 kB       | only for Christmas               |
 | Icons and shapes of the other seasons         | 1.9 kB       | only in those seasons            |
@@ -299,7 +325,9 @@ Each matching heading is painted once on an offscreen canvas where the browser l
 number of flakes stays constant. The pile is a canvas inside the heading, so it scrolls with the text. The heading gets
 `position: relative` while the effect runs, and its own value back when it stops.
 
-The Christmas pile is white. Its edge is a `drop-shadow` from `--season-snow-edge`. In the other seasons the drift is a row of the
+A pile takes its colour from what is behind its own heading, not from the page: a white heading on a dark band gets the light pile and the next heading on a white page gets the slate one. The colour is the first painted background above the heading; for a band painted with an image or a gradient put `data-snow-tone="dark"` (or `"light"`) on the heading or its band. The flakes keep the page-level choice.
+
+The Christmas pile is white on a dark background. Its edge is a `drop-shadow` from `--season-snow-edge`. In the other seasons the drift is a row of the
 season's own pieces (maple leaves and leaves, hearts, flowers and petals, confetti and ribbons), tilted at random but the same on every redraw.
 
 ## Roofs
@@ -341,6 +369,7 @@ The very first publish is manual, because the trusted publisher can only be set 
 - The bats, leaves, hearts and blossoms are filled icons from [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT), tinted per piece; the confetti and petals are plain shapes.
 - The handwriting font in the package is [Caveat](https://github.com/googlefonts/caveat) by The Caveat Project Authors, under the
   [SIL Open Font License 1.1](src/caveat-OFL.txt); the licence ships beside the font in the package.
+- The standalone bundles inline tsParticles (MIT); its licence, with the Tabler Icons one, ships in `dist/THIRD-PARTY-LICENSES.txt`.
 - The six snowflake outlines are from [magic-snowflakes](https://github.com/hcodes/snowflakes) 7.1.0 by hcodes (MIT).
 
 ## License

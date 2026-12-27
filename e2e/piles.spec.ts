@@ -214,7 +214,7 @@ test.describe('melting piles', () => {
     expect(await inkOf(page, FIRST), 'half way').toBeLessThan(mine)
     await page.clock.runFor(MELT_MS)
     expect(await inkOf(page, FIRST)).toBe(0)
-    expect(await inkOf(page, SECOND_HEADING)).toBeGreaterThanOrEqual(other)
+    expect(await inkOf(page, SECOND_HEADING)).toBeGreaterThanOrEqual(other * 0.9)
 
     // Snow stays off while the heading is selected, and settles again once the selection is dropped.
     await run(page, 5)

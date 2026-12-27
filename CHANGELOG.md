@@ -4,6 +4,19 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-27
+
+### Added
+
+- `snow-seasons/controls`: `defineSeasonControls()` registers `<season-controls>`, a button that switches the effect off and on and a slider for the amount, like a volume control. It attaches to the newest `createSeasonFx()` instance (or `el.fx`), reads and writes the level and mute through it, so they are stored under that instance's `storageKey`, and shows only while a season is due. Hover or keyboard focus opens the slider with a mouse, a tap opens it on a touch screen; 44 px targets, aria labels, labels in 12 languages following `<html lang>`, light and dark, colours through `--season-controls-*` variables, no `innerHTML`. `snow-seasons/bundle` has it too. The demo shows it.
+- `SeasonFx.on(listener)` reports every change of level, mute, season or options and returns a function that stops it; `SeasonFx.scheduled` is the season that is due even while muted.
+- `data-snow-tone="light|dark"` on a heading or one of its ancestors tells the piles what colour is behind it, for bands painted with an image or a gradient.
+- `dist/THIRD-PARTY-LICENSES.txt` carries the MIT licence of the tsParticles packages and Tabler Icons that the standalone bundles inline, plus the codump attribution. The build writes it (`scripts/licenses.mjs`) and it ships in the package.
+
+### Fixed
+
+- A heading's pile now takes its colour from the background behind that heading instead of the page: a white heading on a dark band of a light page got a slate pile that hardly showed. The flakes keep the page-level choice.
+
 ## [1.1.1] - 2026-12-26
 
 ### Added

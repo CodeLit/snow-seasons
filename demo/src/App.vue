@@ -133,6 +133,7 @@ const copy = async () => {
         <a class="icon-link" href="https://www.npmjs.com/package/snow-seasons" target="_blank" rel="noopener noreferrer" :aria-label="t.npmLabel">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="siNpm.path" /></svg>
         </a>
+        <season-controls></season-controls>
         <LangSwitch class="lang-slot" :dark="theme === 'dark'" />
       </nav>
       <div class="title">

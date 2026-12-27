@@ -4,11 +4,12 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './helpers'
 
 // Needs `npm run build`. The page is a bare HTML file: one module script, no import map, no bundler.
-const PAGE = `<!doctype html><title>plain</title><h1>Plain page</h1><codelit-credit></codelit-credit>
+const PAGE = `<!doctype html><title>plain</title><h1>Plain page</h1><codelit-credit></codelit-credit><season-controls></season-controls>
 <script type="module">
-  import { createSeasonFx } from './dist/snow-seasons.bundle.js'
+  import { createSeasonFx, defineSeasonControls } from './dist/snow-seasons.bundle.js'
   import { defineCredit } from './dist/credit.bundle.js'
   defineCredit()
+  defineSeasonControls()
   window.fx = createSeasonFx()
 </script>`
 
@@ -44,4 +45,32 @@ test('the snow and the credit render under require-trusted-types-for', async ({ 
   const { errors } = await serve(page, { 'Content-Security-Policy': "require-trusted-types-for 'script'" })
   expect(errors).toEqual([])
   await expect(page.locator('codelit-credit a')).toHaveText('Codelit')
+  await expect(page.locator('season-controls button').first()).toBeVisible()
+})
+
+test('the controls set the amount of snow and the choice to switch it off survives a reload', async ({ page }) => {
+  await serve(page)
+  const count = () => page.evaluate(() => (window as any).fx.container?.particles.count ?? 0)
+  const slider = page.locator('season-controls input')
+  const button = page.locator('season-controls button').first()
+
+  const before = await count()
+  await button.hover() // the slider opens on hover
+  await slider.fill('1')
+  await expect.poll(count).toBeGreaterThan(before * 1.5)
+  await slider.fill('0.1')
+  await expect.poll(count).toBeLessThan(before)
+
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(count).toBe(0)
+
+  await page.reload()
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  await page.waitForTimeout(1000)
+  expect(await count()).toBe(0)
+
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(count).toBeGreaterThan(0)
 })

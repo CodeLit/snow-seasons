@@ -21,7 +21,7 @@ await build({
     outDir: fileURLToPath(new URL('../dist', import.meta.url)),
     emptyOutDir: false,
     minify: 'esbuild',
-    lib: { entry: { 'snow-seasons.bundle': src('index.ts'), 'credit.bundle': src('credit.ts') }, formats: ['es'] },
+    lib: { entry: { 'snow-seasons.bundle': src('bundle.ts'), 'credit.bundle': src('credit.ts') }, formats: ['es'] },
     rollupOptions: { output: { chunkFileNames: 'bundle/[name]-[hash].js' } }
   }
 })
