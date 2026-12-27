@@ -1,6 +1,6 @@
 {
   "name": "snow-seasons",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Seasonal page effects for any site (plain JS, React, Vue, Nuxt): snow that piles up on headings, bats, hearts and petals, powered by tsParticles.",
   "keywords": [
     "snow",
