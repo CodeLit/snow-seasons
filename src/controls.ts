@@ -19,7 +19,11 @@ const LABELS = new Map<string, readonly [string, string]>([
   ['zh', ['季节特效', '数量']],
   ['ja', ['季節エフェクト', '量']],
   ['ko', ['계절 효과', '양']],
-  ['kk', ['Маусымдық әсер', 'Мөлшері']]
+  ['kk', ['Маусымдық әсер', 'Мөлшері']],
+  ['pl', ['Efekt sezonowy', 'Ilość']],
+  ['tr', ['Mevsim efekti', 'Miktar']],
+  ['hi', ['मौसमी प्रभाव', 'मात्रा']],
+  ['id', ['Efek musiman', 'Jumlah']]
 ])
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -39,9 +43,10 @@ svg { width: 24px; height: 24px; }
 .stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .fill { fill: currentColor; }
 .strike { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.panel { display: none; position: absolute; top: 100%; left: 0; z-index: 1; box-sizing: border-box; width: 180px; min-height: 44px; align-items: center; gap: 4px; padding: 0 12px; border-radius: 8px; color: var(--season-controls-panel-color, var(--fg)); background: var(--season-controls-panel-bg, var(--bg)); border: 1px solid var(--season-controls-border, var(--edge)); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18); }
+.panel { display: none; position: absolute; top: 100%; left: 0; z-index: 1; box-sizing: border-box; width: 180px; height: 46px; align-items: center; gap: 4px; padding: 0 12px; border-radius: 8px; color: var(--season-controls-panel-color, var(--fg)); background: var(--season-controls-panel-bg, var(--bg)); border: 1px solid var(--season-controls-border, var(--edge)); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18); }
 .panel.open { display: flex; }
 .panel.end { left: auto; right: 0; }
+.panel.up { top: auto; bottom: 100%; }
 .panel button { color: inherit; }
 .mute { display: none; margin-left: -12px; }
 @media (hover: none) { .mute { display: flex; } }
@@ -86,6 +91,7 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
       private target?: SeasonFx
       private stop?: () => void
       private open = false
+      private look = ''
       private touch = false
       private watcher = new MutationObserver(() => this.render())
       private box = make(document.createElement('div'), { className: 'box' })
@@ -147,6 +153,7 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
       }
 
       private show(open: boolean) {
+        if (open === this.open) return
         this.open = open
         this.render()
       }
@@ -160,17 +167,26 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
         const [name, amount] = LABELS.get(languageOf(this)) ?? LABELS.get('en')!
         const struck = fx.muted
         this.box.dataset.tone = isLightBehind(this) ? 'light' : 'dark'
+        // The icon is swapped only when it changes: replacing the node under the pointer makes Chromium fire pointerenter again, which renders again, and a click never lands.
+        const look = `${season}|${struck}`
         for (const button of [this.toggle, this.mute]) {
           button.setAttribute('aria-label', name)
           button.setAttribute('aria-pressed', String(!struck))
-          button.replaceChildren(icon(season, struck))
+          if (look !== this.look) button.replaceChildren(icon(season, struck))
         }
+        this.look = look
         this.toggle.setAttribute('aria-expanded', String(this.open))
         this.slider.setAttribute('aria-label', amount)
         this.slider.value = String(struck ? 0 : fx.intensity)
+        // Opens toward the side and the direction with room, so it never runs off the screen on a phone. Both are chosen before the panel
+        // is shown: an overflowing panel would widen the layout viewport of a phone and fool the measurement.
+        const { left, right, top, bottom } = this.getBoundingClientRect()
+        const { width, height } = getComputedStyle(this.panel)
+        const view = window.visualViewport
+        const [below, above] = view ? [view.offsetTop + view.height, view.offsetTop] : [document.documentElement.clientHeight, 0]
+        this.panel.classList.toggle('end', left + parseFloat(width) > document.documentElement.clientWidth && right - parseFloat(width) >= 0)
+        this.panel.classList.toggle('up', bottom + parseFloat(height) > below && top - parseFloat(height) >= above)
         this.panel.classList.toggle('open', this.open)
-        // Opens toward the side of the screen with room, so it never runs off the edge on a phone.
-        this.panel.classList.toggle('end', this.getBoundingClientRect().left + this.panel.offsetWidth > innerWidth)
       }
     }
   )

@@ -18,10 +18,14 @@ const PHRASES = new Map<string, readonly [string, string]>([
   ['zh', ['', ' 出品']],
   ['ja', ['', ' 制作']],
   ['ko', ['', ' 제작']],
-  ['kk', ['', ' жасаған']]
+  ['kk', ['', ' жасаған']],
+  ['pl', ['od ', '']],
+  ['tr', ['', ' tarafından']],
+  ['hi', ['', ' द्वारा']],
+  ['id', ['oleh ', '']]
 ])
-// Caveat has no CJK glyphs: these read in the system font, a little smaller so the Latin "Codelit" does not tower over them.
-const SYSTEM_FONT = new Set(['zh', 'ja', 'ko'])
+// Caveat has no CJK or Devanagari glyphs: these read in the system font, a little smaller so the Latin "Codelit" does not tower over them.
+const SYSTEM_FONT = new Set(['zh', 'ja', 'ko', 'hi'])
 
 // One file per script, each used only by the text that needs it: the browser downloads a face the first time a character in its range is drawn.
 const FACES = [

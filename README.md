@@ -294,7 +294,7 @@ where you want it in the page:
 - It shows only while a season is due, and hides under reduced motion, so a page out of season has no dead button.
 - With a mouse the slider opens on hover or keyboard focus and the button switches the effect; with a finger the button opens the panel, which has its own switch. Escape closes it. Targets are 44 px, and the panel opens toward the side with room.
 - Colours: the button takes the page's text colour (`--season-controls-color`); the panel follows the background behind it, light or dark, and `--season-controls-panel-bg`, `--season-controls-panel-color`, `--season-controls-border` and `--season-controls-accent` override it.
-- Labels come in 12 languages and follow `<html lang>` like the credit; the markup is built without `innerHTML`, so it works under `require-trusted-types-for 'script'`.
+- Labels come in 16 languages (the credit speaks the same ones) and follow `<html lang>` like the credit; the markup is built without `innerHTML`, so it works under `require-trusted-types-for 'script'`.
 - With a plain page and no bundler, `import { createSeasonFx, defineSeasonControls } from 'snow-seasons/bundle'` has both.
 
 In Vue, tell the compiler the tag is a custom element (`isCustomElement: (tag) => tag === 'season-controls'`); in React, `<season-controls />` works as is after `defineSeasonControls()`.

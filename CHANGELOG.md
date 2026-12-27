@@ -4,6 +4,19 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-27
+
+### Fixed
+
+- `<season-controls>`: the panel no longer runs off the screen on a phone. Its side and direction are chosen before it opens, against the layout viewport (`clientWidth`) and the visual viewport, so an overflowing panel could not widen the page and hide itself from the check. It opens to the left when there is no room on the right, and upward when there is none below, so a control in a bottom corner needs no move.
+- `<season-controls>`: in Chromium with a mouse the second and later clicks were lost. A render replaced the icon under the pointer, Chromium fired `pointerenter` again, and that rendered again, about 90 times a second. The icon is now replaced only when the season or the switched-off state changes, and opening an open panel does nothing.
+- `data-snow-tone` decides the colour of piles only. A band marked with it no longer turns the flakes dark or light too; their tone follows the page.
+
+### Added
+
+- Control and credit labels in Polish, Turkish, Hindi and Indonesian (16 languages in all).
+- `dist/THIRD-PARTY-LICENSES.txt` also carries the licence of magic-snowflakes, whose snowflake outlines the package uses. The generator reads it from `licenses/magic-snowflakes.txt`.
+
 ## [1.2.0] - 2026-12-27
 
 ### Added

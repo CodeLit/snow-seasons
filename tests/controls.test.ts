@@ -89,6 +89,32 @@ describe('<season-controls>', () => {
     expect(part(el, 'button').getAttribute('aria-label')).toBe('Seasonal effect')
   })
 
+  // The credit speaks the same languages (tests/credit.test.ts WORDING).
+  it.each(['ru', 'uk', 'es', 'pt', 'de', 'fr', 'it', 'zh', 'ja', 'ko', 'kk', 'pl', 'tr', 'hi', 'id'])('names its button in %s, not in English', (lang) => {
+    document.documentElement.lang = lang
+    const el = mount(fakeFx().fx)
+    expect(part(el, 'button').getAttribute('aria-label')).not.toBe('Seasonal effect')
+    expect(part(el, 'input').getAttribute('aria-label')).not.toBe('Amount')
+  })
+
+  // Chromium fires pointerenter again when the node under the pointer is replaced: the control must not answer that with another swap.
+  it('does not feed on the pointerenter that replacing its icon brings back', () => {
+    const { fx } = fakeFx()
+    const el = mount(fx)
+    const box = part(el, '.box')
+    const toggle = part(el, 'button')
+    const replace = toggle.replaceChildren.bind(toggle)
+    let swaps = 0
+    toggle.replaceChildren = (...nodes) => {
+      replace(...nodes)
+      if (++swaps < 50) box.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    }
+    box.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    fx.setMuted(true)
+    expect(swaps).toBeLessThan(5)
+    expect(part(el, '.panel').classList.contains('open')).toBe(true)
+  })
+
   it('opens the panel on touch with a tap and gives it a mute button', () => {
     window.matchMedia = ((query: string) => ({ matches: query === '(hover: none)', media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
     const { fx, raw } = fakeFx()

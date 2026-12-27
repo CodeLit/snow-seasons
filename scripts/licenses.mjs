@@ -21,9 +21,12 @@ const visit = (name, from) => {
 for (const name of Object.keys(dependencies)) visit(name, root)
 seen.set('@tabler/icons', { dir: packageDir('@tabler/icons', root) })
 
+// Not a dependency: the snowflake outlines in src/glyphs.ts are copied from it, so its licence is vendored.
+const vendored = [['magic-snowflakes', join(root, 'licenses/magic-snowflakes.txt')]]
+
 const groups = new Map()
-for (const [name, { dir }] of seen) {
-  const file = join(dir, 'LICENSE')
+const files = [...[...seen].map(([name, { dir }]) => [name, join(dir, 'LICENSE')]), ...vendored]
+for (const [name, file] of files) {
   if (!existsSync(file)) throw new Error(`${name} has no LICENSE file`)
   const text = readFileSync(file, 'utf8').trim()
   groups.set(text, [...(groups.get(text) ?? []), name])

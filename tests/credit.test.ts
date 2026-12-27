@@ -71,7 +71,8 @@ describe('credit element', () => {
 
   const WORDING: Array<[string, string]> = [
     ['en', 'by Codelit'], ['ru', 'от Codelit'], ['uk', 'від Codelit'], ['es', 'por Codelit'], ['pt', 'por Codelit'], ['de', 'von Codelit'],
-    ['fr', 'par Codelit'], ['it', 'di Codelit'], ['zh', 'Codelit 出品'], ['ja', 'Codelit 制作'], ['ko', 'Codelit 제작'], ['kk', 'Codelit жасаған']
+    ['fr', 'par Codelit'], ['it', 'di Codelit'], ['zh', 'Codelit 出品'], ['ja', 'Codelit 制作'], ['ko', 'Codelit 제작'], ['kk', 'Codelit жасаған'],
+    ['pl', 'od Codelit'], ['tr', 'Codelit tarafından'], ['hi', 'Codelit द्वारा'], ['id', 'oleh Codelit']
   ]
   const sentence = (el: Element) => [...el.shadowRoot!.querySelector('span')!.childNodes].map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim()
 
@@ -81,7 +82,7 @@ describe('credit element', () => {
     document.body.append(el)
     expect(sentence(el)).toBe(expected)
     expect(el.shadowRoot!.querySelector('a')!.textContent).toBe('Codelit')
-    expect(el.shadowRoot!.querySelector('span')!.classList.contains('system')).toBe(['zh', 'ja', 'ko'].includes(lang))
+    expect(el.shadowRoot!.querySelector('span')!.classList.contains('system')).toBe(['zh', 'ja', 'ko', 'hi'].includes(lang))
   })
 
   it('takes the language from the nearest ancestor, then the browser, and reads English for one it lacks', () => {
