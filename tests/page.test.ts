@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
-import { isLightBehind, lightSnow, pageBehind, pileFill } from '../src/page'
+import { edgeOf, isLightBehind, lightSnow, pageBehind, pileFill } from '../src/page'
 
 const band = (style: string, attrs = '') => {
   document.body.innerHTML = `<div style="background:#fff"><section style="${style}" ${attrs}><h1>Title</h1></section></div>`
@@ -38,14 +38,20 @@ describe('pageBehind', () => {
 
 describe('lightSnow', () => {
   it('is white where it shows on the page and pale blue on a page that is nearly white', () => {
-    expect(lightSnow(null).fill).toBe('#68ccfb')
-    expect(lightSnow([255, 255, 255]).fill).toBe('#68ccfb')
-    // 1.22:1 against white, just under the cut.
-    expect(lightSnow([230, 234, 240]).fill).toBe('#68ccfb')
-    // 1.30:1, the demo's grey page.
-    expect(lightSnow([219, 226, 236]).fill).toBe('#ffffff')
-    expect(lightSnow([219, 226, 236]).edge).toBe('transparent')
-    expect(lightSnow([255, 255, 255]).edge).not.toBe('transparent')
+    expect(lightSnow(null)).toBe('#68ccfb')
+    expect(lightSnow([255, 255, 255])).toBe('#68ccfb')
+    // 1.21:1 against white, just under the cut.
+    expect(lightSnow([230, 234, 240])).toBe('#68ccfb')
+    // 1.30:1 and 1.73:1: the greys and blues white shows on.
+    expect(lightSnow([219, 226, 236])).toBe('#ffffff')
+    expect(lightSnow([169, 200, 232])).toBe('#ffffff')
+  })
+})
+
+describe('edgeOf', () => {
+  it('mixes the snow colour a fifth of the way to a cool blue, so a pile edge is its own hue a little deeper', () => {
+    expect(edgeOf('#ffffff')).toBe('color-mix(in srgb, #ffffff 80%, #5b8fc7)')
+    expect(edgeOf('rgb(10, 20, 30)')).toContain('rgb(10, 20, 30) 80%')
   })
 })
 

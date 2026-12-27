@@ -1,7 +1,7 @@
 import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { startBalls } from './balls.js'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
-import { lightSnow, pageBehind } from './page.js'
+import { edgeOf, lightSnow, pageBehind } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { afterLoad } from './idle.js'
 import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
@@ -94,12 +94,12 @@ export interface SeasonFx {
 }
 
 const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowRim: '--season-snow-rim', snowEdge: '--season-snow-edge', glow: '--season-glow' }
-const TOKEN_FALLBACK = { snow: '#f8fafc', snowRim: '', snowEdge: 'rgba(15, 23, 42, 0.35)', glow: 'rgba(249, 115, 22, 0.25)' }
+const TOKEN_FALLBACK = { snow: '#f8fafc', snowRim: '', glow: 'rgba(249, 115, 22, 0.25)' }
 const BAND_HEIGHT = 240
 // Transparent at the top and over the last fifth, so flakes ease in and are gone before the text below.
 const BAND_MASK = 'linear-gradient(to bottom, transparent, #000 12%, #000 80%, transparent)'
 
-type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; glow: string }
+type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; glow: string; light: boolean }
 // A CSS value is one colour or a comma-separated list; commas inside rgb( ) or hsl( ) do not split it.
 const colours = (value: string | string[] | undefined): string[] =>
   (Array.isArray(value) ? value : (value ?? '').split(/,(?![^(]*\))/)).map((c) => c.trim()).filter(Boolean)
@@ -155,12 +155,13 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const style = getComputedStyle(document.documentElement)
     const given = (key: keyof Tokens) => options.tokens?.[key] || style.getPropertyValue(TOKEN_VARS[key]).trim()
     const { light, back } = pageBehind()
-    // The light defaults replace only what the page left out: a snow colour it chose keeps the usual edge.
-    const auto = light && !given('snow') ? lightSnow(back) : null
-    const pick = (key: keyof Tokens) => given(key) || (auto && (key === 'snow' || key === 'snowEdge') ? auto[key === 'snow' ? 'fill' : 'edge'] : TOKEN_FALLBACK[key])
-    return { snow: colours(pick('snow')), snowRim: colours(pick('snowRim')), snowEdge: String(pick('snowEdge')), glow: String(pick('glow')) }
+    const pick = (key: 'snow' | 'snowRim' | 'glow') => given(key) || (key === 'snow' && light ? lightSnow(back) : TOKEN_FALLBACK[key])
+    const snow = colours(pick('snow'))
+    // The piles are the first flake colour; their edge is the same hue a little deeper, unless the page set one.
+    return { snow, snowRim: colours(pick('snowRim')), snowEdge: String(given('snowEdge') || edgeOf(snow[0]!)), glow: String(pick('glow')), light }
   }
   let tokens = resolveTokens()
+  const snowLook = () => ({ colour: tokens.snow[0]!, light: tokens.light })
 
   const resolveSeason = (): Season | null => {
     const url = options.urlOverride ? seasonOverride(location.search) : null
@@ -270,6 +271,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     if (options.piles && (options.pileSelector || options.roofs) && !inBand()) {
       try {
         layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs, () => melts('select'))
+        layer.caps.setLook(tokens.snowEdge, snowLook())
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
       }
@@ -327,7 +329,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   const recolour = async () => {
     const layer = current
     if (!layer?.container) return
-    layer.caps?.setEdge(tokens.snowEdge)
+    layer.caps?.setLook(tokens.snowEdge, snowLook())
     if (layer.glow) layer.glow.style.background = `linear-gradient(to top,${tokens.glow},transparent)`
     if (layer.season !== 'christmas') return
     const mine = run

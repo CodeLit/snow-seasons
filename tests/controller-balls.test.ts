@@ -8,7 +8,7 @@ vi.mock('../src/balls', () => ({
     return () => {}
   }
 }))
-vi.mock('../src/caps', async (original) => ({ ...(await original<typeof import('../src/caps')>()), startCaps: () => ({ stop: () => {}, setEdge: () => {}, meltAt: () => {} }) }))
+vi.mock('../src/caps', async (original) => ({ ...(await original<typeof import('../src/caps')>()), startCaps: () => ({ stop: () => {}, setLook: () => {}, meltAt: () => {} }) }))
 
 const { createSeasonFx } = await import('../src/controller')
 await import('../src/glyphs')

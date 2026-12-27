@@ -148,10 +148,25 @@ describe('flakes landing on headings', () => {
       flakes[0]!.position.y = 17
       frame()
     }
-    caps.setEdge('#123456')
+    caps.setLook('#123456')
     for (let i = 0; i < 2; i++) frame()
     const canvas = el.querySelector('canvas') as unknown as { __ctx: ReturnType<typeof context> }
     expect(canvas.__ctx.shadowColor).toBe('#123456')
+    caps.stop()
+  })
+
+  it("paints a pile in the page's snow colour where the heading is as light as the page, and in the default for its own background elsewhere", () => {
+    const el = heading()
+    const flakes = [...Array(6)].map(() => flake())
+    const caps = startCaps(() => field(flakes), 'h1', '#fff', () => false)
+    caps.setLook('#eee', { colour: '#123456', light: true })
+    snowOn(flakes)
+    const ctx = (el.querySelector('canvas') as unknown as { __ctx: ReturnType<typeof context> }).__ctx
+    expect(ctx.fillStyle).toBe('#123456')
+    // The page is dark, the heading sits on a light background: it gets the default for a light background (no painted colour counts as white).
+    caps.setLook('#eee', { colour: '#123456', light: false })
+    snowOn(flakes)
+    expect(ctx.fillStyle).toBe('#68ccfb')
     caps.stop()
   })
 
@@ -191,8 +206,13 @@ describe('flakes landing on headings', () => {
     }
   }
 
-  const select = (target: Element | null) =>
-    vi.stubGlobal('getSelection', () => ({ rangeCount: target ? 1 : 0, isCollapsed: !target, getRangeAt: () => ({ intersectsNode: (node: Node) => node === target }) }))
+  // One range over the target headings. Its text rects are the given x spans on each heading's line, `dy` px lower to put them on another line.
+  const select = (target: Element | Element[] | null, spans: Array<[number, number]> = [[0, WIDTH]], dy = 0) => {
+    const targets = target ? [target].flat() : []
+    const rects = targets.flatMap((el) => spans.map(([left, right]) => ({ left, right, top: Number((el as HTMLElement).dataset.top) + dy, bottom: Number((el as HTMLElement).dataset.top) + HEIGHT + dy })))
+    vi.stubGlobal('getSelection', () => ({ rangeCount: targets.length ? 1 : 0, isCollapsed: !targets.length, getRangeAt: () => ({ intersectsNode: (node: Node) => targets.includes(node as Element), getClientRects: () => rects }) }))
+    document.dispatchEvent(new Event('selectionchange'))
+  }
 
   describe('melting', () => {
     it('selecting a heading melts its pile over the melt time and leaves the others', () => {
@@ -258,6 +278,76 @@ describe('flakes landing on headings', () => {
       frame()
       expect(inked(el)).toBe(false)
       caps.stop()
+    })
+
+    describe('selecting part of a heading', () => {
+      // Snow at both ends of a heading: a run drawn for each.
+      const setup = (melt = 0) => {
+        const els = [heading(), heading('Two', 100)]
+        const flakes = [...Array(6)].flatMap(() => [flake(10), flake(70), flake(10, 117), flake(70, 117)])
+        const caps = startCaps(() => field(flakes), 'h1', '#fff', () => false, () => 1, () => melt)
+        snowOn(flakes, 10)
+        const runs = (el: Element) => {
+          const calls = (el.querySelector('canvas') as unknown as { __ctx: ReturnType<typeof context> }).__ctx.calls
+          return calls.slice(calls.lastIndexOf('clear')).filter((c) => c === 'fill').length
+        }
+        return { els, flakes, caps, runs }
+      }
+
+      it('melts only the columns above the selected letters', () => {
+        const { els, caps, runs } = setup()
+        expect(runs(els[0]!)).toBe(2)
+        select(els[0]!, [[0, 40]])
+        frame()
+        expect(runs(els[0]!)).toBe(1)
+        expect(runs(els[1]!)).toBe(2)
+        caps.stop()
+      })
+
+      it('melts the snow of each heading a selection crosses, over its own letters only', () => {
+        const { els, caps, runs } = setup()
+        select(els, [[60, 80]])
+        frame()
+        expect(els.map(runs)).toEqual([1, 1])
+        caps.stop()
+      })
+
+      it('leaves the snow where the selected rect is on another line', () => {
+        const { els, caps, runs } = setup()
+        select(els[0]!, [[0, 80]], 60)
+        frame()
+        expect(runs(els[0]!)).toBe(2)
+        caps.stop()
+      })
+
+      it('lets snow settle again on letters that leave the selection, and keeps new ones bare', () => {
+        const { els, flakes, caps, runs } = setup()
+        select(els[0]!, [[0, 40]])
+        frame()
+        snowOn(flakes)
+        expect(runs(els[0]!)).toBe(1)
+        select(els[0]!, [[60, 80]])
+        frame()
+        snowOn(flakes)
+        expect(runs(els[0]!)).toBe(1)
+        select(null)
+        frame()
+        snowOn(flakes)
+        expect(runs(els[0]!)).toBe(2)
+        caps.stop()
+      })
+
+      it('stops melting the letters let go of, and keeps what snow they have left', () => {
+        const { els, caps, runs } = setup(400)
+        select(els[0]!, [[0, 40]])
+        frame(16)
+        frame(100)
+        select(els[0]!, [[60, 80]])
+        frame(16)
+        frame(600)
+        expect(runs(els[0]!)).toBe(1)
+        caps.stop()
+      })
     })
 
     it('melts the columns near a point and leaves the rest of the pile', () => {

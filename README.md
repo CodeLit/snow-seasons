@@ -173,7 +173,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `bandAnchor`   | `string`                                                      |                     | A CSS selector: the band starts at the top of that element instead of the top of the page.         |
 | `piles`        | `boolean`                                                     | `true`              | Pieces settle on headings: snow at Christmas, leaves, hearts, petals or confetti in the other seasons (bats do not rest). |
 | `snowballs`    | `boolean`                                                     | `false`             | Press on a heading's or roof's snow and drag to scoop a snowball; let go to throw it. See [Snowballs](#snowballs). Christmas piles only, so it needs `piles`. |
-| `melt`         | `boolean \| 'click' \| 'hover' \| MeltTrigger[]`              | `true`              | What melts snow. `'click'`: a click or tap on a flake melts it (0.4 s) and a new one falls in. `'hover'`: flakes and piled snow under a fine pointer. `'select'`: selecting a heading's text melts its pile. `true` and `'click'` mean `['click', 'select']`, `'hover'` means all three, `false` none; an array picks exactly those. A drag melts nothing; the click still reaches the page. |
+| `melt`         | `boolean \| 'click' \| 'hover' \| MeltTrigger[]`              | `true`              | What melts snow. `'click'`: a click or tap on a flake melts it (0.4 s) and a new one falls in. `'hover'`: flakes and piled snow under a fine pointer. `'select'`: selecting a heading's text melts the snow on the selected letters, and only those. `true` and `'click'` mean `['click', 'select']`, `'hover'` means all three, `false` none; an array picks exactly those. A drag melts nothing; the click still reaches the page. |
 | `keepPiles`    | `false \| 'session' \| 'local'`                               | `'session'`         | Piled snow survives a reload: kept per tab (`'session'`) or across visits (`'local'`), for 24 hours, only in the same season, at most 50 KB. A heading is found again by its `id`, or its tag and text, on any page of the site, and in a single-page app when its section comes back. Melted snow stays melted. `false` keeps nothing. |
 | `roofs`        | `string`                                                      | none                | Which boxes (cards, panels) get a snow roof on their top edge. Christmas only. See Roofs.          |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
@@ -227,12 +227,11 @@ The effect takes its colours from three CSS custom properties on `<html>`. Defin
 ```css
 :root {
   --season-snow: #ffffff;                       /* flakes: always wins over the automatic choice */
-  --season-snow-edge: transparent;              /* optional soft shadow under the heading piles, e.g. rgba(15, 23, 42, 0.35) */
+  /* --season-snow-edge: the soft shadow under the heading piles; left out, it is the snow colour a little deeper */
   --season-glow: rgba(249, 115, 22, 0.28);      /* Halloween glow along the bottom edge */
 }
 :root[data-theme='dark'] {
   --season-snow: #f8fafc;
-  --season-snow-edge: transparent;
   --season-glow: rgba(249, 115, 22, 0.35);
 }
 ```
@@ -251,7 +250,7 @@ still read on a light page. It works in page mode and in a band.
 <SeasonFx area="band" :tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }" />
 ```
 
-Missing tokens fall back to `#f8fafc` (snow), `rgba(15, 23, 42, 0.35)` (edge) and `rgba(249, 115, 22, 0.25)` (glow). On a light page (the library reads the background behind the middle of the screen) a missing `snow` is chosen from that background: pure white `#ffffff` with no rim or shadow where white shows on it (contrast against white of 1.25 or more, e.g. a light grey such as `#dbe2ec`), otherwise a pale sky blue `#68ccfb` (1.8:1 on white) with a deeper blue edge. A pile takes the same choice from the background behind its own heading. `--season-snow` (or the `snow` option) always overrides the automatic choice, and the choice is made again when the theme changes.
+Missing tokens fall back to `#f8fafc` (snow) and `rgba(249, 115, 22, 0.25)` (glow); a missing edge is the first snow colour mixed a fifth of the way to a cool blue, so white snow gets a pale grey-blue edge, never a dark stroke. On a light page (the library reads the background behind the middle of the screen) a missing `snow` is chosen from that background: pure white `#ffffff` with no rim or shadow where white shows on it (contrast against white of 1.25 or more, e.g. a light grey or blue such as `#dbe2ec` or `#a9c8e8`), otherwise a pale sky blue `#68ccfb` (1.8:1 on white) with a deeper blue edge. A pile is the first snow colour of the page, whichever way it was chosen, and its edge is that colour a little deeper (`--season-snow-edge` overrides it); a heading whose own background is lighter or darker than the page's gets the automatic choice for its background instead. `--season-snow` (or the `snow` option) always overrides the automatic choice, and the choice is made again when the theme changes.
 
 ### Where the layer sits
 
@@ -328,7 +327,7 @@ number of flakes stays constant. The pile is a canvas inside the heading, so it 
 
 A pile takes its colour from what is behind its own heading, not from the page: a white heading on a dark band gets the light pile and the next heading on a white page gets the slate one. The colour is the first painted background above the heading; for a band painted with an image or a gradient put `data-snow-tone="dark"` (or `"light"`) on the heading or its band. The flakes keep the page-level choice.
 
-The Christmas pile is white. Its edge is a `drop-shadow` from `--season-snow-edge`. In the other seasons the drift is a row of the
+The Christmas pile is the snow colour. Its edge is a `drop-shadow` in `--season-snow-edge`. In the other seasons the drift is a row of the
 season's own pieces (maple leaves and leaves, hearts, flowers and petals, confetti and ribbons), tilted at random but the same on every redraw.
 
 ## Snowballs

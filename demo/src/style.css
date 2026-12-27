@@ -2,13 +2,12 @@
 :root {
   --season-snow: #ffffff;
   --season-snow-rim: transparent;
-  --season-snow-edge: transparent;
   --season-glow: rgba(249, 115, 22, 0.28);
   --bg: #f4f7fb;
-  --page: #dbe2ec;
+  --page: #a9c8e8;
   --card: #ffffff;
   --text: #0f172a;
-  --muted: #526078;
+  --muted: #3d4a60;
   --line: #d6deea;
   --accent: #2563eb;
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -23,7 +22,6 @@
 :root[data-theme='dark'] {
   --season-snow: #f8fafc;
   --season-snow-rim: transparent;
-  --season-snow-edge: transparent;
   --season-glow: rgba(249, 115, 22, 0.35);
   --bg: #0f172a;
   --page: var(--bg);

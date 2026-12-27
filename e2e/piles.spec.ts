@@ -224,6 +224,42 @@ test.describe('melting piles', () => {
     expect(await inkOf(page, FIRST)).toBeGreaterThan(0)
   })
 
+  test('selecting three letters melts the snow above them and leaves their neighbours', async ({ page }) => {
+    await pileUp(page)
+    // Lit pixels of the first heading's pile between two x positions, in css px from the heading's left edge.
+    const band = (from: number, to: number) =>
+      page.locator(FIRST).first().evaluate(
+        (heading, [a, b]) => {
+          const canvas = heading.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')!
+          const ratio = canvas.width / canvas.clientWidth
+          const data = canvas.getContext('2d')!.getImageData(Math.round(a! * ratio), 0, Math.round((b! - a!) * ratio), canvas.height).data
+          let lit = 0
+          for (let i = 3; i < data.length; i += 4) if (data[i]! >= 64) lit++
+          return lit
+        },
+        [from, to]
+      )
+    // Letters 3 to 6 of the heading's text, as the span they cover.
+    const [left, right, width] = await page.locator(FIRST).first().evaluate((heading) => {
+      const text = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT).nextNode()!
+      const range = document.createRange()
+      range.setStart(text, 3)
+      range.setEnd(text, 6)
+      getSelection()!.removeAllRanges()
+      getSelection()!.addRange(range)
+      const box = heading.getBoundingClientRect()
+      const rect = range.getBoundingClientRect()
+      return [rect.left - box.left, rect.right - box.left, box.width] as const
+    })
+    // The clock is paused, so the pile has not reacted to the selection yet: these are the snow before it.
+    const [inner, beforeLeft, beforeRight] = [await band(left + 3, right - 3), await band(0, left - 3), await band(right + 3, width)]
+    await page.clock.runFor(MELT_MS * 2)
+    expect(await band(left + 3, right - 3), 'the selected letters').toBe(0)
+    expect(await band(0, left - 3), 'the letters before').toBeGreaterThanOrEqual(beforeLeft * 0.9)
+    expect(await band(right + 3, width), 'the letters after').toBeGreaterThanOrEqual(beforeRight * 0.9)
+    expect(inner, 'the selected letters had snow').toBeGreaterThan(0)
+  })
+
   test('with selection melting off, selecting a heading leaves its pile', async ({ page }) => {
     await pileUp(page)
     await page.getByTestId('melt-select').uncheck()

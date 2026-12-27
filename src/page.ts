@@ -5,14 +5,14 @@ export type Behind = { light: boolean; back: Rgb | null }
 
 // White snow shows on a page that is at least this much darker than white (WCAG contrast); on a whiter page it gets a pale sky blue.
 const WHITE_SNOW_MIN_CONTRAST = 1.25
-// The lightest sky blue with 1.8:1 on white; its edge is a deeper sky blue, never a dark stroke.
-const WHITE_SNOW = { fill: '#ffffff', edge: 'transparent' }
-const BLUE_SNOW = { fill: '#68ccfb', edge: 'rgba(2, 132, 199, 0.35)' }
+// The lightest sky blue with 1.8:1 on white.
+const WHITE_SNOW = '#ffffff'
+const BLUE_SNOW = '#68ccfb'
 
 const luminance = ([r, g, b]: Rgb) => [r, g, b].reduce((sum, v, i) => sum + ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]!, 0)
 
 /** The default snow of a light page: white where it shows on `back` (no painted background means white), else pale blue. */
-export const lightSnow = (back: Rgb | null) => (1.05 / ((back ? luminance(back) : 1) + 0.05) >= WHITE_SNOW_MIN_CONTRAST ? WHITE_SNOW : BLUE_SNOW)
+export const lightSnow = (back: Rgb | null): string => (1.05 / ((back ? luminance(back) : 1) + 0.05) >= WHITE_SNOW_MIN_CONTRAST ? WHITE_SNOW : BLUE_SNOW)
 
 /**
  * What sits behind `start`: the first painted background colour from it up to the root (`back`), and whether it is light:
@@ -36,8 +36,11 @@ export const isLightBehind = (start: Element | null, honourTone = true): boolean
 /** The page behind the flakes: what is behind the middle of the screen. `data-snow-tone` is for piles only, so a tall band marked with it does not flip the flakes. */
 export const pageBehind = (): Behind => behind(document.elementFromPoint?.(innerWidth / 2, innerHeight / 2) ?? document.body, false)
 
-/** The fill of the pile on `el`: the light page's default snow on a light background, near-white on a dark one. */
+/** The edge of a pile of this colour: the same hue a little deeper and cooler (white gives a pale grey-blue), never a dark stroke. */
+export const edgeOf = (colour: string): string => `color-mix(in srgb, ${colour} 80%, #5b8fc7)`
+
+/** The fill of the pile on `el` when the page's own snow colour does not fit what is behind it: the light page's default snow on a light background, near-white on a dark one. */
 export const pileFill = (el: Element): string => {
   const { light, back } = behind(el)
-  return light ? lightSnow(back).fill : '#f4f7fb'
+  return light ? lightSnow(back) : '#f4f7fb'
 }

@@ -4,9 +4,13 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- Selecting text melts only the snow on the selected letters. It used to melt the whole heading's pile, however little of it was selected. The columns under each text rect of the selection melt (on a wrapped heading, only the selected line's), the others keep their snow, letters that leave the selection while you drag stop melting and snow can settle on them again, and a selection across two headings melts each over its own letters.
+
 ### Changed
 
-- The default snow on a light page is picked from the page behind it, not slate grey: pure white (no rim, shadow or halo) where white shows on that background, and a pale sky blue (`#68ccfb`, 1.8:1 on white, with a deeper blue edge) on a white or near-white page. A pile uses the choice for the background behind its own heading. A site that sets `--season-snow` (or the `snow` option) is unchanged. The demo's light theme has a grey page (`#dbe2ec`) behind white cards, so white snow shows.
+- The default snow on a light page is picked from the page behind it, not slate grey: pure white (no rim, shadow or halo) where white shows on that background, and a pale sky blue (`#68ccfb`, 1.8:1 on white, with a deeper blue edge) on a white or near-white page. Piles take the colour of the flakes, however it was chosen (the first colour of a list), with an edge of the same hue a little deeper (pale grey-blue for white), not the dark slate shadow; a heading on a background of the other tone keeps the automatic choice for that background. `--season-snow-edge` still overrides the edge. A site that sets `--season-snow` (or the `snow` option) keeps its flake colour. The demo's light theme has a light blue page (`#a9c8e8`, 1.7:1 for white snow) behind white cards, so white snow shows.
 - `<season-controls>`: the Christmas button is a real snowflake (three axes turned by 60 degrees, each with a V branch near both ends, 1.5 stroke) instead of three bare lines that read as an asterisk. Muted, it is struck from the top left to the bottom right.
 
 ## [1.3.0] - 2026-12-27

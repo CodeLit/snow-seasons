@@ -2,7 +2,7 @@ import type { Container, Particle } from '@tsparticles/engine'
 import type { Source } from './art.js'
 import type { Ground } from './balls.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
-import { pileFill } from './page.js'
+import { behind, pileFill } from './page.js'
 import { keysOf, load, resample, save, type KeepMode } from './keep.js'
 import { COLUMN, PILE_CAP, ROOF_CAP, deposit, landingColumn, outline, snowColumnAt, surfaceOf, type Run } from './pile.js'
 
@@ -50,8 +50,8 @@ type Pile = {
   jump: number
   /** Height each melting column loses per millisecond; 0 for a column that is not melting. */
   rate: Float32Array
-  /** The selection covers the heading: no snow settles on it until the selection moves away. */
-  held: boolean
+  /** 1 for a column whose glyphs are selected: no snow settles on it until the selection moves away. */
+  held: Uint8Array
   /** How high the snow can get, and how far the canvas reaches past the element on each side. A roof has more of both. */
   cap: number
   overhang: number
@@ -63,8 +63,11 @@ type Pile = {
 }
 
 export interface Caps extends Ground {
-  /** The snow's edge colour; the fills are read again from what is behind each heading, for when the page's brightness changed. */
-  setEdge(color: string): void
+  /**
+   * The pile's edge colour and the page's snow (its colour, and whether the page is light). A pile takes the snow colour where its own
+   * background is as light or dark as the page's, else the default for what is behind it; read again for when the page changed.
+   */
+  setLook(edge: string, snow?: { colour: string; light: boolean }): void
   /** `fade` lets the piles dissolve over FADE_MS; either way the flakes stop landing at once. */
   stop(fade?: boolean): void
   /** Melts the pile columns within reach of a page point, so a pointer can draw through the snow. */
@@ -223,7 +226,7 @@ const onScreen = ({ top, height }: Pile) => {
 }
 
 /** A pile for the element: the canvas is its child, so scrolling moves the pile with the text. */
-const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean): Pile => {
+const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean, fill: string): Pile => {
   const box = el.getBoundingClientRect()
   const cap = roof ? ROOF_CAP : PILE_CAP
   const overhang = roof ? ROOF_OVERHANG : 0
@@ -247,7 +250,7 @@ const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean): Pile
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), fill: pileFill(el), dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false, cap, overhang, roof, ink: roof ? 0 : inkOf(surface), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
+  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), held: new Uint8Array(surface.length), fill, dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), cap, overhang, roof, ink: roof ? 0 : inkOf(surface), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
 }
 
 const place = (box: DOMRect, overhang = 0, height = box.height) => ({ left: box.left + window.scrollX - overhang, top: box.top + window.scrollY, width: box.width + 2 * overhang, height })
@@ -282,10 +285,12 @@ export const startCaps = (
   const piles = new Map<HTMLElement, Pile>()
   const melting = new Set<Pile>()
   let edgeColor = edge
+  let pageSnow: { colour: string; light: boolean } | undefined
+  const fillFor = (el: HTMLElement) => (pageSnow && behind(el).light === pageSnow.light ? pageSnow.colour : pileFill(el))
   let selectionMoved = false
   let unsaved = false
   // A column that is melting, or under a selection, is kept as melted.
-  const bare = (pile: Pile) => pile.heights.map((h, c) => (pile.held || pile.rate[c]! > 0 ? 0 : h))
+  const bare = (pile: Pile) => pile.heights.map((h, c) => (pile.held[c] || pile.rate[c]! > 0 ? 0 : h))
   const store = (list: Pile[]) => keep && save(keep.mode, keep.season, new Map(list.filter((pile) => pile.keep).map((pile) => [pile.keep!, bare(pile)])))
   const flush = () => {
     if (!keep || !unsaved) return
@@ -328,7 +333,7 @@ export const startCaps = (
         Object.assign(pile, place(box, pile.overhang, roof ? pile.height : box.height))
         continue
       }
-      const next = build(el, pile, roof)
+      const next = build(el, pile, roof, fillFor(el))
       if (keep) {
         // The snow stays through a resize or a font swap (same text), and comes back from storage when the heading is built under another text or after a reload.
         next.keep = keys!.get(el)
@@ -341,6 +346,8 @@ export const startCaps = (
       }
       piles.set(el, next)
       resizes.observe(el)
+      // A rebuilt pile starts with nothing held: look at the selection again.
+      selectionMoved = true
     }
   }
   const resizes = new ResizeObserver(sync)
@@ -351,7 +358,7 @@ export const startCaps = (
     const y = (particle.position.y + particle.offset.y) / ratio + window.scrollY
     for (const pile of live) {
       const column = landingColumn(pile.surface, pile.heights, x - pile.left, y - pile.top + pile.cap)
-      if (column < 0) continue
+      if (column < 0 || pile.held[column]) continue
       if (deposit(pile.heights, column, particle.getRadius() / ratio, rate() * (pile.roof ? ROOF_GROWTH : 1), pile.cap)) pile.dirty = true
       // The flake is spent: it falls again from the top, so the flake count stays constant.
       particle.position.x = Math.random() * container.canvas.size.width
@@ -428,12 +435,39 @@ export const startCaps = (
     if (!left) melting.delete(pile)
   }
 
+  // The columns whose glyphs the selection covers: a text rect of the range holds a column when the glyph the snow rests on lies inside it, so on a wrapped heading only the selected line's columns count. A roof has no glyphs: any selection in it holds it all.
+  const selectedColumns = (pile: Pile, ranges: Range[]) => {
+    const held = new Uint8Array(pile.held.length)
+    const box = pile.el.getBoundingClientRect()
+    for (const range of ranges) {
+      if (!range.intersectsNode(pile.el)) continue
+      if (pile.roof) held.fill(1)
+      else {
+        for (const rect of range.getClientRects()) {
+          const [top, bottom] = [rect.top - box.top + PILE_CAP, rect.bottom - box.top + PILE_CAP]
+          const last = Math.min(held.length - 1, Math.floor((rect.right - box.left) / COLUMN - 0.5))
+          for (let c = Math.max(0, Math.ceil((rect.left - box.left) / COLUMN - 0.5)); c <= last; c++) if (pile.surface[c]! >= top && pile.surface[c]! <= bottom) held[c] = 1
+        }
+      }
+    }
+    return held
+  }
+
   const applySelection = () => {
     const selection = onSelect() ? getSelection() : null
+    const ranges = selection?.rangeCount && !selection.isCollapsed ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i)) : []
     for (const pile of piles.values()) {
-      const covered = Boolean(selection?.rangeCount) && !selection!.isCollapsed && selection!.getRangeAt(0).intersectsNode(pile.el)
-      if (covered && !pile.held) meltColumns(pile, 0, pile.heights.length - 1)
-      pile.held = covered
+      const next = selectedColumns(pile, ranges)
+      for (let c = 0; c < next.length; c++) {
+        // A letter let go of mid-melt keeps the snow it has left.
+        if (!next[c] && pile.held[c]) pile.rate[c] = 0
+        if (!next[c] || pile.held[c]) continue
+        let end = c
+        while (next[end + 1] && !pile.held[end + 1]) end++
+        meltColumns(pile, c, end)
+        c = end
+      }
+      pile.held = next
     }
   }
 
@@ -456,9 +490,8 @@ export const startCaps = (
     const live = [...piles.values()].filter(onScreen)
     if (!live.length) return
     const ratio = container.retina.pixelRatio
-    const open = live.filter((pile) => !pile.held)
-    container.particles.filter(() => true).forEach((particle) => settle(container, particle, ratio, open))
-    if (!rest) open.filter((pile) => now >= pile.chunkAt).forEach((pile) => shed(container, pile, now))
+    container.particles.filter(() => true).forEach((particle) => settle(container, particle, ratio, live))
+    if (!rest) live.filter((pile) => now >= pile.chunkAt).forEach((pile) => shed(container, pile, now))
     live.filter((pile) => pile.dirty && now - pile.drawnAt >= REDRAW_MS).forEach(paint)
   }
 
@@ -473,9 +506,9 @@ export const startCaps = (
   const snowUnder = (x: number, y: number) => {
     const [px, py] = [x + window.scrollX, y + window.scrollY]
     for (const pile of piles.values()) {
-      if (pile.held || rest) continue
+      if (rest) continue
       const column = snowColumnAt(pile.surface, pile.heights, pile.rate, pile.jump, px - pile.left, py - pile.top + pile.cap, SCOOP_SLACK)
-      if (column >= 0) return { pile, column }
+      if (column >= 0 && !pile.held[column]) return { pile, column }
     }
   }
 
@@ -499,13 +532,13 @@ export const startCaps = (
       const [px, py] = [x + window.scrollX, y + window.scrollY]
       let volume = 0
       for (const pile of piles.values()) {
-        if (pile.held || rest || py + r < pile.top - pile.cap || py - r > pile.top + pile.height) continue
+        if (rest || py + r < pile.top - pile.cap || py - r > pile.top + pile.height) continue
         let took = false
         const last = Math.min(pile.heights.length - 1, Math.floor((px + r - pile.left) / COLUMN))
         for (let c = Math.max(0, Math.floor((px - r - pile.left) / COLUMN)); c <= last; c++) {
           const [h, s] = [pile.heights[c]!, pile.surface[c]!]
           const dx = pile.left + (c + 0.5) * COLUMN - px
-          if (h <= 0 || s < 0 || pile.rate[c]! > 0 || Math.abs(dx) > r) continue
+          if (h <= 0 || s < 0 || pile.held[c] || pile.rate[c]! > 0 || Math.abs(dx) > r) continue
           // The snow is the strip between the top of the drift and the glyph under it; the ball takes a column its chord at that x crosses.
           const ground = pile.top - pile.cap + s
           const chord = Math.sqrt(r * r - dx * dx)
@@ -523,10 +556,11 @@ export const startCaps = (
         const box = pile.el.getBoundingClientRect()
         return { left: box.left, right: box.right, top: box.top + pile.ink, bottom: box.bottom }
       }),
-    setEdge(color) {
+    setLook(color, snow) {
       edgeColor = color
+      pageSnow = snow
       piles.forEach((pile) => {
-        pile.fill = pileFill(pile.el)
+        pile.fill = fillFor(pile.el)
         pile.dirty = true
       })
     },

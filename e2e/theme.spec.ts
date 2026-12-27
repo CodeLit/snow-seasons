@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { bootFrozen, expect, test } from './helpers'
 
-// What a viewer must be able to see is the ratio against the page behind it. Snow is pure white, so the light page is tinted grey to give it 1.3:1.
+// What a viewer must be able to see is the ratio against the page behind it. Snow is pure white, so the demo's light page is a light blue (#a9c8e8) that gives it 1.7:1.
 const MIN_CONTRAST = { light: 1.25, dark: 2 }
 
 /**
