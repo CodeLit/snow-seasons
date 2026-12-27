@@ -3,16 +3,23 @@ const RGB = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))
 type Rgb = [number, number, number]
 export type Behind = { light: boolean; back: Rgb | null }
 
-// White snow shows on a page that is at least this much darker than white (WCAG contrast); on a whiter page it gets a pale sky blue.
-const WHITE_SNOW_MIN_CONTRAST = 1.4
-// A quiet sky blue, 1.4:1 on white: the snow is a touch on the page, not its subject.
-const WHITE_SNOW = '#ffffff'
-const BLUE_SNOW = '#b0def8'
+// Default snow of a light page, in order of preference, each with the WCAG contrast against the page it needs to show. White is the look on
+// grey and blue mid-tones, pale sky blue on a white page; a deeper ice blue is for pages too light for either.
+const SNOWS = [['#ffffff', 1.4], ['#b0def8', 1.3], ['#8fc3ea', 1.3]] as const
+const BLUE_SNOW = SNOWS[1][0]
 
-const luminance = ([r, g, b]: Rgb) => [r, g, b].reduce((sum, v, i) => sum + ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]!, 0)
+const channel = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+const luminance = ([r, g, b]: Rgb) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+const SNOW_LUMINANCE = SNOWS.map(([hex]) => luminance([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as Rgb))
 
-/** The default snow of a light page: white where it shows on `back` (no painted background means white), else pale blue. */
-export const lightSnow = (back: Rgb | null): string => (1.05 / ((back ? luminance(back) : 1) + 0.05) >= WHITE_SNOW_MIN_CONTRAST ? WHITE_SNOW : BLUE_SNOW)
+/** The default snow of a light page: the first of white, sky blue and deep ice that shows on `back` (no painted background means white), else the one that shows most. */
+export const lightSnow = (back: Rgb | null): string => {
+  const page = back ? luminance(back) : 1
+  const seen = SNOW_LUMINANCE.map((snow) => contrast(snow, page))
+  const first = SNOWS.findIndex(([, min], i) => seen[i]! >= min)
+  return SNOWS[first >= 0 ? first : seen.indexOf(Math.max(...seen))]![0]
+}
 
 /**
  * What sits behind `start`: the first painted background colour from it up to the root (`back`), and whether it is light:

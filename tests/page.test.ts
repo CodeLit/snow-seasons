@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
+import { SWATCHES } from '../demo/src/background'
 import { edgeOf, isLightBehind, lightSnow, pageBehind, pileFill, pileOf } from '../src/page'
 
 const band = (style: string, attrs = '') => {
@@ -62,17 +63,37 @@ describe('pageBehind', () => {
 })
 
 describe('lightSnow', () => {
-  it('is white where it shows on the page and pale blue on a page that is nearly white', () => {
+  it('is white where it shows, pale blue on a nearly white page and deep ice on a pale one', () => {
     expect(lightSnow(null)).toBe('#b0def8')
     expect(lightSnow([255, 255, 255])).toBe('#b0def8')
-    // 1.23:1, 1.30:1 and 1.38:1 against white: light greys and blues, under the 1.4 cut.
-    expect(lightSnow([226, 232, 240])).toBe('#b0def8')
-    expect(lightSnow([219, 226, 236])).toBe('#b0def8')
-    expect(lightSnow([213, 220, 230])).toBe('#b0def8')
+    expect(lightSnow([241, 245, 249])).toBe('#b0def8')
+    // Too pale for white (under 1.4:1) and for sky blue (under 1.3:1): light greys and blues.
+    expect(lightSnow([226, 232, 240])).toBe('#8fc3ea')
+    expect(lightSnow([219, 226, 236])).toBe('#8fc3ea')
+    expect(lightSnow([213, 220, 230])).toBe('#8fc3ea')
     // 1.44:1, 1.49:1 and 1.73:1: over the cut, white shows on them.
     expect(lightSnow([208, 216, 226])).toBe('#ffffff')
     expect(lightSnow([203, 213, 225])).toBe('#ffffff')
     expect(lightSnow([169, 200, 232])).toBe('#ffffff')
+  })
+
+  // The owner saw the first blue swatch with almost invisible snow: every preset page must give flakes that show.
+  const hex = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16)) as [number, number, number]
+  const lum = (rgb: number[]) => rgb.reduce((sum, v, i) => sum + ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]!, 0)
+  const light = SWATCHES.filter(({ key }) => key !== 'bgDark').flatMap(({ colors }) => colors)
+
+  it.each(light)('shows on the preset page %s with at least 1.3:1', (page) => {
+    const snow = lightSnow(hex(page))
+    const [hi, lo] = [lum(hex(snow)), lum(hex(page))].sort((a, b) => b - a) as [number, number]
+    expect((hi + 0.05) / (lo + 0.05)).toBeGreaterThanOrEqual(1.3)
+  })
+
+  it('keeps the approved looks: white on the blue and grey mid-tones, pale blue on white, deep ice on the lightest blue', () => {
+    expect(light.map((page) => lightSnow(hex(page)))).toEqual([
+      '#8fc3ea', '#ffffff', '#ffffff', '#ffffff', '#ffffff',
+      '#b0def8', '#8fc3ea', '#8fc3ea', '#ffffff', '#ffffff',
+      '#b0def8'
+    ])
   })
 })
 
@@ -87,6 +108,7 @@ describe('pileOf', () => {
   it('lays the default blue flakes as pale ice with a deeper rim, and every other colour as itself with edgeOf', () => {
     expect(pileOf('#b0def8')).toEqual({ body: '#cfe6f9', edge: '#a9d2ef' })
     expect(pileOf('#ffffff')).toEqual({ body: '#ffffff', edge: edgeOf('#ffffff') })
+    expect(pileOf('#8fc3ea')).toEqual({ body: '#8fc3ea', edge: edgeOf('#8fc3ea') })
   })
 
   it('never swaps a colour the site chose, even the same blue', () => {

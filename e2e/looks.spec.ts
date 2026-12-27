@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test'
-import { bootFrozen, expect, layers, test, untilFlakes } from './helpers'
+import { bootFrozen, expect, layers, show, test, untilFlakes } from './helpers'
 
 const garland = (page: Page) => page.locator('[data-season-garland]')
 
 // The demo's season chips, on a paused clock: the old layer and garland are gone after their fade.
 const pick = async (page: Page, label: string) => {
+  await show(page, 'season')
   await page.getByRole('button', { name: label, exact: true }).click()
   await page.clock.runFor(900)
   await untilFlakes(page)
@@ -32,6 +33,7 @@ test('the garland hangs along the top at Christmas only and goes with mute', asy
   await pick(page, 'Christmas')
   await expect(garland(page)).toHaveCount(1)
 
+  await show(page, 'page')
   await page.getByTestId('toggle').click()
   await page.clock.runFor(900)
   await expect(garland(page)).toHaveCount(0)
@@ -41,6 +43,7 @@ test('the garland hangs along the top at Christmas only and goes with mute', asy
 test('the garland takes its colours from the page, lighter on a dark one', async ({ page }) => {
   await bootFrozen(page, '/?season=christmas')
   const paint = () => garland(page).evaluate((el) => getComputedStyle(el).backgroundImage)
+  await show(page, 'page')
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await page.clock.runFor(200)
   const light = await paint()
@@ -54,11 +57,15 @@ test('the garland takes its colours from the page, lighter on a dark one', async
 test('the demo remembers the garland switch and writes it into the code only when off', async ({ page }) => {
   await bootFrozen(page, '/?season=christmas')
   await expect(page.getByTestId('garland')).toBeChecked()
+  await show(page, 'code')
   await expect(page.getByTestId('snippet')).not.toContainText('garland')
+  await show(page, 'season')
   await page.getByTestId('garland').uncheck()
   await page.clock.runFor(900)
   await expect(garland(page)).toHaveCount(0)
+  await show(page, 'code')
   await expect(page.getByTestId('snippet')).toContainText(':garland="false"')
+  await show(page, 'season')
   await page.reload()
   await untilFlakes(page)
   await expect(page.getByTestId('garland')).not.toBeChecked()
@@ -83,6 +90,7 @@ test('halloween flies bats and pumpkins among the leaves, under an evening sky',
   const sky = () => page.locator('[data-season-sky]').evaluate((el) => (el as HTMLElement).style.background)
   expect((await sky()).match(/linear-gradient/g)).toHaveLength(2)
   const bat = () => page.evaluate(() => (window as any).__seasonFx.container().actualOptions.particles.groups.bat.shape.options.bat.color as string)
+  await show(page, 'page')
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await page.clock.runFor(300)
   const onLight = await bat()

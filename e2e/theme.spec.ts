@@ -139,3 +139,24 @@ test('a saturated button in the middle of a white page does not turn its snow wh
   for (let i = 0; i < 10; i++) await flakeFill()
   expect(await flakeFill()).toBe('#b0def8')
 })
+
+test('the lightest blue swatch gets deep ice flakes and piles, a mid-tone blue gets white', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await bootFrozen(page)
+  const flakeFill = async () => {
+    await page.clock.runFor(100)
+    return page.evaluate(() => /fill="([^"]+)"/.exec(decodeURIComponent((window as any).__seasonFx.container()?.options.particles.shape.options.image[0].src))?.[1])
+  }
+  await show(page, 'page')
+  await page.getByRole('button', { name: 'Blue #d4e6f9' }).click()
+  await expect.poll(flakeFill).toBe('#8fc3ea')
+  await pileSnow(page, 'main h1', 14)
+  const pile = await page.locator('main h1 canvas.season-fx-pile').evaluate((canvas: HTMLCanvasElement) => {
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3]! >= 250) return [data[i]!, data[i + 1]!, data[i + 2]!]
+    return null
+  })
+  expect(pile).toEqual([143, 195, 234])
+  await page.getByRole('button', { name: 'Blue #a9c8e8' }).click()
+  await expect.poll(flakeFill).toBe('#ffffff')
+})

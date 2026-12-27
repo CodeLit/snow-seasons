@@ -21,6 +21,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Snow on a very light blue or grey page (such as `#d4e6f9`) was nearly invisible: when neither white nor sky blue shows on the page with at least 1.3:1, the default snow is a deeper ice blue, `#8fc3ea`. White on grey and blue mid-tones and sky blue on white are unchanged.
 - Demo panel: at narrow widths the effect button no longer runs past its row, the code box shows its last line without a stray bar, and slider values such as 100% are not clipped, in all 12 languages.
 
 ## [1.3.3] - 2026-12-27
