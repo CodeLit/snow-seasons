@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { bootFrozen, expect, test } from './helpers'
+import { bootFrozen, expect, pileSnow, test } from './helpers'
 
 // What a viewer must be able to see is the ratio against the page behind it. Snow is pure white, so the demo's light page is a light blue (#a9c8e8) that gives it 1.7:1.
 const MIN_CONTRAST = { light: 1.25, dark: 2 }
@@ -61,7 +61,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await bootFrozen(page)
       // The demo's own tokens equal the defaults; reset them so the library's choice is what is measured.
       await page.evaluate(() => ['--season-snow', '--season-snow-rim', '--season-snow-edge'].forEach((name) => document.documentElement.style.setProperty(name, 'initial')))
-      for (let s = 0; s < 40; s++) await page.clock.runFor(1000)
+      await pileSnow(page)
       const flakes = await contrast(page)
       expect(flakes.pixels).toBeGreaterThan(200)
       expect(flakes.p90).toBeGreaterThanOrEqual(MIN_CONTRAST[scheme])
@@ -104,7 +104,7 @@ test.describe('light page', () => {
       })
     )
     await bootFrozen(page)
-    for (let s = 0; s < 40; s++) await page.clock.runFor(1000)
+    await pileSnow(page)
     // The colour of the opaque pixels of a heading's pile, as one rgb.
     const fill = (heading: string) =>
       page.evaluate((selector) => {

@@ -67,6 +67,32 @@ export const bootFrozen = async (page: Page, url = '/') => {
   await untilFlakes(page)
 }
 
+/**
+ * Piles snow on the matching elements without waiting for it to fall: each round puts the flakes just above them, spread along their
+ * width, and runs the clock only until they have landed. Forty seconds of falling cost half a minute of real time; this costs a second.
+ * The cap is reached in a handful of rounds, so it is for tests that need a pile, not for ones that time its growth.
+ */
+export const pileSnow = async (page: Page, selector = 'main h1, main h2', rounds = 12) => {
+  for (let round = 0; round < rounds; round++) {
+    // A slider change rebuilds the container: step the clock until it is back.
+    await untilFlakes(page)
+    await page.evaluate(({ sel, round }) => {
+      const container = (window as any).__seasonFx.container()
+      const ratio = container.retina.pixelRatio
+      const boxes = [...document.querySelectorAll(sel)].map((el) => el.getBoundingClientRect()).filter((box) => box.bottom > 0 && box.top < innerHeight)
+      container.particles
+        .filter((p: any) => !p.destroyed)
+        .forEach((p: any, i: number) => {
+          const box = boxes[i % boxes.length]!
+          // The golden ratio spreads the flakes evenly along the box whatever their number.
+          p.position.x = (box.left + ((i * 0.618034 + round * 0.37) % 1) * box.width) * ratio
+          p.position.y = (box.top - 8) * ratio
+        })
+    }, { sel: selector, round })
+    await page.clock.runFor(350)
+  }
+}
+
 /** The effect layers on the page: one while it runs, none while it is off; a fading one still counts until it is removed. */
 export const layers = (page: Page) => page.locator('body > div[data-season-fx]')
 

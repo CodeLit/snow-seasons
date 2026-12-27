@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'e2e',
-  fullyParallel: false,
+  // One worker, so a timing-sensitive spec sees the same CPU everywhere; fullyParallel lets `--shard` split the run by test, not by file.
+  fullyParallel: true,
   workers: 1,
   // English by default: the demo follows the browser's language, and the specs read its English labels.
   use: { baseURL: 'http://127.0.0.1:5199', viewport: { width: 1280, height: 800 }, locale: 'en-US' },

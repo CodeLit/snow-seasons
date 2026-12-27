@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { bootFrozen, expect, setLevel, test } from './helpers'
+import { bootFrozen, expect, pileSnow, setLevel, test } from './helpers'
 
 test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' })
 test.setTimeout(4 * 60 * 1000)
@@ -20,7 +20,7 @@ const pileUp = async (page: Page, prepare?: () => Promise<unknown>) => {
     input.value = '3'
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
-  for (let s = 0; s < 40; s++) await page.clock.runFor(1000)
+  await pileSnow(page)
 }
 
 // A point on the snow of a heading: the top of its fullest column, in viewport px.

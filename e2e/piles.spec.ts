@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { boot, bootFrozen, expect, untilFlakes, layers, setLevel, test } from './helpers'
+import { boot, bootFrozen, expect, pileSnow, untilFlakes, layers, setLevel, test } from './helpers'
 
 // The owner's Mac is a 2x display, where the speck criterion was set; a 1x screen can still show a 3 by 2 px fragment at a run's end.
 test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark', deviceScaleFactor: 2 })
@@ -193,7 +193,7 @@ const pileUp = async (page: Page) => {
     input.value = '3'
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
-  await run(page, 40)
+  await pileSnow(page)
   expect(await inkOf(page, FIRST)).toBeGreaterThan(0)
   expect(await inkOf(page, SECOND_HEADING)).toBeGreaterThan(0)
 }
@@ -328,7 +328,7 @@ test.describe('wrapped headings and marks', () => {
       },
       { text, width }
     )
-    await run(page, 40)
+    await pileSnow(page)
     return lines
   }
 
@@ -401,7 +401,7 @@ test.describe('snow kept over a reload', () => {
 
   test('a pile is back after a reload, as tall as it was', async ({ page }) => {
     await bootFast(page)
-    await run(page, 60)
+    await pileSnow(page)
     const before = (await ink(page)).tallest
     expect(before).toBeGreaterThan(8)
     expect(Math.abs((await reloaded(page)).tallest - before)).toBeLessThanOrEqual(6)
@@ -410,7 +410,7 @@ test.describe('snow kept over a reload', () => {
   test('with the option off nothing is kept', async ({ page }) => {
     await bootFast(page)
     await page.getByTestId('keep').uncheck()
-    await run(page, 60)
+    await pileSnow(page)
     const before = (await ink(page)).tallest
     expect(before).toBeGreaterThan(8)
     // The fresh page snows too: at the full level a flake that spawns on a heading can build 5 css px in the first second, depending only on where the layout puts the headings. A light fall leaves what the page restored.
@@ -424,7 +424,7 @@ test.describe('snow kept across sections', () => {
 
   test('a page left through a link gives its snow to the same headings on the next page', async ({ page }) => {
     await bootFast(page)
-    await run(page, 60)
+    await pileSnow(page)
     const before = (await ink(page)).tallest
     expect(before).toBeGreaterThan(8)
     // A light fall, so the new page cannot build the height back by itself; and another path, because the key of a heading must not hold it.
@@ -438,7 +438,7 @@ test.describe('snow kept across sections', () => {
 
   test('a heading that leaves without a reload and comes back under a new element has its snow back', async ({ page }) => {
     await bootFast(page)
-    await run(page, 60)
+    await pileSnow(page)
     const before = (await ink(page)).tallest
     expect(before).toBeGreaterThan(8)
     // A single-page route change: the section goes, the page never unloads, and a fresh copy of the section comes back. A light fall keeps the fresh snow small.
@@ -485,7 +485,7 @@ test.describe('resting pieces in the other seasons', () => {
       await bootFast(page)
       await page.getByRole('button', { name }).evaluate((el) => (el as HTMLElement).click())
       while (!(await page.evaluate(() => document.querySelector('canvas.season-fx-pile')))) await page.clock.runFor(100)
-      await run(page, 120)
+      await pileSnow(page)
       const seen = await pieces(page)
       expect(seen.pixels).toBeGreaterThan(40)
       // Snow is grey-white (channels within a few levels of each other); pieces have a colour of their own. The mean colour is no test: mixed confetti averages towards grey, and varied from 6 to 20 between runs.
