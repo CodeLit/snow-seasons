@@ -108,10 +108,18 @@ const meltedMark = (page: Page) =>
 
 test('with hover melting on, a pointer passing over a flake melts it without a click', async ({ page }) => {
   await page.getByTestId('melt-hover').check()
-  const { x, y } = await mark(page)
-  await page.mouse.move(x - 30, y)
-  await page.mouse.move(x, y, { steps: 6 })
-  await expect.poll(() => meltedMark(page), { timeout: 3000 }).toBe(true)
+  // Ticking the box can scroll the panel, and a scroll holds the reaction off for a moment: aim again until it is on.
+  await expect
+    .poll(
+      async () => {
+        const { x, y } = await mark(page)
+        await page.mouse.move(x - 30, y)
+        await page.mouse.move(x, y, { steps: 6 })
+        return meltedMark(page)
+      },
+      { timeout: 5000 }
+    )
+    .toBe(true)
 })
 
 test('with the default click mode, a pointer passing over a flake leaves it alone', async ({ page }) => {

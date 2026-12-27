@@ -4,10 +4,10 @@ type Rgb = [number, number, number]
 export type Behind = { light: boolean; back: Rgb | null }
 
 // White snow shows on a page that is at least this much darker than white (WCAG contrast); on a whiter page it gets a pale sky blue.
-const WHITE_SNOW_MIN_CONTRAST = 1.25
-// The lightest sky blue with 1.8:1 on white.
+const WHITE_SNOW_MIN_CONTRAST = 1.4
+// A quiet sky blue, 1.4:1 on white: the snow is a touch on the page, not its subject.
 const WHITE_SNOW = '#ffffff'
-const BLUE_SNOW = '#68ccfb'
+const BLUE_SNOW = '#b0def8'
 
 const luminance = ([r, g, b]: Rgb) => [r, g, b].reduce((sum, v, i) => sum + ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]!, 0)
 
@@ -36,11 +36,17 @@ export const isLightBehind = (start: Element | null, honourTone = true): boolean
 /** The page behind the flakes: what is behind the middle of the screen. `data-snow-tone` is for piles only, so a tall band marked with it does not flip the flakes. */
 export const pageBehind = (): Behind => behind(document.elementFromPoint?.(innerWidth / 2, innerHeight / 2) ?? document.body, false)
 
+// Sky-blue flakes lie as pale ice: a pile of the flake colour itself is a saturated slab on a white page.
+const ICE = { body: '#cfe6f9', edge: '#a9d2ef' }
+
+/** The body and the rim of a pile: pale ice under the default blue flakes, else the flake colour with `edgeOf` its rim. A colour the site chose is never swapped. */
+export const pileOf = (flake: string, site = false): { body: string; edge: string } => (!site && flake === BLUE_SNOW ? ICE : { body: flake, edge: edgeOf(flake) })
+
 /** The edge of a pile of this colour: the same hue a little deeper and cooler (white gives a pale grey-blue), never a dark stroke. */
 export const edgeOf = (colour: string): string => `color-mix(in srgb, ${colour} 80%, #5b8fc7)`
 
 /** The fill of the pile on `el` when the page's own snow colour does not fit what is behind it: the light page's default snow on a light background, near-white on a dark one. */
 export const pileFill = (el: Element): string => {
   const { light, back } = behind(el)
-  return light ? lightSnow(back) : '#f4f7fb'
+  return light ? pileOf(lightSnow(back)).body : '#f4f7fb'
 }

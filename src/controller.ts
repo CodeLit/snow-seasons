@@ -2,7 +2,7 @@ import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { startBalls } from './balls.js'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { loadFlip } from './flip.js'
-import { edgeOf, lightSnow, pageBehind } from './page.js'
+import { lightSnow, pageBehind, pileOf } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
 import type { KeepMode } from './keep.js'
@@ -99,7 +99,7 @@ const BAND_HEIGHT = 240
 // Transparent at the top and over the last fifth, so flakes ease in and are gone before the text below.
 const BAND_MASK = 'linear-gradient(to bottom, transparent, #000 12%, #000 80%, transparent)'
 
-type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; glow: string; light: boolean }
+type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; pile: string; glow: string; light: boolean }
 // A CSS value is one colour or a comma-separated list; commas inside rgb( ) or hsl( ) do not split it.
 const colours = (value: string | string[] | undefined): string[] =>
   (Array.isArray(value) ? value : (value ?? '').split(/,(?![^(]*\))/)).map((c) => c.trim()).filter(Boolean)
@@ -158,11 +158,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const { light, back } = pageBehind()
     const pick = (key: 'snow' | 'snowRim' | 'glow') => given(key) || (key === 'snow' && light ? lightSnow(back) : TOKEN_FALLBACK[key])
     const snow = colours(pick('snow'))
-    // The piles are the first flake colour; their edge is the same hue a little deeper, unless the page set one.
-    return { snow, snowRim: colours(pick('snowRim')), snowEdge: String(given('snowEdge') || edgeOf(snow[0]!)), glow: String(pick('glow')), light }
+    // The piles are the first flake colour (pale ice under the default blue); their edge is the same hue a little deeper, unless the page set one.
+    const pile = pileOf(snow[0]!, Boolean(given('snow')))
+    return { snow, snowRim: colours(pick('snowRim')), snowEdge: String(given('snowEdge') || pile.edge), pile: pile.body, glow: String(pick('glow')), light }
   }
   let tokens = resolveTokens()
-  const snowLook = () => ({ colour: tokens.snow[0]!, light: tokens.light })
+  const snowLook = () => ({ colour: tokens.pile, light: tokens.light })
 
   const resolveSeason = (): Season | null => {
     const url = options.urlOverride ? seasonOverride(location.search) : null

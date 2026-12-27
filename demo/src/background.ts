@@ -3,8 +3,8 @@ export type Tone = 'light' | 'dark'
 export const DEFAULT_BG: Record<Tone, string> = { light: '#a9c8e8', dark: '#0f172a' }
 
 export const SWATCHES = [
-  { key: 'bgBlue', colors: ['#dbe2ec', '#bcd4ee', '#a9c8e8', '#8fb4dc', '#7aa6d6'] },
-  { key: 'bgGray', colors: ['#f1f5f9', '#e2e8f0', '#cbd5e1', '#94a3b8'] },
+  { key: 'bgBlue', colors: ['#d4e6f9', '#bcd4ee', '#a9c8e8', '#8fb4dc', '#7aa6d6'] },
+  { key: 'bgGray', colors: ['#f1f5f9', '#e2e8f0', '#dbe2ec', '#cbd5e1', '#94a3b8'] },
   { key: 'bgWhite', colors: ['#ffffff'] },
   { key: 'bgDark', colors: ['#0f172a', '#172554', '#1f2937', '#000000'] }
 ] as const

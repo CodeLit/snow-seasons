@@ -2,9 +2,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { SEASONS, seasonOverride, type MeltOption, type Season, type SeasonList, type SeasonOverride } from 'snow-seasons'
 import { SeasonFx } from 'snow-seasons/vue'
-import { siGithub, siJavascript, siNpm, siReact, siVuedotjs } from 'simple-icons'
+import { siGithub, siJavascript, siNpm, siReact, siTypescript, siVuedotjs } from 'simple-icons'
 import {
-  CalendarDays, Check, Circle, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
+  CalendarCheck, CalendarDays, CalendarOff, Check, Circle, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
   LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sparkles, Sun, SunMoon, TextCursorInput, Volume2, VolumeX, Wind, Zap
 } from 'lucide-vue-next'
 import changelog from '../../CHANGELOG.md?raw'
@@ -13,6 +13,7 @@ import { entryHtml, parseChangelog } from './changelog'
 import { highlight } from './highlight'
 import LangSwitch from './LangSwitch.vue'
 import { t } from './i18n/runtime'
+import { installTooltips } from './tooltip'
 
 const SEASON_ICON = { christmas: Snowflake, halloween: Ghost, valentine: Heart, easter: Egg, carnaval: PartyPopper }
 
@@ -64,7 +65,7 @@ const meltValue = computed<MeltOption>(() => {
 const keep = ref(true)
 const roofs = ref(true)
 const copied = ref(false)
-const framework = ref<'vue' | 'react' | 'js'>('vue')
+const framework = ref<'vue' | 'react' | 'js' | 'ts'>('vue')
 
 // Every panel control survives a reload: the season in the URL, level and mute in the package's own storage, the rest here.
 const PANEL_KEY = 'seasonFxDemoPanel'
@@ -92,6 +93,19 @@ watch(season, (value) => {
 watch([theme, page], () => paintPage(theme.value, page.value), { immediate: true })
 // For the headless checks in scripts/evidence.mjs.
 onMounted(() => ((window as unknown as { __seasonFx: unknown }).__seasonFx = fx.value))
+
+const options = [
+  { id: 'cursor', model: cursor, icon: MousePointer2, label: 'cursorChip', tip: 'cursor' },
+  { id: 'piles', model: piles, icon: Mountain, label: 'pilesChip', tip: 'pilesOption' },
+  { id: 'melt', model: melt, icon: Droplets, label: 'meltChip', tip: 'melt' },
+  { id: 'melt-hover', model: meltHover, icon: Wind, label: 'meltHoverChip', tip: 'meltHover' },
+  { id: 'melt-select', model: meltSelect, icon: TextCursorInput, label: 'meltSelectChip', tip: 'meltSelect' },
+  { id: 'snowballs', model: snowballs, icon: Circle, label: 'snowballsChip', tip: 'snowballs' },
+  { id: 'roofs', model: roofs, icon: Home, label: 'roofsChip', tip: 'roofsOption' },
+  { id: 'keep', model: keep, icon: History, label: 'keepChip', tip: 'keepPiles' },
+  { id: 'band', model: band, icon: LayoutPanelTop, label: 'bandChip', tip: 'band' },
+  { id: 'brand', model: brand, icon: Palette, label: 'brandChip', tip: 'brand' }
+] as const
 
 const sliders = [
   { key: 'density', icon: Grid2x2, model: density, min: 0.25, max: 3, step: 0.25 },
@@ -126,7 +140,8 @@ const CHANGELOG_URL = 'https://github.com/CodeLit/snow-seasons/blob/main/CHANGEL
 const FRAMEWORKS = [
   { id: 'vue', label: 'Vue', language: 'xml', icon: siVuedotjs },
   { id: 'react', label: 'React', language: 'javascript', icon: siReact },
-  { id: 'js', label: 'JavaScript', language: 'javascript', icon: siJavascript }
+  { id: 'js', label: 'JS', language: 'javascript', icon: siJavascript },
+  { id: 'ts', label: 'TS', language: 'typescript', icon: siTypescript }
 ] as const
 
 const snippet = computed(() => {
@@ -139,6 +154,9 @@ const snippet = computed(() => {
   if (framework.value === 'js') {
     return `import { createSeasonFx } from 'snow-seasons'\n\ncreateSeasonFx(${list.length ? `{ ${list.map(([key, src]) => `${key}: ${src}`).join(', ')} }` : ''})`
   }
+  if (framework.value === 'ts') {
+    return `import { createSeasonFx, type SeasonFxOptions } from 'snow-seasons'\n\nconst options: SeasonFxOptions = ${list.length ? `{ ${list.map(([key, src]) => `${key}: ${src}`).join(', ')} }` : '{}'}\n\ncreateSeasonFx(options)`
+  }
   const props = list.map(([key, src]) => {
     const name = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
     return ` ${quoted(src) ? `${name}="${src.slice(1, -1)}"` : `:${name}="${src}"`}`
@@ -147,6 +165,19 @@ const snippet = computed(() => {
 })
 
 const highlighted = computed(() => highlight(snippet.value, FRAMEWORKS.find((f) => f.id === framework.value)!.language))
+
+const showTip = ref<(el: HTMLElement, text: string) => void>()
+onMounted(() => (showTip.value = installTooltips()))
+// A swatch applies its colour and copies the hex; the bubble says so for a moment instead of hiding.
+const pickSwatch = async (color: string, el: HTMLElement) => {
+  pickBg(color)
+  try {
+    await navigator.clipboard.writeText(color)
+    showTip.value?.(el, `${color} · ${t.copied}`)
+  } catch {
+    // No clipboard (insecure page, denied): the colour is applied all the same.
+  }
+}
 
 const copy = async () => {
   await navigator.clipboard.writeText(snippet.value)
@@ -182,10 +213,10 @@ const copy = async () => {
 
       <h2><Home class="ico" aria-hidden="true" />{{ t.roofsHead }}</h2>
       <p>{{ t.roofsText }}</p>
-      <div class="roof-cards">
-        <div class="roof-card"><strong>{{ t.themeHead }}</strong></div>
-        <div class="roof-card"><strong>{{ t.kindHead }}</strong></div>
-        <div class="roof-card"><strong>{{ t.codeHead }}</strong></div>
+      <div class="roof-cards" aria-hidden="true">
+        <div class="roof-card"><SunMoon class="ico" aria-hidden="true" /></div>
+        <div class="roof-card"><Feather class="ico" aria-hidden="true" /></div>
+        <div class="roof-card"><Code class="ico" aria-hidden="true" /></div>
       </div>
 
       <h2><SunMoon class="ico" aria-hidden="true" />{{ t.themeHead }}</h2>
@@ -196,37 +227,53 @@ const copy = async () => {
 
       <h2><Code class="ico" aria-hidden="true" />{{ t.codeHead }}</h2>
       <p>{{ t.codeText }}</p>
+
+    <section class="news" data-testid="whats-new">
+      <h3><Sparkles class="ico" aria-hidden="true" />{{ t.whatsNew }}</h3>
+      <details v-for="r in releases" :key="r.version">
+        <summary>v{{ r.version }} <span class="hint">{{ r.date }}</span></summary>
+        <template v-for="g in r.groups" :key="g.name">
+          <span v-if="g.name" class="label">{{ g.name }}</span>
+          <ul><li v-for="item in g.items" :key="item" v-html="entryHtml(item)" /></ul>
+        </template>
+      </details>
+      <a :href="CHANGELOG_URL" target="_blank" rel="noopener noreferrer">{{ t.changelogLink }}</a>
+    </section>
     </main>
 
     <div class="panel-slot">
       <aside class="panel" :aria-label="t.playground">
         <section>
           <h3><CalendarDays class="ico" aria-hidden="true" />{{ t.seasonHead }}</h3>
-          <div class="row">
-            <button v-for="id in SEASONS" :key="id" class="btn" type="button" :aria-pressed="season === id" @click="season = id"><component :is="SEASON_ICON[id]" class="ico" aria-hidden="true" />{{ t[id] }}</button>
-          </div>
-          <span class="label">{{ t.byDateHead }}</span>
-          <div class="row">
-            <label v-for="id in SEASONS" :key="id" class="check"><input type="checkbox" :checked="onDate.includes(id)" :data-testid="`date-${id}`" @change="toggleDate(id)" />{{ t[id] }}</label>
+          <div class="chips">
+            <div v-for="id in SEASONS" :key="id" class="chip season">
+              <button class="chip-main" type="button" :aria-pressed="season === id" @click="season = id"><component :is="SEASON_ICON[id]" class="ico" aria-hidden="true" />{{ t[id] }}</button>
+              <label class="cal" :data-tip="t.byDateHead">
+                <input type="checkbox" :checked="onDate.includes(id)" :aria-label="`${t.byDateHead}: ${t[id]}`" :data-testid="`date-${id}`" @change="toggleDate(id)" />
+                <component :is="onDate.includes(id) ? CalendarCheck : CalendarOff" class="ico" aria-hidden="true" />
+              </label>
+            </div>
           </div>
         </section>
 
         <section>
-          <h3><Monitor class="ico" aria-hidden="true" />{{ t.pageHead }}</h3>
+          <h3>
+            <Monitor class="ico" aria-hidden="true" />{{ t.pageHead }}
+            <div class="custom-bg">
+            <span class="label">{{ t.bgCustom }}</span>
+            <span class="swatch" :data-tip="page"><input type="color" :value="page" :aria-label="t.bgCustom" data-testid="bg-custom" @input="pickBg(($event.target as HTMLInputElement).value)" @change="pickSwatch(($event.target as HTMLInputElement).value, ($event.target as HTMLElement).parentElement!)" /></span>
+          </div>
+          </h3>
           <div class="row">
             <button class="btn" type="button" :aria-pressed="theme === 'light'" @click="theme = 'light'"><Sun class="ico" aria-hidden="true" />{{ t.light }}</button>
             <button class="btn" type="button" :aria-pressed="theme === 'dark'" @click="theme = 'dark'"><Moon class="ico" aria-hidden="true" />{{ t.dark }}</button>
             <button class="btn" type="button" :aria-pressed="!muted" data-testid="toggle" @click="muted = !muted"><component :is="muted ? VolumeX : Volume2" class="ico" aria-hidden="true" />{{ muted ? t.effectOff : t.effectOn }}</button>
           </div>
-          <div v-for="g in SWATCHES" :key="g.key" role="group" :aria-label="t[g.key]">
+          <div v-for="g in SWATCHES" :key="g.key" class="swatch-group" role="group" :aria-label="t[g.key]">
             <span class="label">{{ t[g.key] }}</span>
             <div class="swatches">
-              <button v-for="c in g.colors" :key="c" class="swatch" type="button" :style="{ '--swatch': c }" :data-tip="c" :aria-label="`${t[g.key]} ${c}`" :aria-pressed="page === c" @click="pickBg(c)" />
+              <button v-for="c in g.colors" :key="c" class="swatch" type="button" :style="{ '--swatch': c }" :data-tip="c" :aria-label="`${t[g.key]} ${c}`" :aria-pressed="page === c" @click="pickSwatch(c, $event.currentTarget as HTMLElement)" />
             </div>
-          </div>
-          <div class="custom-bg">
-            <span class="label">{{ t.bgCustom }}</span>
-            <span class="swatch" :data-tip="page"><input type="color" :value="page" :aria-label="t.bgCustom" data-testid="bg-custom" @input="pickBg(($event.target as HTMLInputElement).value)" /></span>
           </div>
         </section>
 
@@ -242,16 +289,12 @@ const copy = async () => {
             <input v-model.number="s.model.value" type="range" :min="s.min" :max="s.max" :step="s.step" :data-testid="s.key" />
             <output>{{ s.model.value }}×</output>
           </label>
-          <label class="check"><input v-model="cursor" type="checkbox" data-testid="cursor" /><MousePointer2 class="ico" aria-hidden="true" />{{ t.cursor }}</label>
-          <label class="check"><input v-model="piles" type="checkbox" data-testid="piles" /><Mountain class="ico" aria-hidden="true" />{{ t.pilesOption }}</label>
-          <label class="check"><input v-model="melt" type="checkbox" data-testid="melt" /><Droplets class="ico" aria-hidden="true" />{{ t.melt }}</label>
-          <label class="check"><input v-model="meltHover" type="checkbox" data-testid="melt-hover" /><Wind class="ico" aria-hidden="true" />{{ t.meltHover }}</label>
-          <label class="check"><input v-model="meltSelect" type="checkbox" data-testid="melt-select" /><TextCursorInput class="ico" aria-hidden="true" />{{ t.meltSelect }}</label>
-          <label class="check"><input v-model="snowballs" type="checkbox" data-testid="snowballs" /><Circle class="ico" aria-hidden="true" />{{ t.snowballs }}</label>
-          <label class="check"><input v-model="roofs" type="checkbox" data-testid="roofs" /><Home class="ico" aria-hidden="true" />{{ t.roofsOption }}</label>
-          <label class="check"><input v-model="keep" type="checkbox" data-testid="keep" /><History class="ico" aria-hidden="true" />{{ t.keepPiles }}</label>
-          <label class="check"><input v-model="band" type="checkbox" data-testid="band" /><LayoutPanelTop class="ico" aria-hidden="true" />{{ t.band }}</label>
-          <label class="check"><input v-model="brand" type="checkbox" :disabled="season !== 'christmas'" data-testid="brand" /><Palette class="ico" aria-hidden="true" />{{ t.brand }}</label>
+          <div class="chips">
+            <label v-for="o in options" :key="o.id" class="chip" :data-tip="t[o.tip]">
+              <input v-model="o.model.value" type="checkbox" :disabled="o.id === 'brand' && season !== 'christmas'" :data-testid="o.id" />
+              <component :is="o.icon" class="ico" aria-hidden="true" />{{ t[o.label] }}
+            </label>
+          </div>
         </section>
 
         <section>
@@ -259,31 +302,19 @@ const copy = async () => {
           <div class="code-card">
             <div class="code-box">
               <pre data-testid="snippet"><code class="hljs" v-html="highlighted" /></pre>
-              <button class="copy" type="button" data-testid="copy" @click="copy"><component :is="copied ? Check : Copy" class="ico" :class="{ done: copied }" aria-hidden="true" />{{ copied ? t.copied : t.copy }}</button>
             </div>
             <div class="code-tabs" role="group" :aria-label="t.codePanel">
               <button v-for="f in FRAMEWORKS" :key="f.id" type="button" :aria-pressed="framework === f.id" :data-testid="`code-${f.id}`" @click="framework = f.id">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <!-- The JavaScript mark has its letters cut out: a dark tile behind keeps the yellow readable on white. -->
-                  <rect v-if="f.id === 'js'" width="24" height="24" fill="#1f2328" />
+                  <!-- The JavaScript and TypeScript marks have their letters cut out: a tile behind them shows the glyph, dark under the yellow, white under the blue. -->
+                  <rect v-if="f.id === 'js' || f.id === 'ts'" width="24" height="24" :fill="f.id === 'js' ? '#1f2328' : '#ffffff'" />
                   <path :d="f.icon.path" :fill="`#${f.icon.hex}`" />
                 </svg>
                 {{ f.label }}
               </button>
+              <button class="copy" type="button" data-testid="copy" @click="copy"><component :is="copied ? Check : Copy" class="ico" :class="{ done: copied }" aria-hidden="true" />{{ copied ? t.copied : t.copy }}</button>
             </div>
           </div>
-        </section>
-
-        <section class="news" data-testid="whats-new">
-          <h3><Sparkles class="ico" aria-hidden="true" />{{ t.whatsNew }}</h3>
-          <details v-for="r in releases" :key="r.version">
-            <summary>v{{ r.version }} <span class="hint">{{ r.date }}</span></summary>
-            <template v-for="g in r.groups" :key="g.name">
-              <span v-if="g.name" class="label">{{ g.name }}</span>
-              <ul><li v-for="item in g.items" :key="item" v-html="entryHtml(item)" /></ul>
-            </template>
-          </details>
-          <a :href="CHANGELOG_URL" target="_blank" rel="noopener noreferrer">{{ t.changelogLink }}</a>
         </section>
       </aside>
     </div>

@@ -5,9 +5,9 @@ test.use({ viewport: { width: 1728, height: 1000 }, colorScheme: 'dark' })
 const SEASONS = [
   { id: 'christmas', label: 'Christmas', images: 6, roll: false },
   { id: 'halloween', label: 'Halloween', images: 12, roll: true },
-  { id: 'valentine', label: 'Valentine', images: 3, roll: false },
+  { id: 'valentine', label: "Valentine's", images: 3, roll: false },
   { id: 'easter', label: 'Easter', images: 10, roll: true },
-  { id: 'carnaval', label: 'Carnaval', images: 8, roll: true }
+  { id: 'carnaval', label: 'Carnival', images: 8, roll: true }
 ]
 
 const sources = () => (window as any).__seasonFx.container()?.particles.filter(() => true).map((p: any) => p.image?.source) ?? []
@@ -61,7 +61,7 @@ for (const season of SEASONS) {
 }
 
 test('icon seasons keep roughly the size of the old emoji, confetti stays small', async ({ page }) => {
-  for (const [label, min, max] of [['Halloween', 18, 34], ['Valentine', 18, 34], ['Easter', 18, 34], ['Carnaval', 6, 18]] as const) {
+  for (const [label, min, max] of [['Halloween', 18, 34], ["Valentine's", 18, 34], ['Easter', 18, 34], ['Carnival', 6, 18]] as const) {
     await pick(page, label)
     const { width } = await inspect(page)
     expect(Math.min(...width)).toBeGreaterThanOrEqual(min)
@@ -71,7 +71,7 @@ test('icon seasons keep roughly the size of the old emoji, confetti stays small'
 
 test('confetti is sparser than the snow', async ({ page }) => {
   const snow = (await inspect(page)).count
-  await pick(page, 'Carnaval')
+  await pick(page, 'Carnival')
   expect((await inspect(page)).count).toBeLessThan(snow / 2)
 })
 
@@ -79,7 +79,7 @@ test('a season downloads only its own images', async ({ page }) => {
   const chunks: string[] = []
   page.on('request', (request) => /\/(glyphs|art)\./.test(request.url()) && chunks.push(request.url().match(/\/(glyphs|art)\./)![1]!))
   await pick(page, 'Halloween')
-  await pick(page, 'Valentine')
+  await pick(page, "Valentine's")
   expect(chunks).toContain('art')
   expect(chunks).not.toContain('glyphs')
 })

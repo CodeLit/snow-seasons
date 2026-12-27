@@ -37,11 +37,11 @@ afterEach(() => {
 
 const last = () => looks.at(-1)!
 
-it('gives the piles the flake colour and the same hue a little deeper as their edge, for the automatic colours', async () => {
+it('gives the piles the flake colour (pale ice under the blue ones) and a deeper edge, for the automatic colours', async () => {
   document.body.style.background = 'rgb(255, 255, 255)'
   start()
   await flush()
-  expect(last()).toEqual(['color-mix(in srgb, #68ccfb 80%, #5b8fc7)', { colour: '#68ccfb', light: true }])
+  expect(last()).toEqual(['#a9d2ef', { colour: '#cfe6f9', light: true }])
   document.body.style.background = 'rgb(169, 200, 232)'
   fx!.refreshTokens()
   await flush()
@@ -50,6 +50,14 @@ it('gives the piles the flake colour and the same hue a little deeper as their e
   fx!.refreshTokens()
   await flush()
   expect(last()).toEqual(['color-mix(in srgb, #f8fafc 80%, #5b8fc7)', { colour: '#f8fafc', light: false }])
+})
+
+it('keeps a snow colour the page chose as it is, the default blue included', async () => {
+  document.body.style.background = 'rgb(255, 255, 255)'
+  document.documentElement.style.setProperty('--season-snow', '#b0def8')
+  start()
+  await flush()
+  expect(last()).toEqual(['color-mix(in srgb, #b0def8 80%, #5b8fc7)', { colour: '#b0def8', light: true }])
 })
 
 it('follows a snow colour the page chose, and lets the page choose the edge too', async () => {

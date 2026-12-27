@@ -16,7 +16,7 @@ describe('demo translations', () => {
 
   it('translates the copy rather than repeating English', () => {
     // Words that are the same in a language are allowed to match: "Halloween" everywhere, "Carnaval" in Spanish and Portuguese, "Page" in French.
-    const mayMatch = new Set(['halloween', 'carnaval', 'playground', 'pageHead', 'lookHead', 'codePanel'])
+    const mayMatch = new Set(['halloween', 'carnaval', 'playground', 'pageHead', 'lookHead', 'codePanel', 'cursorChip'])
     for (const { code } of LANGS.filter((l) => l.code !== 'en')) {
       const untranslated = keys.filter((k) => !mayMatch.has(k) && MESSAGES[code][k] === MESSAGES.en[k])
       expect(untranslated, code).toEqual([])

@@ -45,11 +45,11 @@ test('a free pointer pushes the flakes', async ({ page }) => {
 })
 
 // Every season shares the one interaction setup; the art seasons are built on another path (their own images and rest pieces), so a season picked after the load is pinned here.
-for (const season of ['Halloween', 'Valentine', 'Easter', 'Carnaval']) {
-  test(`a free pointer pushes the ${season} pieces too`, async ({ page }) => {
-    await page.getByRole('button', { name: new RegExp(season, 'i') }).first().click()
+for (const [season, name] of [['halloween', 'Halloween'], ['valentine', 'Valentine'], ['easter', 'Easter'], ['carnaval', 'Carnival']]) {
+  test(`a free pointer pushes the ${name} pieces too`, async ({ page }) => {
+    await page.getByRole('button', { name: new RegExp(name, 'i') }).first().click()
     await expect(page.locator('body > div[data-season-fx]')).toHaveCount(1)
-    await expect(page.locator(`body > div[data-season-fx="${season.toLowerCase()}"]`)).toHaveCount(1)
+    await expect(page.locator(`body > div[data-season-fx="${season}"]`)).toHaveCount(1)
     await expect.poll(() => hoverEnabled(page).catch(() => false)).toBe(true)
     expect(await shove(page)).toBeGreaterThan(20)
   })

@@ -4,6 +4,23 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-27
+
+### Changed
+
+- On a near-white page the piles are pale ice (`#cfe6f9`, edge `#a9d2ef`) under the sky-blue flakes, not the same saturated blue; they still stand out from white. A `--season-snow` the page chose is never swapped.
+- The default sky-blue flakes of a near-white page are paler, `#b0def8` instead of `#68ccfb` (1.4:1 on white, was 1.8:1), so the snow stays a background touch.
+- The default snow of a light page is white only where it shows well: the background needs a contrast of 1.4 against white (it was 1.25), so a light grey such as `#e2e8f0` now gets the sky blue and `#cbd5e1` and darker keep white.
+- Demo: the panel is compact enough to fit a 1440 by 900 screen without scrolling. The check boxes are toggle chips with a short label and the full text on hover, and the season list and "On by date" are one list: a chip previews its season, its calendar icon sets whether the date starts it.
+- Demo: the install snippet has a TS tab next to Vue, React and JS; the tabs mark the active one with a line and blue text only.
+- Demo: the page-colour swatches gain a lighter blue, and `#dbe2ec` moves to the grey row, where it belongs.
+- Demo: the texts are rewritten in all 12 languages. They no longer say the layer sits behind the page, selecting letters melts only those letters, the colour note covers the automatic white or blue, and the Carnival and Valentine's names read as holidays.
+
+### Fixed
+
+- Demo: a click on a colour swatch copies its hex and keeps the tip on screen for a moment ("#bcd4ee · Copied"), so the value can be read; it used to vanish at the click. The tip is one shared bubble that follows the page theme.
+- README: the layer sits over the content and lets clicks through, and the colours come from four custom properties, not three.
+
 ## [1.3.1] - 2026-12-27
 
 ### Added

@@ -480,7 +480,7 @@ test.describe('resting pieces in the other seasons', () => {
       return { pixels, coloured, mean: sum.map((v) => (pixels ? v / pixels : 0)) }
     })
 
-  for (const [name, hue] of [['Halloween', 'red'], ['Valentine', 'red'], ['Easter', 'any'], ['Carnaval', 'any']] as const) {
+  for (const [name, hue] of [['Halloween', 'red'], ["Valentine's", 'red'], ['Easter', 'any'], ['Carnival', 'any']] as const) {
     test(`${name} leaves its own pieces on the headings, not snow`, async ({ page }) => {
       await bootFast(page)
       await page.getByRole('button', { name }).evaluate((el) => (el as HTMLElement).click())

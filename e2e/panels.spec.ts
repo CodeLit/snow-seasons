@@ -19,7 +19,7 @@ test('the What is new section starts with the version in package.json, collapsed
   await expect(link).toHaveAttribute('rel', /noopener/)
 })
 
-test('the code panel shows Vue, React and plain JavaScript for the current settings', async ({ page }) => {
+test('the code panel shows Vue, React, JS and TS for the current settings', async ({ page }) => {
   await boot(page)
   const snippet = page.getByTestId('snippet')
   await page.getByTestId('cursor').uncheck()
@@ -29,6 +29,9 @@ test('the code panel shows Vue, React and plain JavaScript for the current setti
   await expect(snippet).toContainText('cursor={false}')
   await page.getByTestId('code-js').click()
   await expect(snippet).toContainText("import { createSeasonFx } from 'snow-seasons'")
+  await expect(snippet).toContainText('cursor: false')
+  await page.getByTestId('code-ts').click()
+  await expect(snippet).toContainText("import { createSeasonFx, type SeasonFxOptions } from 'snow-seasons'")
   await expect(snippet).toContainText('cursor: false')
   await page.getByTestId('code-vue').click()
   await expect(snippet).toContainText("from 'snow-seasons/vue'")

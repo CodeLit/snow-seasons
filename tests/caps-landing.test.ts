@@ -166,7 +166,7 @@ describe('flakes landing on headings', () => {
     // The page is dark, the heading sits on a light background: it gets the default for a light background (no painted colour counts as white).
     caps.setLook('#eee', { colour: '#123456', light: false })
     snowOn(flakes)
-    expect(ctx.fillStyle).toBe('#68ccfb')
+    expect(ctx.fillStyle).toBe('#cfe6f9')
     caps.stop()
   })
 

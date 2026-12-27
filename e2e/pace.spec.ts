@@ -79,7 +79,7 @@ test('the sideways drift at full intensity does not grow over two minutes', asyn
 
 test('the other seasons stay calmer than snow at the same level', async ({ page }) => {
   const snow = (await measure(page, 10)).down
-  for (const name of ['Halloween', 'Valentine', 'Easter', 'Carnaval']) {
+  for (const name of ['Halloween', "Valentine's", 'Easter', 'Carnival']) {
     await pick(page, name)
     await page.clock.runFor(10_000)
     const season = (await measure(page, 10)).down

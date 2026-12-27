@@ -72,7 +72,7 @@ test('a second switch in the middle of the first starts from where the flakes ar
   await switched(page)
   await page.clock.runFor(200)
   await page.evaluate(() => ((window as any).__old = (window as any).__seasonFx.container()))
-  await pick(page, 'Valentine')
+  await pick(page, "Valentine's")
   await switched(page)
   await page.clock.runFor(100)
 

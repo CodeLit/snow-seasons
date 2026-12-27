@@ -17,8 +17,8 @@ The flakes settle on the tops of your headings and build small drifts, up to 4 p
 confetti in the other seasons. The flakes glide round the mouse
 cursor and hold still the moment you grab the page.
 
-It is built on [tsParticles](https://github.com/tsparticles/tsparticles). The effect sits behind your content, so nothing you have
-built needs to change.
+It is built on [tsParticles](https://github.com/tsparticles/tsparticles). The layer lets every click and tap through, so nothing you
+have built needs to change.
 
 ## Install
 
@@ -222,7 +222,7 @@ A season you force with `season` or `?snow=1` ignores the list. An unknown name 
 
 ## Theme tokens
 
-The effect takes its colours from three CSS custom properties on `<html>`. Define them for light and dark and the flakes follow your theme.
+The effect takes its colours from four CSS custom properties on `<html>` (`--season-snow`, `--season-snow-rim`, `--season-snow-edge` and `--season-glow`). Define them for light and dark and the flakes follow your theme.
 
 ```css
 :root {
@@ -250,7 +250,7 @@ still read on a light page. It works in page mode and in a band.
 <SeasonFx area="band" :tokens="{ snow: ['#2563eb', '#7c3aed', '#fff'], snowRim: ['#1e3a8a', '#4c1d95', '#64748b'] }" />
 ```
 
-Missing tokens fall back to `#f8fafc` (snow) and `rgba(249, 115, 22, 0.25)` (glow); a missing edge is the first snow colour mixed a fifth of the way to a cool blue, so white snow gets a pale grey-blue edge, never a dark stroke. On a light page (the library reads the background behind the middle of the screen) a missing `snow` is chosen from that background: pure white `#ffffff` with no rim or shadow where white shows on it (contrast against white of 1.25 or more, e.g. a light grey or blue such as `#dbe2ec` or `#a9c8e8`), otherwise a pale sky blue `#68ccfb` (1.8:1 on white) with a deeper blue edge. A pile is the first snow colour of the page, whichever way it was chosen, and its edge is that colour a little deeper (`--season-snow-edge` overrides it); a heading whose own background is lighter or darker than the page's gets the automatic choice for its background instead. `--season-snow` (or the `snow` option) always overrides the automatic choice, and the choice is made again when the theme changes.
+Missing tokens fall back to `#f8fafc` (snow) and `rgba(249, 115, 22, 0.25)` (glow); a missing edge is the first snow colour mixed a fifth of the way to a cool blue, so white snow gets a pale grey-blue edge, never a dark stroke. On a light page (the library reads the background behind the middle of the screen) a missing `snow` is chosen from that background: pure white `#ffffff` with no rim or shadow where white shows on it (contrast against white of 1.4 or more, e.g. a grey or blue such as `#cbd5e1` or `#a9c8e8`), otherwise a pale sky blue `#b0def8` (1.4:1 on white). A pile is the first snow colour of the page, whichever way it was chosen, and its edge is that colour a little deeper (`--season-snow-edge` overrides it); under the automatic sky blue the pile is pale ice instead, `#cfe6f9` with an edge of `#a9d2ef`, because a pile in the flake blue reads as paint; a heading whose own background is lighter or darker than the page's gets the automatic choice for its background instead. `--season-snow` (or the `snow` option) always overrides the automatic choice, and the choice is made again when the theme changes.
 
 ### Where the layer sits
 
