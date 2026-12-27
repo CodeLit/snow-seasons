@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-27
+
 ### Added
 
 - Demo: a page background picker (blue, grey, white and dark swatches, or any colour). The text and the snow follow the colour.
