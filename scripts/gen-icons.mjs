@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const NAMES = ['bat', 'leaf', 'heart', 'flower']
+const NAMES = ['bat', 'heart', 'flower']
 const dir = fileURLToPath(new URL('../node_modules/@tabler/icons/icons/filled/', import.meta.url))
 const version = JSON.parse(readFileSync(fileURLToPath(new URL('../node_modules/@tabler/icons/package.json', import.meta.url)), 'utf8')).version
 

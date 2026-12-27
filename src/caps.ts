@@ -168,7 +168,7 @@ const noise = (n: number) => {
   return x - Math.floor(x)
 }
 /** Columns between two resting pieces. */
-const PIECE_STEP = 3
+const PIECE_STEP = 5
 
 /** The drift of a season that is not snow: pieces of its own art, tilted every which way along the run, instead of one smooth shape. */
 const lay = (ctx: CanvasRenderingContext2D, pile: Pile, pieces: Piece[]) => {

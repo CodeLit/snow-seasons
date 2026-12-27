@@ -6,6 +6,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Autumn (Halloween): a rolling leaf is never narrower than 35% of its size. It used to pass edge-on as a 1 px stroke for about 100 ms, around a seventh of the time. The roll is now a flip about the vertical axis that snaps over the edge-on stretch (a small updater next to `@tsparticles/updater-roll`).
+- Autumn (Halloween): the leaf is a whole leaf with a stem. The icon it used had a cut-out vein that split it into two crescents at 6 to 15 px.
+- Autumn, Valentine, Easter and Carnaval: the pieces lying on a heading are spaced one piece apart (every fifth column, not every third), so they no longer pile into tight clumps.
 - Selecting text melts only the snow on the selected letters. It used to melt the whole heading's pile, however little of it was selected. The columns under each text rect of the selection melt (on a wrapped heading, only the selected line's), the others keep their snow, letters that leave the selection while you drag stop melting and snow can settle on them again, and a selection across two headings melts each over its own letters.
 
 ### Changed

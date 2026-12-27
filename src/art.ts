@@ -21,11 +21,12 @@ const box = (width: number, height: number, inner: (color: string) => string) =>
 
 const SHAPES = {
   bat: icon('bat'),
-  leaf: icon('leaf'),
   heart: icon('heart'),
   flower: icon('flower'),
   petal: box(12, 20, (color) => `<ellipse cx="6" cy="10" rx="5" ry="9.5" fill="${color}"/>`),
   confetti: box(12, 8, (color) => `<rect width="12" height="8" rx="1" fill="${color}"/>`),
+  // The leaves are plain shapes: Tabler's filled leaf has a cut-out vein that splits it into a crescent at this size.
+  leaf: box(24, 24, (color) => `<path fill="${color}" d="M12 2C19 6 20 15 12 20C4 15 5 6 12 2ZM11.2 19h1.6v3.5h-1.6Z"/>`),
   // A maple leaf, drawn as a plain polygon: Tabler has no filled one.
   maple: box(24, 24, (color) => `<path fill="${color}" d="M12 2L14 6L17 5L16 9L20 8L18 11L21 13L15 14L14 18L13 22L11 22L10 18L9 14L3 13L6 11L4 8L8 9L7 5L10 6Z"/>`),
   ribbon: box(24, 4, (color) => `<rect width="24" height="4" rx="1.5" fill="${color}"/>`)

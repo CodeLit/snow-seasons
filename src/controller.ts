@@ -1,6 +1,7 @@
 import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { startBalls } from './balls.js'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
+import { loadFlip } from './flip.js'
 import { edgeOf, lightSnow, pageBehind } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
@@ -114,6 +115,7 @@ const defaultEngine = (): Promise<Engine> =>
   (engine ??= Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim'), import('@tsparticles/updater-roll')]).then(async ([{ tsParticles }, { loadSlim }, { loadRollUpdater }]) => {
     await loadSlim(tsParticles)
     await loadRollUpdater(tsParticles)
+    await loadFlip(tsParticles)
     return tsParticles as unknown as Engine
   }))
 

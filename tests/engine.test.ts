@@ -2,10 +2,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 // The real engine refuses `loadSlim` once a container has run, which silently left every restart with no flakes.
-const engine = vi.hoisted(() => ({ initialized: false, loads: 0, live: 0 }))
+const engine = vi.hoisted(() => ({ initialized: false, loads: 0, live: 0, updaters: [] as string[] }))
 
 vi.mock('@tsparticles/engine', () => ({
   tsParticles: {
+    pluginManager: {
+      register: async (load: (e: unknown) => void) => load({ pluginManager: { addParticleUpdater: (name: string) => engine.updaters.push(name) } })
+    },
     async load() {
       engine.initialized = true
       engine.loads++
@@ -59,6 +62,7 @@ it('registers the slim loaders once, so toggles, option changes and a second con
 
   expect(engine.loads).toBeGreaterThanOrEqual(4)
   expect(loadSlim).toHaveBeenCalledTimes(1)
+  expect(engine.updaters).toEqual(['flip'])
   fx.destroy()
   second.destroy()
 })

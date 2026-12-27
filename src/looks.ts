@@ -148,7 +148,7 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
       number: { value: counts.far, density: { enable: false } },
       shape: { type: 'image', options: { image: input.images } },
       rotate: { value: { min: 0, max: 360 }, direction: 'random', animation: { enable: true, speed: look.spin } },
-      ...(look.roll && { roll: { enable: true, mode: 'both', speed: { min: 12, max: 22 }, darken: { enable: false, value: 0 }, enlighten: { enable: false, value: 0 } } }),
+      ...(look.roll && { roll: { enable: true, mode: 'horizontal', speed: { min: 12, max: 22 }, darken: { enable: false, value: 0 }, enlighten: { enable: false, value: 0 } } }),
       opacity: { value: look.opacity },
       size: { value: scale(look[at].size, size) },
       move: {
