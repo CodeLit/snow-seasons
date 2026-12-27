@@ -58,6 +58,8 @@ export const de: Messages = {
   roofsChip: 'Dächer',
   keepChip: 'Behalten',
   bandChip: 'Streifen oben',
+  garlandChip: 'Girlande',
+  garland: 'Weihnachtsgirlande am oberen Rand',
   brandChip: 'Markenfarben',
   copy: 'Kopieren',
   copied: 'Kopiert',

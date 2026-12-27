@@ -58,6 +58,8 @@ export const uk: Messages = {
   roofsChip: 'Дахи',
   keepChip: 'Зберігати',
   bandChip: 'Смуга зверху',
+  garlandChip: 'Гірлянда',
+  garland: 'Новорічна гірлянда вздовж верхнього краю',
   brandChip: 'Фірмові кольори',
   copy: 'Копіювати',
   copied: 'Скопійовано',

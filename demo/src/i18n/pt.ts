@@ -58,6 +58,8 @@ export const pt: Messages = {
   roofsChip: 'Telhados',
   keepChip: 'Manter',
   bandChip: 'Faixa no topo',
+  garlandChip: 'Guirlanda',
+  garland: 'Guirlanda de Natal no topo',
   brandChip: 'Cores da marca',
   copy: 'Copiar',
   copied: 'Copiado',

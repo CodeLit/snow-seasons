@@ -2,6 +2,7 @@ import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { startBalls } from './balls.js'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { loadFlip } from './flip.js'
+import { hangGarland, type Garland } from './garland.js'
 import { lightSnow, pageBehind, pileOf } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
@@ -39,6 +40,12 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   bandAnchor?: string
   /** `z-index` of the flake layer. Default 40: over the page's content, whatever opaque backgrounds it has. It never takes the pointer. */
   zIndex?: number
+  /**
+   * A string of lights along the top edge at Christmas. `true` hangs it on the page, a CSS selector inside that element (a header, a top
+   * bar), `false` leaves it out. It goes with mute, the season and reduced motion, and its colours are `--season-garland-wire`, `-red`,
+   * `-gold`, `-pine` and `-brand`. Default true.
+   */
+  garland?: boolean | string
   /** Heading piles at Christmas. Default true. Off in a band, which does not cover the headings. */
   piles?: boolean
   /**
@@ -96,29 +103,34 @@ export interface SeasonFx {
   destroy(): void
 }
 
-const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowRim: '--season-snow-rim', snowEdge: '--season-snow-edge', glow: '--season-glow' }
+const TOKEN_VARS: Record<keyof Tokens, string> = { snow: '--season-snow', snowRim: '--season-snow-rim', snowEdge: '--season-snow-edge', glow: '--season-glow', bat: '--season-bat', pumpkin: '--season-pumpkin', pumpkinFace: '--season-pumpkin-face', dusk: '--season-dusk' }
 const TOKEN_FALLBACK = { snow: '#f8fafc', snowRim: '', glow: 'rgba(249, 115, 22, 0.25)' }
+const SPOOKY_FALLBACK = {
+  light: { bat: '#3b1d5e', pumpkin: '#ea580c', pumpkinFace: '#431407', dusk: 'rgba(88, 28, 135, 0.08)' },
+  dark: { bat: '#a78bfa', pumpkin: '#fb923c', pumpkinFace: '#fef08a', dusk: 'rgba(76, 29, 149, 0.18)' }
+}
 const BAND_HEIGHT = 240
 // Transparent at the top and over the last fifth, so flakes ease in and are gone before the text below.
 const BAND_MASK = 'linear-gradient(to bottom, transparent, #000 12%, #000 80%, transparent)'
 
-type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; pile: string; glow: string; light: boolean }
+type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; pile: string; glow: string; light: boolean } & Pick<Tokens, 'bat' | 'pumpkin' | 'pumpkinFace' | 'dusk'>
 // A CSS value is one colour or a comma-separated list; commas inside rgb( ) or hsl( ) do not split it.
 const colours = (value: string | string[] | undefined): string[] =>
   (Array.isArray(value) ? value : (value ?? '').split(/,(?![^(]*\))/)).map((c) => c.trim()).filter(Boolean)
 const DEFAULT_SELECTOR = 'main h1, main h2'
 const THEME_ATTRS = ['class', 'style', 'data-theme', 'data-color-mode']
 
-type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; container?: Container; caps?: Caps; season: Season; wide: boolean; pace?: number; stopMorph?: () => void }
+type Layer = { host: HTMLElement; canvasHost: HTMLElement; sky?: HTMLElement; container?: Container; caps?: Caps; season: Season; wide: boolean; pace?: number; stopMorph?: () => void }
 type Stored = { intensity?: number; level?: number; muted?: boolean }
 
 let engine: Promise<Engine> | undefined
 // Loaded once, and only when a season is running: the engine is a separate chunk, requested at once so the snow starts with the page.
 const defaultEngine = (): Promise<Engine> =>
-  (engine ??= Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim'), import('@tsparticles/updater-roll')]).then(async ([{ tsParticles }, { loadSlim }, { loadRollUpdater }]) => {
+  (engine ??= Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim'), import('@tsparticles/updater-roll'), import('./spooky.js')]).then(async ([{ tsParticles }, { loadSlim }, { loadRollUpdater }, { loadSpooky }]) => {
     await loadSlim(tsParticles)
     await loadRollUpdater(tsParticles)
     await loadFlip(tsParticles)
+    await loadSpooky(tsParticles)
     return tsParticles as unknown as Engine
   }))
 
@@ -129,7 +141,7 @@ let latest: SeasonFx | undefined
 export const latestSeasonFx = (): SeasonFx | undefined => latest
 
 export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
-  let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, melt: true, keepPiles: 'session' as false | KeepMode, pileSelector: DEFAULT_SELECTOR, urlOverride: true, zIndex: DEFAULT_Z_INDEX, ...input }
+  let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, garland: true as boolean | string, melt: true, keepPiles: 'session' as false | KeepMode, pileSelector: DEFAULT_SELECTOR, urlOverride: true, zIndex: DEFAULT_Z_INDEX, ...input }
   const storageKey = input.storageKey ?? 'seasonFx'
   const loadEngine = input.loadEngine ?? defaultEngine
 
@@ -163,7 +175,8 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const snow = colours(pick('snow'))
     // The piles are the first flake colour (pale ice under the default blue); their edge is the same hue a little deeper, unless the page set one.
     const pile = pileOf(snow[0]!, Boolean(given('snow')))
-    return { snow, snowRim: colours(pick('snowRim')), snowEdge: String(given('snowEdge') || pile.edge), pile: pile.body, glow: String(pick('glow')), light }
+    const spooky = (key: keyof typeof SPOOKY_FALLBACK.light) => String(given(key) || SPOOKY_FALLBACK[light ? 'light' : 'dark'][key])
+    return { snow, snowRim: colours(pick('snowRim')), snowEdge: String(given('snowEdge') || pile.edge), pile: pile.body, glow: String(pick('glow')), light, bat: spooky('bat'), pumpkin: spooky('pumpkin'), pumpkinFace: spooky('pumpkinFace'), dusk: spooky('dusk') }
   }
   let tokens = resolveTokens()
   const snowLook = () => ({ colour: tokens.pile, light: tokens.light })
@@ -223,10 +236,27 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     return host
   }
 
-  const glowOf = (color: string) => {
-    const glow = document.createElement('div')
-    glow.style.cssText = `position:absolute;inset:auto 0 0;height:20vh;background:linear-gradient(to top,${color},transparent)`
-    return glow
+  // Halloween's evening: an orange glow rising from the bottom edge and a faint dusk falling from the top.
+  const eveningSky = () => `linear-gradient(to top,${tokens.glow},transparent 30vh),linear-gradient(to bottom,${tokens.dusk},transparent 70%)`
+  const eveningOf = () => {
+    const sky = document.createElement('div')
+    sky.dataset.seasonSky = ''
+    sky.style.cssText = 'position:absolute;inset:0'
+    sky.style.background = eveningSky()
+    return sky
+  }
+
+  let garland: (Garland & { key: string }) | undefined
+  const wanted = () => (running() && !reducedQuery.matches ? resolveSeason() : null)
+  // Apart from the flake layer: it needs no engine, and it may hang inside the page's own element.
+  const syncGarland = (season: Season | null, fade: boolean) => {
+    const into = typeof options.garland === 'string' ? options.garland : undefined
+    const key = season === 'christmas' && options.garland ? `${into}|${options.zIndex}` : undefined
+    if (key === garland?.key) return
+    garland?.remove(fade ? FADE_MS : 0)
+    garland = undefined
+    if (!key) return
+    garland = { ...hangGarland(into, options.zIndex, tokens.light, fade ? FADE_MS : 0), key }
   }
 
   // Each season's images are a chunk of their own: a page only downloads the season it is in.
@@ -244,7 +274,8 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       size: options.size,
       speed: options.speed * layer.pace,
       cursor: options.cursor,
-      hover: Boolean(gate?.allowed())
+      hover: Boolean(gate?.allowed()),
+      spooky: tokens
     })
   }
 
@@ -254,12 +285,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const canvasHost = document.createElement('div')
     canvasHost.style.cssText = 'position:absolute;inset:0'
     const layer: Layer = { host: makeHost(season, fade), canvasHost, season, wide: window.innerWidth >= WIDE_FROM }
-    if (season === 'halloween') layer.host.append((layer.glow = glowOf(tokens.glow)))
+    if (season === 'halloween') layer.host.append((layer.sky = eveningOf()))
     layer.host.append(canvasHost)
     gate ??= createHoverGate(applyHover)
     const container = await tsParticles.load({ element: canvasHost, options: await optionsFor(layer) })
     // Awaited before the staleness check below, so a switch made meanwhile cannot leave piles behind.
-    const rest = season === 'christmas' ? undefined : (await import('./art.js')).restSources(season)
+    const rest = season === 'christmas' ? undefined : (await import('./art.js')).artSources(season)
     if (mine !== run || !container) {
       container?.destroy()
       layer.host.remove()
@@ -292,14 +323,14 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const want = groupCounts(layer.season, layer.wide, countFactor())
     // A flake that was just destroyed stays in the list until the engine's next frame.
     const alive = container.particles.filter((p) => !p.destroyed)
-    const near = alive.filter((p) => p.group === 'near').length
-    const have = { near, far: alive.length - near }
-    for (const [name, group] of [['far', undefined], ['near', 'near']] as const) {
-      for (let i = have[name]; i < want[name]; i++) {
+    for (const name of ['far', 'near', 'bat', 'pumpkin'] as const) {
+      const group = name === 'far' ? undefined : name
+      const have = alive.filter((p) => p.group === group).length
+      for (let i = have; i < want[name]; i++) {
         // Without the group's own options a new near flake would be born with the far ones' size, opacity and speed.
         container.particles.addParticle({ x: Math.random() * container.canvas.size.width, y: 0 }, group && container.actualOptions.particles.groups[group], group)
       }
-      if (have[name] > want[name]) container.particles.removeQuantity(have[name] - want[name], group)
+      if (have > want[name]) container.particles.removeQuantity(have - want[name], group)
     }
   }
 
@@ -312,7 +343,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     if (ratio === 1) return
     layer.pace *= ratio
     const { move, groups } = container.actualOptions.particles
-    for (const target of [move, groups.near?.move]) {
+    for (const target of [move, ...Object.values(groups).map((group) => group?.move)]) {
       if (target) target.speed = typeof target.speed === 'number' ? target.speed * ratio : { min: target.speed.min * ratio, max: target.speed.max * ratio }
     }
     for (const p of container.particles.filter((q) => !q.destroyed)) p.retina.moveSpeed *= ratio
@@ -321,7 +352,8 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   // Reconciles the screen with the wanted state. Every call supersedes the ones before it, including a load still in flight.
   const sync = (fade: boolean) => {
     const mine = ++run
-    const season = running() && !reducedQuery.matches ? resolveSeason() : null
+    const season = wanted()
+    syncGarland(season, fade && !reducedQuery.matches)
     // A rebuild before the last one has loaded keeps the spots it already has.
     if (!season) carry = undefined
     else if (current?.container) carry = snapshot(current.container)
@@ -335,8 +367,9 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const layer = current
     if (!layer?.container) return
     layer.caps?.setLook(tokens.snowEdge, snowLook())
-    if (layer.glow) layer.glow.style.background = `linear-gradient(to top,${tokens.glow},transparent)`
-    if (layer.season !== 'christmas') return
+    if (layer.sky) layer.sky.style.background = eveningSky()
+    // Only the seasons whose pieces take their colours from the tokens.
+    if (layer.season !== 'christmas' && layer.season !== 'halloween') return
     const mine = run
     const spots = layer.container.particles.filter(() => true).map((p) => ({ x: p.position.x, y: p.position.y }))
     layer.container.destroy()
@@ -353,6 +386,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const next = resolveTokens()
     if (JSON.stringify(next) === JSON.stringify(tokens)) return
     tokens = next
+    garland?.paint(tokens.light)
     void recolour()
   }
 
@@ -443,6 +477,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
       // The list is compared by content: a framework hands over a new array on every render.
       if (looks.some((k) => before[k] !== options[k]) || JSON.stringify(before.seasons) !== JSON.stringify(options.seasons)) sync(resolveSeason() !== current?.season)
+      if (before.garland !== options.garland) syncGarland(wanted(), !reducedQuery.matches)
       tell()
     },
     refreshTokens,
@@ -453,6 +488,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       if (current) destroyLayer(current)
       current = undefined
       fading.forEach(destroyLayer)
+      garland?.remove()
       gate?.stop()
       watchTheme.disconnect()
       reducedQuery.removeEventListener('change', onReduced)

@@ -2,6 +2,7 @@ import type { Container, Particle } from '@tsparticles/engine'
 import type { Source } from './art.js'
 import type { Ground } from './balls.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
+import { DECOR } from './looks.js'
 import { behind, pileFill } from './page.js'
 import { keysOf, load, resample, save, type KeepMode } from './keep.js'
 import { COLUMN, PILE_CAP, ROOF_CAP, capFor, deposit, landingColumn, outline, snowColumnAt, surfaceOf, type PileMax, type Run } from './pile.js'
@@ -492,7 +493,7 @@ export const startCaps = (
     const live = [...piles.values()].filter(onScreen)
     if (!live.length) return
     const ratio = container.retina.pixelRatio
-    container.particles.filter(() => true).forEach((particle) => settle(container, particle, ratio, live))
+    container.particles.filter((p) => !DECOR.has(p.group)).forEach((particle) => settle(container, particle, ratio, live))
     if (!rest) live.filter((pile) => now >= pile.chunkAt).forEach((pile) => shed(container, pile, now))
     live.filter((pile) => pile.dirty && now - pile.drawnAt >= REDRAW_MS).forEach(paint)
   }

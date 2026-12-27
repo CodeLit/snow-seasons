@@ -1,4 +1,5 @@
 import type { Container } from '@tsparticles/engine'
+import { DECOR } from './looks.js'
 
 /** Where a flake was and how it moved, so the next season's flake can carry on from there. */
 export interface Spot {
@@ -11,7 +12,7 @@ export interface Spot {
 
 export const snapshot = (container: Container): Spot[] =>
   container.particles
-    .filter((p) => !p.destroyed)
+    .filter((p) => !p.destroyed && !DECOR.has(p.group))
     .map((p) => ({ x: p.position.x, y: p.position.y, vx: p.velocity.x, vy: p.velocity.y, speed: p.retina.moveSpeed }))
 
 /**
@@ -20,7 +21,7 @@ export const snapshot = (container: Container): Spot[] =>
  */
 export const carryOver = (container: Container, from: Spot[], ms: number, now: () => number = Date.now): (() => void) => {
   const pairs = container.particles
-    .filter((p) => !p.destroyed)
+    .filter((p) => !p.destroyed && !DECOR.has(p.group))
     .slice(0, from.length)
     .map((p, i) => ({ p, was: from[i]!, to: p.retina.moveSpeed }))
   for (const { p, was } of pairs) {

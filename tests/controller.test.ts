@@ -23,7 +23,7 @@ const makeEngine = (delay = 0) => {
     async load({ options }: { options: ISourceOptions }) {
       for (let i = 0; i < delay; i++) await Promise.resolve()
       const total = (options.particles!.number as { value: number }).value
-      const near = (options.particles!.groups as { near?: { number: { value: number } } } | undefined)?.near?.number.value ?? 0
+      const groups = Object.entries((options.particles!.groups ?? {}) as Record<string, { number: { value: number } }>)
       type Flake = { group?: string; position: { x: number; y: number }; velocity: { x: number; y: number }; retina: { moveSpeed: number }; interactivity: { events: { onHover: { enable: boolean } } } }
       const list: Flake[] = []
       const add = (group?: string, at?: { x: number; y: number }) => {
@@ -31,8 +31,8 @@ const makeEngine = (delay = 0) => {
         list.push(flake)
         return flake
       }
-      for (let i = 0; i < near; i++) add('near')
-      for (let i = near; i < total; i++) add()
+      for (const [name, group] of groups) for (let i = 0; i < group.number.value; i++) add(name)
+      for (let i = list.length; i < total; i++) add()
       const container = {
         options,
         destroyed: false,
@@ -90,7 +90,7 @@ const installMedia = () => {
   }
 }
 
-const hosts = () => document.body.querySelectorAll('div[aria-hidden="true"]').length
+const hosts = () => document.body.querySelectorAll('div[data-season-fx]').length
 const flush = () => vi.advanceTimersByTimeAsync(0)
 const fade = () => vi.advanceTimersByTimeAsync(FADE_MS)
 const flakesIn = (live: Set<Fake>) => [...live].reduce((sum, c) => sum + c.particles.filter(() => true).length, 0)
@@ -131,14 +131,14 @@ describe('window', () => {
     const engine = makeEngine()
     start(engine)
     await flush()
-    const host = document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
+    const host = document.body.querySelector<HTMLElement>('div[data-season-fx]')!
     expect(host.style.zIndex).toBe('40')
     expect(host.style.pointerEvents).toBe('none')
     expect(host.style.position).toBe('fixed')
 
     fx!.setOptions({ zIndex: 5 })
     await flush()
-    expect([...document.body.querySelectorAll<HTMLElement>('div[aria-hidden="true"]')].some((h) => h.style.zIndex === '5')).toBe(true)
+    expect([...document.body.querySelectorAll<HTMLElement>('div[data-season-fx]')].some((h) => h.style.zIndex === '5')).toBe(true)
   })
 
   it('tells its listeners about level, mute and option changes, and keeps the due season while muted', async () => {
@@ -221,7 +221,7 @@ describe('on/off switch', () => {
     const engine = makeEngine()
     start(engine)
     await flush()
-    const host = document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
+    const host = document.body.querySelector<HTMLElement>('div[data-season-fx]')!
     fx!.setMuted(true)
     expect(host.style.opacity).toBe('0')
     expect(host.style.transition).toContain(`${FADE_MS}ms`)
@@ -238,7 +238,7 @@ describe('on/off switch', () => {
     await flush()
     fx!.setOptions({ density: 2 })
     await flush()
-    const host = document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
+    const host = document.body.querySelector<HTMLElement>('div[data-season-fx]')!
     expect(host.style.opacity).toBe('1')
     fx!.setMuted(true)
     expect(host.style.opacity).toBe('0')
@@ -686,7 +686,7 @@ describe('destroy', () => {
 })
 
 describe('band', () => {
-  const host = () => document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
+  const host = () => document.body.querySelector<HTMLElement>('div[data-season-fx]')!
 
   it('is a strip of bandHeight at the top of the page that fades out before its bottom edge, with no piles', async () => {
     const engine = makeEngine()
@@ -749,5 +749,93 @@ describe('brand colours', () => {
     await flush()
     const images = ((engine.all[0]!.options.particles!.shape as unknown as { options: { image: { src: string }[] } }).options.image).map((i) => decodeURIComponent(i.src))
     expect(images.filter((svg) => svg.includes('fill="#08f" stroke="#04a"'))).toHaveLength(6)
+  })
+})
+
+describe('halloween', () => {
+  const groups = (live: Set<Fake>) =>
+    [...live][0]!.particles.filter(() => true).reduce<Record<string, number>>((n, p) => ({ ...n, [p.group ?? 'leaf']: (n[p.group ?? 'leaf'] ?? 0) + 1 }), {})
+
+  it('flies a few bats and pumpkins among the leaves, and keeps the shares when the level moves', async () => {
+    const engine = makeEngine()
+    start(engine, { season: 'halloween' })
+    await flush()
+    expect(groups(engine.live)).toEqual({ leaf: 18, bat: 5, pumpkin: 3 })
+    fx!.setIntensity(1)
+    expect(groups(engine.live)).toEqual({ leaf: 36, bat: 10, pumpkin: 6 })
+    fx!.setIntensity(0.5)
+    expect(groups(engine.live)).toEqual({ leaf: 18, bat: 5, pumpkin: 3 })
+  })
+
+  it('colours bats and pumpkins from the page, rebuilding them when the colours change', async () => {
+    document.documentElement.style.setProperty('--season-bat', '#111111')
+    const engine = makeEngine()
+    start(engine, { season: 'halloween' })
+    await flush()
+    const bat = () => (engine.all.at(-1)!.options.particles!.groups as any).bat.shape.options.bat.color
+    expect(bat()).toBe('#111111')
+    document.documentElement.style.setProperty('--season-bat', '#222222')
+    fx!.refreshTokens()
+    await flush()
+    expect(bat()).toBe('#222222')
+    expect(engine.live.size).toBe(1)
+  })
+})
+
+describe('garland', () => {
+  const garlands = () => [...document.querySelectorAll<HTMLElement>('[data-season-garland]')]
+
+  it('hangs along the top at Christmas only, without waiting for the engine', async () => {
+    start(makeEngine())
+    expect(garlands()).toHaveLength(1)
+    expect(garlands()[0]!.parentElement).toBe(document.body)
+    expect(garlands()[0]!.style.position).toBe('fixed')
+    expect(garlands()[0]!.style.pointerEvents).toBe('none')
+    fx!.setOptions({ season: 'easter' })
+    await fade()
+    expect(garlands()).toHaveLength(0)
+    fx!.setOptions({ season: 'christmas' })
+    expect(garlands()).toHaveLength(1)
+  })
+
+  it('goes with mute and comes back, and is gone with destroy', async () => {
+    start(makeEngine())
+    await flush()
+    fx!.setMuted(true)
+    await fade()
+    expect(garlands()).toHaveLength(0)
+    fx!.setMuted(false)
+    expect(garlands()).toHaveLength(1)
+    fx!.destroy()
+    expect(garlands()).toHaveLength(0)
+  })
+
+  it('is left out with `garland: false` and under reduced motion', async () => {
+    start(makeEngine(), { garland: false })
+    expect(garlands()).toHaveLength(0)
+    fx!.setOptions({ garland: true })
+    expect(garlands()).toHaveLength(1)
+    setMedia('(prefers-reduced-motion: reduce)', true)
+    expect(garlands()).toHaveLength(0)
+  })
+
+  it('hangs inside the named element and gives it its own position back', async () => {
+    // happy-dom has no default `position`; a browser computes `static`.
+    document.body.innerHTML = '<style>header { position: static }</style><header></header>'
+    const header = document.querySelector('header')!
+    start(makeEngine(), { garland: 'header' })
+    expect(garlands()[0]!.parentElement).toBe(header)
+    expect(header.style.position).toBe('relative')
+    fx!.setOptions({ garland: false })
+    await fade()
+    expect(garlands()).toHaveLength(0)
+    expect(header.style.position).toBe('')
+  })
+
+  it('falls back to the top of the page when the element is missing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    start(makeEngine(), { garland: '#nowhere' })
+    expect(garlands()[0]!.parentElement).toBe(document.body)
+    expect(warn).toHaveBeenCalled()
   })
 })

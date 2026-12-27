@@ -19,7 +19,8 @@ describe('buildOptions', () => {
 
   it.each(ART_SEASONS)('%s tumbles through roll only where its look says so', (season) => {
     const particles = buildOptions({ ...input, season }).particles as any
-    expect(particles.rotate.animation.enable).toBe(true)
+    // Hearts stay upright, the rest turn as they fall.
+    expect(particles.rotate.animation.enable).toBe(season !== 'valentine')
     expect(particles.roll?.enable ?? false).toBe(ART_LOOKS[season].roll)
   })
 

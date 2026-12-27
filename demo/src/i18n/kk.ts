@@ -58,6 +58,8 @@ export const kk: Messages = {
   roofsChip: 'Төбелер',
   keepChip: 'Сақтау',
   bandChip: 'Жоғарғы жолақ',
+  garlandChip: 'Гирлянда',
+  garland: 'Беттің жоғарғы жағындағы жаңажылдық гирлянда',
   brandChip: 'Бренд түстері',
   copy: 'Көшіру',
   copied: 'Көшірілді',

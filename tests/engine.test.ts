@@ -2,12 +2,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 // The real engine refuses `loadSlim` once a container has run, which silently left every restart with no flakes.
-const engine = vi.hoisted(() => ({ initialized: false, loads: 0, live: 0, updaters: [] as string[] }))
+const engine = vi.hoisted(() => ({ initialized: false, loads: 0, live: 0, updaters: [] as string[], shapes: [] as string[] }))
 
 vi.mock('@tsparticles/engine', () => ({
   tsParticles: {
     pluginManager: {
-      register: async (load: (e: unknown) => void) => load({ pluginManager: { addParticleUpdater: (name: string) => engine.updaters.push(name) } })
+      register: async (load: (e: unknown) => void) =>
+        load({ pluginManager: { addParticleUpdater: (name: string) => engine.updaters.push(name), addShape: (names: string[]) => engine.shapes.push(...names) } })
     },
     async load() {
       engine.initialized = true
@@ -35,6 +36,7 @@ vi.mock('@tsparticles/updater-roll', () => ({ loadRollUpdater: vi.fn(async () =>
 const { loadSlim } = await import('@tsparticles/slim')
 const { createSeasonFx } = await import('../src/controller')
 await import('../src/glyphs')
+await import('../src/spooky')
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -63,6 +65,7 @@ it('registers the slim loaders once, so toggles, option changes and a second con
   expect(engine.loads).toBeGreaterThanOrEqual(4)
   expect(loadSlim).toHaveBeenCalledTimes(1)
   expect(engine.updaters).toEqual(['flip'])
+  expect(engine.shapes).toEqual(['bat', 'pumpkin'])
   fx.destroy()
   second.destroy()
 })

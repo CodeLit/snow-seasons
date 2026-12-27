@@ -5,7 +5,7 @@ import { SeasonFx } from 'snow-seasons/vue'
 import { siGithub, siJavascript, siNpm, siReact, siTypescript, siVuedotjs } from 'simple-icons'
 import {
   CalendarCheck, CalendarDays, CalendarOff, Check, Circle, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
-  LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sparkles, Sun, SunMoon, TextCursorInput, Volume2, VolumeX, Wind, Zap
+  LayoutPanelTop, Lightbulb, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sparkles, Sun, SunMoon, TextCursorInput, Volume2, VolumeX, Wind, Zap
 } from 'lucide-vue-next'
 import changelog from '../../CHANGELOG.md?raw'
 import { DEFAULT_BG, SWATCHES, paintPage, toneOf, type Tone } from './background'
@@ -56,6 +56,7 @@ const pileStop = ref(0)
 const pileMax = computed(() => PILE_STOPS[pileStop.value] ?? PILE_STOPS[0])
 const cursor = ref(true)
 const piles = ref(true)
+const garland = ref(true)
 const melt = ref(true)
 const meltHover = ref(false)
 const meltSelect = ref(true)
@@ -81,7 +82,7 @@ const section = ref<(typeof SECTIONS)[number]['id']>('season')
 
 // Every panel control survives a reload: the season in the URL, level and mute in the package's own storage, the rest here.
 const PANEL_KEY = 'seasonFxDemoPanel'
-const panel = { section, onDate, theme, bg, brand, density, size, speed, pileStop, cursor, piles, melt, meltHover, meltSelect, snowballs, keep, roofs, band, framework }
+const panel = { section, onDate, theme, bg, brand, density, size, speed, pileStop, cursor, piles, garland, melt, meltHover, meltSelect, snowballs, keep, roofs, band, framework }
 try {
   const saved = JSON.parse(localStorage.getItem(PANEL_KEY) ?? '{}')
   for (const [key, state] of Object.entries(panel)) if (typeof saved[key] === typeof state.value) state.value = saved[key]
@@ -139,6 +140,7 @@ const settings = computed(() => {
   if (pileStop.value) list.push(['pileMax', typeof pileMax.value === 'number' ? String(pileMax.value) : "'infinite'"])
   if (!cursor.value) list.push(['cursor', 'false'])
   if (!piles.value) list.push(['piles', 'false'])
+  if (!garland.value) list.push(['garland', 'false'])
   if (snowballs.value) list.push(['snowballs', 'true'])
   if (meltValue.value !== true) list.push(['melt', JSON.stringify(meltValue.value).replaceAll('"', "'")])
   if (!keep.value) list.push(['keepPiles', 'false'])
@@ -201,7 +203,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :speed="speed" :pile-max="pileStop ? pileMax : undefined" :cursor="cursor" :piles="piles" :snowballs="snowballs" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :speed="speed" :pile-max="pileStop ? pileMax : undefined" :cursor="cursor" :piles="piles" :garland="garland" :snowballs="snowballs" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -272,6 +274,10 @@ const copy = async () => {
                 <component :is="onDate.includes(id) ? CalendarCheck : CalendarOff" class="ico" aria-hidden="true" />
               </label>
             </div>
+            <label class="chip" :data-tip="t.garland">
+              <input v-model="garland" type="checkbox" data-testid="garland" />
+              <Lightbulb class="ico" aria-hidden="true" />{{ t.garlandChip }}
+            </label>
           </div>
         </section>
 
