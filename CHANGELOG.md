@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-27
+
 ### Fixed
 
 - The garland carries the class `season-fx-garland` next to its `data-season-garland` attribute, so a probe by class finds it. It is hung on every load at Christmas, also when the particle engine never loads.
