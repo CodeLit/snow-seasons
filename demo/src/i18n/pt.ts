@@ -42,6 +42,7 @@ export const pt: Messages = {
   melt: 'Clique em um floco para derretê-lo',
   meltHover: 'Derreter ao passar o mouse',
   meltSelect: 'Selecionar texto derrete a neve',
+  snowballs: 'Bolas de neve: pressione a neve e arraste',
   whatsNew: "Novidades",
   changelogLink: "Histórico completo",
   keepPiles: 'Manter a neve ao recarregar',

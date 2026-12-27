@@ -41,6 +41,7 @@ export const en = {
   melt: 'Click a flake to melt it',
   meltHover: 'Melt on hover',
   meltSelect: 'Selecting text melts the snow',
+  snowballs: 'Snowballs: press the snow and drag',
   whatsNew: "What's new",
   changelogLink: "Full changelog",
   keepPiles: 'Keep snow on reload',

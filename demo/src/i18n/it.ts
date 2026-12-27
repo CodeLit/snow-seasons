@@ -42,6 +42,7 @@ export const it: Messages = {
   melt: 'Clicca un fiocco per scioglierlo',
   meltHover: 'Sciogli al passaggio',
   meltSelect: 'Selezionare il testo scioglie la neve',
+  snowballs: 'Palle di neve: premi la neve e trascina',
   whatsNew: "Novità",
   changelogLink: "Changelog completo",
   keepPiles: 'Mantieni la neve al ricaricamento',

@@ -42,6 +42,7 @@ export const uk: Messages = {
   melt: 'Клік по сніжинці розтоплює її',
   meltHover: 'Танути від курсора',
   meltSelect: 'Виділення розтоплює сніг',
+  snowballs: 'Сніжки: натиснути на сніг і тягнути',
   whatsNew: "Що нового",
   changelogLink: "Увесь журнал змін",
   keepPiles: 'Зберігати сніг після оновлення',

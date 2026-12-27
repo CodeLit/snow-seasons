@@ -36,7 +36,7 @@ describe('SeasonFx', () => {
   it('starts the controller on mount with the props and reports its state once', () => {
     const { emitted } = mount({ season: 'easter', density: 2, storageKey: 'k' })
     const options = fake.create.mock.calls[0]![0] as Record<string, unknown>
-    expect(options).toMatchObject({ season: 'easter', density: 2, storageKey: 'k', area: 'page', bandHeight: 240, piles: true, melt: true, cursor: true })
+    expect(options).toMatchObject({ season: 'easter', density: 2, storageKey: 'k', area: 'page', bandHeight: 240, piles: true, snowballs: false, melt: true, cursor: true })
     expect(emitted).toEqual({ intensity: [0.5], muted: [false] })
   })
 

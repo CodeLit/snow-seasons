@@ -42,6 +42,7 @@ export const ja: Messages = {
   melt: '雪をクリックして溶かす',
   meltHover: 'ホバーで溶かす',
   meltSelect: 'テキスト選択で雪を溶かす',
+  snowballs: '雪玉：雪を押してドラッグ',
   whatsNew: "更新情報",
   changelogLink: "変更履歴の全文",
   keepPiles: '再読み込み後も雪を残す',

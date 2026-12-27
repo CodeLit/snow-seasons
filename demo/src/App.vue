@@ -4,7 +4,7 @@ import { SEASONS, type MeltOption, type Season, type SeasonList } from 'snow-sea
 import { SeasonFx } from 'snow-seasons/vue'
 import { siGithub, siNpm } from 'simple-icons'
 import {
-  CalendarDays, Check, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
+  CalendarDays, Check, Circle, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
   LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sparkles, Sun, SunMoon, TextCursorInput, Volume2, VolumeX, Wind, Zap
 } from 'lucide-vue-next'
 import changelog from '../../CHANGELOG.md?raw'
@@ -45,6 +45,7 @@ const piles = ref(true)
 const melt = ref(true)
 const meltHover = ref(false)
 const meltSelect = ref(true)
+const snowballs = ref(true)
 // The shortest `melt` value for the three toggles: the default and the 0.x forms where they say the same thing, else the list.
 const meltValue = computed<MeltOption>(() => {
   const on = (['click', 'hover', 'select'] as const).filter((k) => ({ click: melt.value, hover: meltHover.value, select: meltSelect.value })[k])
@@ -77,6 +78,7 @@ const settings = computed(() => {
   if (speed.value !== 1) list.push(['speed', String(speed.value)])
   if (!cursor.value) list.push(['cursor', 'false'])
   if (!piles.value) list.push(['piles', 'false'])
+  if (snowballs.value) list.push(['snowballs', 'true'])
   if (meltValue.value !== true) list.push(['melt', JSON.stringify(meltValue.value).replaceAll('"', "'")])
   if (!keep.value) list.push(['keepPiles', 'false'])
   if (roofs.value) list.push(['roofs', "'.card'"])
@@ -122,7 +124,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :snowballs="snowballs" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -203,6 +205,7 @@ const copy = async () => {
           <label class="check"><input v-model="melt" type="checkbox" data-testid="melt" /><Droplets class="ico" aria-hidden="true" />{{ t.melt }}</label>
           <label class="check"><input v-model="meltHover" type="checkbox" data-testid="melt-hover" /><Wind class="ico" aria-hidden="true" />{{ t.meltHover }}</label>
           <label class="check"><input v-model="meltSelect" type="checkbox" data-testid="melt-select" /><TextCursorInput class="ico" aria-hidden="true" />{{ t.meltSelect }}</label>
+          <label class="check"><input v-model="snowballs" type="checkbox" data-testid="snowballs" /><Circle class="ico" aria-hidden="true" />{{ t.snowballs }}</label>
           <label class="check"><input v-model="roofs" type="checkbox" data-testid="roofs" /><Home class="ico" aria-hidden="true" />{{ t.roofsOption }}</label>
           <label class="check"><input v-model="keep" type="checkbox" data-testid="keep" /><History class="ico" aria-hidden="true" />{{ t.keepPiles }}</label>
           <label class="check"><input v-model="band" type="checkbox" data-testid="band" /><LayoutPanelTop class="ico" aria-hidden="true" />{{ t.band }}</label>

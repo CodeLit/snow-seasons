@@ -1,4 +1,5 @@
 import type { Container, ISourceOptions } from '@tsparticles/engine'
+import { startBalls } from './balls.js'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { pageIsLight } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
@@ -45,6 +46,8 @@ export interface SeasonFxOptions extends Partial<Tuning> {
    * are `['click', 'select']`, `'hover'` is all three, `false` turns melting off.
    */
   melt?: MeltOption
+  /** Pressing on snow and dragging scoops a snowball out of the pile; letting go throws it. Christmas piles only, with `piles` on. Default false: a press on snow keeps its usual meaning until a site opts in. */
+  snowballs?: boolean
   /** Where the heading piles are kept, so a reload does not clear them: this tab (`'session'`, the default), the browser (`'local'`), or nowhere (`false`). A pile older than a day is dropped. */
   keepPiles?: false | KeepMode
   /** Which elements the snow piles on. Default `main h1, main h2`. */
@@ -364,6 +367,8 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     also: (x, y) => current?.caps?.meltAt(x, y)
   })
 
+  const stopBalls = startBalls(() => current?.caps, () => tokens.snowEdge, () => Boolean(options.snowballs && !reducedQuery.matches && current?.caps), () => options.zIndex)
+
   const listeners = new Set<(state: SeasonFxState) => void>()
   const tell = () => listeners.forEach((listener) => listener({ intensity, muted }))
   const notify = () => {
@@ -449,6 +454,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       darkQuery.removeEventListener('change', refreshTokens)
       document.removeEventListener('visibilitychange', syncPause)
       stopMelt()
+      stopBalls()
     }
   }
   latest = fx

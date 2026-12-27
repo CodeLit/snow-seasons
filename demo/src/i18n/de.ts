@@ -42,6 +42,7 @@ export const de: Messages = {
   melt: 'Flocke anklicken, um sie zu schmelzen',
   meltHover: 'Beim Überfahren schmelzen',
   meltSelect: 'Textauswahl lässt den Schnee schmelzen',
+  snowballs: 'Schneebälle: Schnee drücken und ziehen',
   whatsNew: "Neuigkeiten",
   changelogLink: "Vollständiges Changelog",
   keepPiles: 'Schnee beim Neuladen behalten',

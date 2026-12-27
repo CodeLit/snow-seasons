@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-27
+
+### Added
+
+- Snowballs. Press on the snow of a heading or a roof and drag to scoop a ball out of the pile; let go to throw it. It falls under gravity, bounces off the headings, roofs and the edges of the screen, grows up to 72 px as it rolls over more snow, and melts away once it lies still. Two balls that meet hard burst into crumbs that fade. Mouse and touch; off under reduced motion; coloured from the pile and the snow edge token. Opt in with `snowballs: true` (a Vue prop too): it is off by default, so nothing changes for a site that does not ask. With it on, a press on snow does not select text or start a native drag, and a finger on snow does not scroll the page; a plain click is untouched. The demo has it on. A drag that scooped snow does not also click the heading it started on, so a heading inside a link no longer navigates.
+
+### Fixed
+
+- `<season-controls>`: the panel is shown in the top layer (the Popover API), so no z-index or stacking context of the page can paint over it. Where the API is missing it stays in the flow of the control as before. It also opens upward, or downward, away from a fixed or sticky bar (a player bar, a header) that would sit under it, not only away from the screen edge.
+
 ## [1.2.1] - 2026-12-27
 
 ### Fixed

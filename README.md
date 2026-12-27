@@ -172,6 +172,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `bandHeight`   | `number`                                                      | `240`               | Height of the band in CSS px. The flake count follows the band's share of the viewport.            |
 | `bandAnchor`   | `string`                                                      |                     | A CSS selector: the band starts at the top of that element instead of the top of the page.         |
 | `piles`        | `boolean`                                                     | `true`              | Pieces settle on headings: snow at Christmas, leaves, hearts, petals or confetti in the other seasons (bats do not rest). |
+| `snowballs`    | `boolean`                                                     | `false`             | Press on a heading's or roof's snow and drag to scoop a snowball; let go to throw it. See [Snowballs](#snowballs). Christmas piles only, so it needs `piles`. |
 | `melt`         | `boolean \| 'click' \| 'hover' \| MeltTrigger[]`              | `true`              | What melts snow. `'click'`: a click or tap on a flake melts it (0.4 s) and a new one falls in. `'hover'`: flakes and piled snow under a fine pointer. `'select'`: selecting a heading's text melts its pile. `true` and `'click'` mean `['click', 'select']`, `'hover'` means all three, `false` none; an array picks exactly those. A drag melts nothing; the click still reaches the page. |
 | `keepPiles`    | `false \| 'session' \| 'local'`                               | `'session'`         | Piled snow survives a reload: kept per tab (`'session'`) or across visits (`'local'`), for 24 hours, only on the same page and season, at most 50 KB. Melted snow stays melted. `false` keeps nothing. |
 | `roofs`        | `string`                                                      | none                | Which boxes (cards, panels) get a snow roof on their top edge. Christmas only. See Roofs.          |
@@ -292,7 +293,7 @@ where you want it in the page:
 - It attaches to the newest `createSeasonFx()` (the `<SeasonFx>` component makes one too), also when that is created after the element. To drive another one, set `el.fx = instance`.
 - The level and the mute are the instance's own, so they are stored under its `storageKey`; nothing else is kept. A site that already stores them under its own key keeps working: pass the same `storageKey` to `createSeasonFx`.
 - It shows only while a season is due, and hides under reduced motion, so a page out of season has no dead button.
-- With a mouse the slider opens on hover or keyboard focus and the button switches the effect; with a finger the button opens the panel, which has its own switch. Escape closes it. Targets are 44 px, and the panel opens toward the side with room.
+- With a mouse the slider opens on hover or keyboard focus and the button switches the effect; with a finger the button opens the panel, which has its own switch. Escape closes it. Targets are 44 px, and the panel opens toward the side with room, and away from a fixed or sticky bar that would sit under it. It is shown in the top layer (Popover API), so the page's own z-index or stacking contexts cannot cover it.
 - Colours: the button takes the page's text colour (`--season-controls-color`); the panel follows the background behind it, light or dark, and `--season-controls-panel-bg`, `--season-controls-panel-color`, `--season-controls-border` and `--season-controls-accent` override it.
 - Labels come in 16 languages (the credit speaks the same ones) and follow `<html lang>` like the credit; the markup is built without `innerHTML`, so it works under `require-trusted-types-for 'script'`.
 - With a plain page and no bundler, `import { createSeasonFx, defineSeasonControls } from 'snow-seasons/bundle'` has both.
@@ -302,7 +303,7 @@ In Vue, tell the compiler the tag is a custom element (`isCustomElement: (tag) =
 ## Accessibility
 
 - Respects `prefers-reduced-motion` and follows it live.
-- Decorative only: `aria-hidden`, no focusable elements, never captures pointer events, so links and text selection work through it.
+- Decorative only: `aria-hidden`, no focusable elements, never captures pointer events, so links and text selection work through it. The one exception is a press that starts on a pile of snow when you have set `snowballs: true`: it scoops a [snowball](#snowballs).
 - Pauses in a hidden tab instead of burning CPU.
 - Pointer reaction is mouse and trackpad only. Touch screens get the falling snow without the hover logic.
 - The off switch and the amount slider are `<season-controls>` (next section): offer it.
@@ -313,7 +314,7 @@ Measured with `npm run size` (gzip, minified):
 
 | What                                          | Size         | When it loads                    |
 | --------------------------------------------- | ------------ | -------------------------------- |
-| snow-seasons core (dates, looks, piles, gate)    | 12.8 kB      | with your app                    |
+| snow-seasons core (dates, looks, piles, gate)    | 15.7 kB      | with your app                    |
 | tsParticles engine, slim bundle and roll updater, 13 chunks | 71.5 kB | only inside a season window |
 | Snowflake outlines                            | 6.0 kB       | only for Christmas               |
 | Icons and shapes of the other seasons         | 1.9 kB       | only in those seasons            |
@@ -329,6 +330,18 @@ A pile takes its colour from what is behind its own heading, not from the page: 
 
 The Christmas pile is white on a dark background. Its edge is a `drop-shadow` from `--season-snow-edge`. In the other seasons the drift is a row of the
 season's own pieces (maple leaves and leaves, hearts, flowers and petals, confetti and ribbons), tilted at random but the same on every redraw.
+
+## Snowballs
+
+Press on the snow of a heading or a roof and drag: the snow around the press comes away as a ball that follows the pointer. Let go and it is
+thrown with the speed of the drag, falls under gravity and bounces off the headings and roofs (off the letters, not the empty line box) and the
+edges of the screen. A ball picks up the snow it passes over, up to 72 px across, and melts away a few seconds after it lies still; two balls
+that meet hard burst into crumbs that fade. It works with a mouse and with a finger, takes its colours from the pile it was scooped from and the
+snow edge token, and is off under `prefers-reduced-motion`, in a band and in the other seasons. It is off until you set `snowballs: true`, so an update changes nothing on a page that has not asked for it.
+
+Only a press on the snow itself starts a scoop, and only once the pointer has moved more than 6 px; a click on a heading stays a click, and the click that ends a scooping drag is swallowed once, so a heading inside a link does not navigate. While such a
+press is down the page cannot select text or start a native drag from it, and a finger on the snow does not scroll the page. Nothing else on the
+page is stopped.
 
 ## Roofs
 

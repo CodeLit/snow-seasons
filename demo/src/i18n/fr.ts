@@ -42,6 +42,7 @@ export const fr: Messages = {
   melt: 'Cliquez sur un flocon pour le faire fondre',
   meltHover: 'Fondre au survol',
   meltSelect: 'Sélectionner du texte fait fondre la neige',
+  snowballs: 'Boules de neige : appuyer sur la neige et glisser',
   whatsNew: "Nouveautés",
   changelogLink: "Journal complet",
   keepPiles: 'Garder la neige au rechargement',

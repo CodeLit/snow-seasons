@@ -42,6 +42,7 @@ export const zh: Messages = {
   melt: '点击雪花使其融化',
   meltHover: '悬停融化',
   meltSelect: '选中文字会融化积雪',
+  snowballs: '雪球：按住积雪并拖动',
   whatsNew: "更新内容",
   changelogLink: "完整更新日志",
   keepPiles: '刷新后保留积雪',

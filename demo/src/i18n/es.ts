@@ -42,6 +42,7 @@ export const es: Messages = {
   melt: 'Haz clic en un copo para derretirlo',
   meltHover: 'Derretir al pasar el ratón',
   meltSelect: 'Seleccionar texto derrite la nieve',
+  snowballs: 'Bolas de nieve: pulsa la nieve y arrastra',
   whatsNew: "Novedades",
   changelogLink: "Historial completo",
   keepPiles: 'Conservar la nieve al recargar',

@@ -42,6 +42,7 @@ export const ko: Messages = {
   melt: '눈송이를 클릭하면 녹음',
   meltHover: '마우스를 올리면 녹음',
   meltSelect: '텍스트를 선택하면 눈이 녹음',
+  snowballs: '눈덩이: 눈을 누르고 드래그',
   whatsNew: "새로운 소식",
   changelogLink: "전체 변경 내역",
   keepPiles: '새로고침 후에도 눈 유지',

@@ -1,5 +1,6 @@
 import type { Container, Particle } from '@tsparticles/engine'
 import type { Source } from './art.js'
+import type { Ground } from './balls.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
 import { isLightBehind, pileFill } from './page.js'
 import { keyOf as keepKey, load, resample, save, type KeepMode } from './keep.js'
@@ -12,6 +13,9 @@ const SAVE_MS = 2000
 /** A pile is redrawn at most this often, however many flakes land. */
 const REDRAW_MS = 100
 export const FADE_MS = 800
+// A scoop takes the snow this far either side of the press, and only a press this close to the snow itself counts.
+const SCOOP_REACH = 12
+const SCOOP_SLACK = 6
 // A roof is snow on the top edge of a box: thicker than a heading's, built faster, hanging over the sides a little.
 const ROOF_OVERHANG = 3
 const ROOF_GROWTH = 4
@@ -54,9 +58,11 @@ type Pile = {
   roof: boolean
   /** When the next chunk may break off. */
   chunkAt: number
+  /** How far below the element's top its first glyph pixel is: a ball bounces off the letters, not off the empty line box. */
+  ink: number
 }
 
-export interface Caps {
+export interface Caps extends Ground {
   /** The snow's edge colour; the fills are read again from what is behind each heading, for when the page's brightness changed. */
   setEdge(color: string): void
   /** `fade` lets the piles dissolve over FADE_MS; either way the flakes stop landing at once. */
@@ -108,6 +114,12 @@ const maskOf = (el: HTMLElement, box: DOMRect) => {
   const ctx = mask.getContext('2d', { willReadFrequently: true })!
   paintText(ctx, el, box)
   return surfaceOf(ctx.getImageData(0, 0, width, height).data, width, height)
+}
+
+const inkOf = (surface: Int16Array) => {
+  let first = Infinity
+  for (const row of surface) if (row >= 0 && row < first) first = row
+  return Number.isFinite(first) ? first - PILE_CAP : 0
 }
 
 const keyOf = (el: HTMLElement, box: DOMRect, roof: boolean) =>
@@ -235,7 +247,7 @@ const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean): Pile
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), fill: pileFill(isLightBehind(el)), dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false, cap, overhang, roof, chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
+  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), fill: pileFill(isLightBehind(el)), dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), held: false, cap, overhang, roof, ink: roof ? 0 : inkOf(surface), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
 }
 
 const place = (box: DOMRect, overhang = 0, height = box.height) => ({ left: box.left + window.scrollX - overhang, top: box.top + window.scrollY, width: box.width + 2 * overhang, height })
@@ -451,7 +463,65 @@ export const startCaps = (
   document.addEventListener('selectionchange', onSelection, { passive: true })
   frame = requestAnimationFrame(step)
 
+  // The pile whose snow is under a viewport point, and the column there; a finger's width of slack either side.
+  const snowUnder = (x: number, y: number) => {
+    const [px, py] = [x + window.scrollX, y + window.scrollY]
+    for (const pile of piles.values()) {
+      if (pile.held || rest) continue
+      const column = Math.floor((px - pile.left) / COLUMN)
+      for (let c = column - 1; c <= column + 1; c++) {
+        const [h, s] = [pile.heights[c], pile.surface[c]]
+        if (h === undefined || s === undefined || s < 0 || h < 1 || pile.rate[c]! > 0) continue
+        const ground = pile.top - pile.cap + s
+        if (py >= ground - h - SCOOP_SLACK && py <= ground + SCOOP_SLACK) return { pile, column }
+      }
+    }
+  }
+
   const caps: Caps = {
+    snowAt: (x, y) => Boolean(snowUnder(x, y)),
+    scoop(x, y) {
+      const hit = snowUnder(x, y)
+      if (!hit) return
+      const { pile, column } = hit
+      const reach = Math.ceil(SCOOP_REACH / COLUMN)
+      let volume = 0
+      for (let c = Math.max(0, column - reach); c <= Math.min(pile.heights.length - 1, column + reach); c++) {
+        if (pile.surface[c]! < 0 || pile.rate[c]! > 0) continue
+        volume += pile.heights[c]! * COLUMN
+        pile.heights[c] = 0
+      }
+      paint(pile)
+      return { volume, fill: pile.fill }
+    },
+    sweep(x, y, r) {
+      const [px, py] = [x + window.scrollX, y + window.scrollY]
+      let volume = 0
+      for (const pile of piles.values()) {
+        if (pile.held || rest || py + r < pile.top - pile.cap || py - r > pile.top + pile.height) continue
+        let took = false
+        const last = Math.min(pile.heights.length - 1, Math.floor((px + r - pile.left) / COLUMN))
+        for (let c = Math.max(0, Math.floor((px - r - pile.left) / COLUMN)); c <= last; c++) {
+          const [h, s] = [pile.heights[c]!, pile.surface[c]!]
+          const dx = pile.left + (c + 0.5) * COLUMN - px
+          if (h <= 0 || s < 0 || pile.rate[c]! > 0 || Math.abs(dx) > r) continue
+          // The snow is the strip between the top of the drift and the glyph under it; the ball takes a column its chord at that x crosses.
+          const ground = pile.top - pile.cap + s
+          const chord = Math.sqrt(r * r - dx * dx)
+          if (py - chord >= ground || py + chord <= ground - h) continue
+          volume += h * COLUMN
+          pile.heights[c] = 0
+          took = true
+        }
+        if (took) paint(pile)
+      }
+      return volume
+    },
+    solids: () =>
+      [...piles.values()].filter(onScreen).map((pile) => {
+        const box = pile.el.getBoundingClientRect()
+        return { left: box.left, right: box.right, top: box.top + pile.ink, bottom: box.bottom }
+      }),
     setEdge(color) {
       edgeColor = color
       piles.forEach((pile) => {

@@ -48,6 +48,49 @@ test('on a phone the button and the slider are 44 px targets that stay on the sc
   expect(slider.x + slider.width).toBeLessThanOrEqual(390)
 })
 
+// The panel is in the top layer: nothing on the page can paint over it, and it keeps off a bar pinned to the viewport.
+const panelVisible = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const host = document.querySelector('season-controls')!
+    const box = host.shadowRoot!.querySelector('.panel')!.getBoundingClientRect()
+    const points = [[box.left + 8, box.top + 8], [box.right - 8, box.top + 8], [box.left + 8, box.bottom - 8], [box.right - 8, box.bottom - 8], [box.left + box.width / 2, box.top + box.height / 2]]
+    return { inside: box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth, topmost: points.every(([x, y]) => document.elementFromPoint(x!, y!) === host), box: { top: box.top, bottom: box.bottom } }
+  })
+
+test('a fixed bottom bar does not cover the panel: it opens upward and is fully visible', async ({ page }) => {
+  await boot(page)
+  await page.evaluate(() => {
+    const bar = document.createElement('div')
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:56px;z-index:9999;background:#111'
+    document.body.append(bar)
+    const controls = document.querySelector('season-controls') as HTMLElement
+    controls.style.cssText = 'position:fixed;left:40px;bottom:56px'
+    document.body.append(controls)
+  })
+  const controlTop = (await page.locator('season-controls').boundingBox())!.y
+  await button(page).hover()
+  await expect(page.locator('season-controls .panel')).toHaveClass(/up/)
+  const shown = await panelVisible(page)
+  expect(shown.inside).toBe(true)
+  expect(shown.topmost).toBe(true)
+  expect(shown.box.bottom).toBeLessThanOrEqual(controlTop + 1)
+})
+
+test('a section with its own stacking context does not paint over the panel', async ({ page }) => {
+  await boot(page)
+  await page.evaluate(() => {
+    const cover = document.createElement('section')
+    cover.style.cssText = 'position:absolute;left:0;top:140px;width:100%;height:300px;z-index:50;transform:translateZ(0);background:#c00'
+    document.body.append(cover)
+    const controls = document.querySelector('season-controls') as HTMLElement
+    controls.style.cssText = 'position:absolute;left:40px;top:100px;z-index:1'
+    document.body.append(controls)
+  })
+  await button(page).hover()
+  await expect(page.locator('season-controls .panel')).toHaveClass(/open/)
+  expect((await panelVisible(page)).topmost).toBe(true)
+})
+
 // A real phone widens the layout viewport to fit an overflowing panel, which hides the overflow from a width comparison: a resized desktop window cannot show it.
 test.describe('on a touch phone', () => {
   test.use({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true })

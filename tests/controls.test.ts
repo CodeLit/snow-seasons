@@ -126,6 +126,76 @@ describe('<season-controls>', () => {
     expect(raw.setMuted).toHaveBeenCalledWith(true)
   })
 
+  describe('where the panel opens', () => {
+    const rect = (r: Partial<DOMRect>) => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0, ...r }) as DOMRect
+    const pinnedDiv = (box: Partial<DOMRect>, parent: HTMLElement = document.body) => {
+      const div = document.createElement('div')
+      div.style.position = 'fixed'
+      vi.spyOn(div, 'getBoundingClientRect').mockReturnValue(rect(box))
+      parent.append(div)
+      return div
+    }
+    // happy-dom has no elementsFromPoint.
+    const stack = (below: (x: number, y: number) => Element[]) => Object.assign(document, { elementsFromPoint: below })
+    // The control sits 44 px tall at the bottom of an 800 px viewport; the panel is 180 x 46.
+    const open = (below: (x: number, y: number) => Element[]) => {
+      vi.stubGlobal('visualViewport', { offsetTop: 0, height: 800 })
+      stack(below)
+      const el = mount(fakeFx().fx)
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(rect({ left: 10, right: 54, top: 700, bottom: 744 }))
+      Object.assign(part(el, '.panel').style, { width: '180px', height: '46px' })
+      part(el, '.box').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+      return part(el, '.panel')
+    }
+    afterEach(() => {
+      delete (document as Partial<Document>).elementsFromPoint
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    })
+
+    it('opens downward when nothing is pinned under it', () => {
+      expect(open(() => []).classList.contains('up')).toBe(false)
+    })
+
+    it('opens upward when a fixed bar sits under the downward placement', () => {
+      const bar = pinnedDiv({ width: 1024, height: 56 })
+      expect(open((_x, y) => (y >= 744 ? [bar] : [])).classList.contains('up')).toBe(true)
+    })
+
+    it('ignores a fixed layer that fills the screen, and the control\'s own fixed ancestor', () => {
+      const shell = pinnedDiv({ width: 1024, height: 768 })
+      expect(open(() => [shell]).classList.contains('up')).toBe(false)
+      document.body.innerHTML = ''
+      const header = pinnedDiv({ width: 1024, height: 56 })
+      const el = document.createElement('season-controls') as HTMLElement & { fx?: SeasonFx }
+      el.fx = fakeFx().fx
+      header.append(el)
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(rect({ left: 10, right: 54, top: 700, bottom: 744 }))
+      Object.assign(part(el, '.panel').style, { width: '180px', height: '46px' })
+      stack(() => [el, header])
+      part(el, '.box').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+      expect(part(el, '.panel').classList.contains('up')).toBe(false)
+    })
+
+    it('shows the panel in the top layer where the Popover API exists, and puts it by the control', () => {
+      const showPopover = vi.fn()
+      const hidePopover = vi.fn()
+      Object.assign(HTMLElement.prototype, { showPopover, hidePopover })
+      try {
+        const panel = open(() => [])
+        expect(panel.getAttribute('popover')).toBe('manual')
+        expect(showPopover).toHaveBeenCalledTimes(1)
+        expect(panel.style.left).toBe('10px')
+        expect(panel.style.top).toBe('744px')
+        part(document.querySelector('season-controls')!, '.box').dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+        expect(hidePopover).toHaveBeenCalledTimes(1)
+      } finally {
+        delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover
+        delete (HTMLElement.prototype as Partial<HTMLElement>).hidePopover
+      }
+    })
+  })
+
   it('closes the open panel with Escape', () => {
     window.matchMedia = ((query: string) => ({ matches: query === '(hover: none)', media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
     const el = mount(fakeFx().fx)

@@ -47,6 +47,7 @@ svg { width: 24px; height: 24px; }
 .panel.open { display: flex; }
 .panel.end { left: auto; right: 0; }
 .panel.up { top: auto; bottom: 100%; }
+.panel.layer { position: fixed; inset: auto; margin: 0; overflow: visible; }
 .panel button { color: inherit; }
 .mute { display: none; margin-left: -12px; }
 @media (hover: none) { .mute { display: flex; } }
@@ -93,12 +94,16 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
       private open = false
       private look = ''
       private touch = false
+      private placed = false
+      // The top layer puts the panel over any z-index or stacking context of the page; browsers without the Popover API keep it in the flow of the box.
+      private layered = typeof HTMLElement.prototype.showPopover === 'function'
       private watcher = new MutationObserver(() => this.render())
       private box = make(document.createElement('div'), { className: 'box' })
       private toggle = make(document.createElement('button'), { type: 'button' })
       private panel = make(document.createElement('div'), { className: 'panel' })
       private mute = make(document.createElement('button'), { type: 'button', className: 'mute' })
       private slider = make(document.createElement('input'), { type: 'range', min: '0', max: '1', step: '0.01' })
+      private replace = () => this.place()
       private onEvent = (event: Event) => {
         if (!this.target) this.attach((event as CustomEvent<SeasonFx>).detail)
       }
@@ -122,6 +127,9 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
       disconnectedCallback() {
         document.removeEventListener(SEASON_FX_EVENT, this.onEvent)
         this.watcher.disconnect()
+        window.removeEventListener('scroll', this.replace, true)
+        window.removeEventListener('resize', this.replace)
+        this.placed = false
         this.stop?.()
         this.stop = undefined
       }
@@ -129,6 +137,10 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
       private build() {
         const style = make(document.createElement('style'), { textContent: STYLE })
         this.panel.append(this.mute, this.slider)
+        if (this.layered) {
+          this.panel.popover = 'manual'
+          this.panel.classList.add('layer')
+        }
         this.box.append(this.toggle, this.panel)
         this.attachShadow({ mode: 'open' }).append(style, this.box)
         this.toggle.addEventListener('click', () => (this.touch ? this.show(!this.open) : this.target?.setMuted(!this.target.muted)))
@@ -158,6 +170,46 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
         this.render()
       }
 
+      // Opens toward the side and the direction with room, so it never runs off the screen on a phone, and clear of bars pinned to the viewport.
+      // Both are chosen before the panel is shown: an overflowing panel would widen the layout viewport of a phone and fool the measurement.
+      private place() {
+        const { left, right, top, bottom } = this.getBoundingClientRect()
+        const { width, height } = getComputedStyle(this.panel)
+        const [w, h] = [parseFloat(width), parseFloat(height)]
+        const view = window.visualViewport
+        const [below, above] = view ? [view.offsetTop + view.height, view.offsetTop] : [document.documentElement.clientHeight, 0]
+        const end = left + w > document.documentElement.clientWidth && right - w >= 0
+        const x = end ? right - w : left
+        const up = !(bottom + h <= below && !this.covered(x, bottom, w, h)) && top - h >= above && !this.covered(x, top - h, w, h)
+        this.panel.classList.toggle('end', end)
+        this.panel.classList.toggle('up', up)
+        if (this.layered) Object.assign(this.panel.style, { left: `${x}px`, top: `${up ? top - h : bottom}px` })
+      }
+
+      // A fixed or sticky element (a player bar, a header) under the would-be panel: it is not the panel's own ancestor, and not a layer that fills the screen.
+      private covered(x: number, y: number, w: number, h: number) {
+        const area = window.innerWidth * window.innerHeight
+        const pinned = (el: Element) => {
+          for (let n: Element | null = el; n; n = n.parentElement) {
+            const { position } = getComputedStyle(n)
+            if (position !== 'fixed' && position !== 'sticky') continue
+            const box = n.getBoundingClientRect()
+            return box.width * box.height < area / 2
+          }
+          return false
+        }
+        return [[1, 1], [w - 1, 1], [1, h - 1], [w - 1, h - 1], [w / 2, h / 2]].some(([dx, dy]) =>
+          (document.elementsFromPoint?.(x + dx!, y + dy!) ?? []).some((el) => !el.contains(this) && pinned(el))
+        )
+      }
+
+      private lift(show: boolean) {
+        if (this.layered) show ? this.panel.showPopover() : this.panel.hidePopover()
+        const on = show ? window.addEventListener : window.removeEventListener
+        on.call(window, 'scroll', this.replace, show ? { capture: true, passive: true } : true)
+        on.call(window, 'resize', this.replace)
+      }
+
       private render() {
         if (!this.shadowRoot) return
         const fx = this.target
@@ -178,15 +230,11 @@ export const defineSeasonControls = (tag: string = CONTROLS_TAG): void => {
         this.toggle.setAttribute('aria-expanded', String(this.open))
         this.slider.setAttribute('aria-label', amount)
         this.slider.value = String(struck ? 0 : fx.intensity)
-        // Opens toward the side and the direction with room, so it never runs off the screen on a phone. Both are chosen before the panel
-        // is shown: an overflowing panel would widen the layout viewport of a phone and fool the measurement.
-        const { left, right, top, bottom } = this.getBoundingClientRect()
-        const { width, height } = getComputedStyle(this.panel)
-        const view = window.visualViewport
-        const [below, above] = view ? [view.offsetTop + view.height, view.offsetTop] : [document.documentElement.clientHeight, 0]
-        this.panel.classList.toggle('end', left + parseFloat(width) > document.documentElement.clientWidth && right - parseFloat(width) >= 0)
-        this.panel.classList.toggle('up', bottom + parseFloat(height) > below && top - parseFloat(height) >= above)
+        const opening = this.open && !this.placed
+        if (opening) this.place()
         this.panel.classList.toggle('open', this.open)
+        if (opening || (!this.open && this.placed)) this.lift(opening)
+        this.placed = this.open
       }
     }
   )

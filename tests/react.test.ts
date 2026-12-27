@@ -24,6 +24,14 @@ describe('SeasonFx for React', () => {
     expect(fake.create.mock.calls[0]![0]).toMatchObject({ season: 'easter', density: 2, storageKey: 'k' })
   })
 
+  it('leaves snowballs to the controller default (off) and passes the option through when set', () => {
+    render(createElement(SeasonFx, { season: 'easter' }))
+    expect(fake.create.mock.calls[0]![0]).not.toHaveProperty('snowballs', true)
+    cleanup()
+    render(createElement(SeasonFx, { season: 'easter', snowballs: true }))
+    expect(fake.create.mock.calls[1]![0]).toMatchObject({ snowballs: true })
+  })
+
   it('does nothing on the server', () => {
     expect(renderToString(createElement(SeasonFx, { season: 'easter' }))).toBe('')
     expect(fake.create).not.toHaveBeenCalled()
