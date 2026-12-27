@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- The garland carries the class `season-fx-garland` next to its `data-season-garland` attribute, so a probe by class finds it. It is hung on every load at Christmas, also when the particle engine never loads.
 - Snowballs no longer take snow that is hidden behind a sheet or a player: a press there scrolls that layer as usual. The same goes for melting a pile by hovering over it.
 - Snowballs start only on the snow, never on the letters under it: a swipe that starts on a heading's letters scrolls the page, and a mouse selection can start on their top.
 

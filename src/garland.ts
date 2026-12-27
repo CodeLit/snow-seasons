@@ -27,6 +27,7 @@ export const hangGarland = (into: string | undefined, zIndex: number, light: boo
   if (into && !parent) console.warn(`snow-seasons: no element matches \`garland\` "${into}", hanging it on the page`)
   const el = document.createElement('div')
   el.setAttribute('aria-hidden', 'true')
+  el.className = 'season-fx-garland'
   el.dataset.seasonGarland = ''
   const place = parent ? 'position:absolute;top:0' : 'position:fixed;top:env(safe-area-inset-top,0px)'
   el.style.cssText = `${place};left:0;right:0;height:10px;pointer-events:none;z-index:${zIndex};opacity:${fadeMs ? 0 : 1};transition:opacity ${fadeMs}ms ease`
