@@ -119,6 +119,12 @@ describe('snowColumnAt', () => {
     expect(at(run!.x[i]!, run!.top[i]! + 1)).toBe(Math.floor(run!.x[i]! / COLUMN))
   })
 
+  it('stops at the glyphs: a point just under the snow is on a letter, not on snow', () => {
+    const [run] = outline(surface, heights)
+    expect(at(run!.x[2]!, run!.base[2]!)).toBeGreaterThanOrEqual(0)
+    expect(at(run!.x[2]!, run!.base[2]! + 1)).toBe(-1)
+  })
+
   it('finds nothing in the air above the snow, off the pile, or in a melting column', () => {
     const [run] = outline(surface, heights)
     expect(at(15 * COLUMN, -20)).toBe(-1)

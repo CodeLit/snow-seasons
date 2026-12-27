@@ -505,13 +505,19 @@ export const startCaps = (
   document.addEventListener('selectionchange', onSelection, { passive: true })
   frame = requestAnimationFrame(step)
 
-  // The pile whose snow is under a viewport point, and the column there; a finger's width of slack around it.
+  // Snow behind a sheet or a player is not there to touch: what is on top at the point must be the heading, or a page area around it.
+  const reaches = (pile: Pile, x: number, y: number) => {
+    const top = document.elementFromPoint(x, y)
+    return !top || pile.el.contains(top) || top.contains(pile.el)
+  }
+
+  // The pile whose snow is under a viewport point, and the column there; a finger's width of slack above it.
   const snowUnder = (x: number, y: number) => {
     const [px, py] = [x + window.scrollX, y + window.scrollY]
     for (const pile of piles.values()) {
       if (rest) continue
       const column = snowColumnAt(pile.surface, pile.heights, pile.rate, pile.jump, px - pile.left, py - pile.top + pile.cap, SCOOP_SLACK)
-      if (column >= 0 && !pile.held[column]) return { pile, column }
+      if (column >= 0 && !pile.held[column] && reaches(pile, x, y)) return { pile, column }
     }
   }
 
@@ -570,6 +576,7 @@ export const startCaps = (
     meltAt(x, y) {
       for (const pile of piles.values()) {
         if (y < pile.top - pile.cap - MELT_REACH || y > pile.top + pile.height) continue
+        if (!reaches(pile, x - window.scrollX, y - window.scrollY)) continue
         const reach = Math.ceil(MELT_REACH / COLUMN)
         const column = Math.floor((x - pile.left) / COLUMN)
         meltColumns(pile, column - reach, column + reach)
