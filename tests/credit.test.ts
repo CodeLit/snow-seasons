@@ -38,7 +38,8 @@ describe('credit element', () => {
     expect(root.textContent).toContain('by ')
     expect(link.textContent).toBe('Codelit')
     expect(link.getAttribute('href')).toBe(CREDIT_URL)
-    expect(link.getAttribute('rel')).toBe('noopener')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(link.getAttribute('target')).toBe('_blank')
 
     // The faces are the document's, added once however many credits there are, and left to load when a character needs them.
     mount('foot')

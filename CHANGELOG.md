@@ -4,6 +4,23 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-26
+
+### Added
+
+- `snow-seasons/bundle` and `snow-seasons/credit/bundle`: self-contained ES modules with tsParticles inlined, for static pages with no bundler or import map (`<script type="module">import { createSeasonFx } from './node_modules/snow-seasons/dist/snow-seasons.bundle.js'</script>`). The engine stays a lazy chunk next to them in `dist/bundle/`, so nothing downloads outside a season.
+- `?snow=0` switches the effect off, the mirror of `?snow=1` (`?season=off` still works).
+
+### Fixed
+
+- The flake layer sat at `z-index: -1`, which hid every flake behind an opaque background on `<main>`, a wrapper or a section (only a background on `<body>` let them through). It is now at `z-index: 40`, over the content, and still ignores the pointer. New `zIndex` option (Vue prop too) sets another level.
+- `<codelit-credit>` rendered nothing on a page with the CSP directive `require-trusted-types-for 'script'`, because it assigned a string to `innerHTML`. It now builds its DOM with `createElement` and `textContent`; no part of the package uses `innerHTML` any more.
+
+### Changed
+
+- The engine is imported only after the page's `load` event and an idle moment (`requestIdleCallback`, at most 2 s), so the snow never competes with the page for the network while it loads. The season and reduced-motion checks still run first, so out of season nothing is downloaded.
+- The credit link (`<codelit-credit>`) and the demo's GitHub and npm links open in a new tab with `rel="noopener noreferrer"`.
+
 ## [1.1.0] - 2026-12-26
 
 First stable release: the public API (createSeasonFx, snow-seasons/vue, snow-seasons/react, options) now follows semver. Version 1.0.0 was skipped, so this entry covers everything since 0.1.1.

@@ -60,9 +60,10 @@ export const untilFlakes = async (page: Page) => {
  * A running fake clock still follows real time between steps, which made each run differ.
  */
 export const bootFrozen = async (page: Page, url = '/') => {
+  // Paused before the navigation: a slow load can no longer carry the running clock past the pause point ("Cannot fast-forward to the past").
   await page.clock.install({ time: new Date('2026-12-25T10:00:00') })
-  await page.goto(url)
   await page.clock.pauseAt(new Date('2026-12-25T10:00:10'))
+  await page.goto(url)
   await untilFlakes(page)
 }
 

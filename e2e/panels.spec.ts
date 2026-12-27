@@ -62,3 +62,16 @@ test('the by-date checkboxes stop a season that the date would start, and the sn
   for (const id of ['halloween', 'valentine', 'easter']) await page.getByTestId(`date-${id}`).uncheck()
   await expect(snippet).toContainText(`:seasons="['christmas', 'carnaval']"`)
 })
+
+test('every external link on the page opens in a new tab without handing over the opener', async ({ page }) => {
+  await boot(page)
+  await page.waitForFunction(() => document.querySelector('codelit-credit')?.shadowRoot?.querySelector('a'))
+  const links = await page.evaluate(() =>
+    [...document.querySelectorAll('a'), ...[...document.querySelectorAll('codelit-credit')].flatMap((el) => [...el.shadowRoot!.querySelectorAll('a')])]
+      .filter((a) => new URL(a.href, location.href).origin !== location.origin)
+      .map((a) => ({ href: a.href, target: a.target, rel: a.rel }))
+  )
+  // The GitHub and npm buttons, the changelog link and the two credits.
+  expect(links.length).toBeGreaterThanOrEqual(5)
+  for (const link of links) expect(link, link.href).toMatchObject({ target: '_blank', rel: expect.stringContaining('noopener') })
+})

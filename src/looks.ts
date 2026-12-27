@@ -31,6 +31,8 @@ type Art = { phone: Variant; wide: Variant; speed: Range; opacity: Range; spin: 
 export const WIDE_FROM = 768
 /** The level at which the look is the reference one; 1 doubles the particle count, 0 is off. */
 export const DEFAULT_INTENSITY = 0.5
+/** Above the page's own layers, below a typical modal; the layer ignores the pointer, so nothing under it is blocked. */
+export const DEFAULT_Z_INDEX = 40
 
 // Fall speeds are calibrated in on-screen px/s at 1728 px wide (mean vertical, steady state): 60 at the default level, 209 at full.
 const BASE_PACE = 1.34

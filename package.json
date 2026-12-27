@@ -1,6 +1,6 @@
 {
   "name": "snow-seasons",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Seasonal page effects for any site (plain JS, React, Vue, Nuxt): snow that piles up on headings, bats, hearts and petals, powered by tsParticles.",
   "keywords": [
     "snow",
@@ -57,10 +57,18 @@
     "./credit": {
       "types": "./dist/credit.d.ts",
       "import": "./dist/credit.js"
+    },
+    "./bundle": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/snow-seasons.bundle.js"
+    },
+    "./credit/bundle": {
+      "types": "./dist/credit.d.ts",
+      "import": "./dist/credit.bundle.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/copy-font.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-font.mjs && node scripts/bundle.mjs",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "test": "vitest run --maxWorkers=2 --minWorkers=1 --coverage",

@@ -42,7 +42,7 @@ afterEach(() => vi.useRealTimers())
 
 it('registers the slim loaders once, so toggles, option changes and a second controller all still get flakes', async () => {
   const fx = createSeasonFx({ date: new Date(2026, 11, 24), urlOverride: false, piles: false })
-  await vi.advanceTimersByTimeAsync(0)
+  await vi.advanceTimersByTimeAsync(200) // the engine loads after the page's idle moment
   expect(engine.live).toBe(1)
 
   fx.setMuted(true)

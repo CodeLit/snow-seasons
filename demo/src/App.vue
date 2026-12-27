@@ -127,10 +127,10 @@ const copy = async () => {
   <div class="layout">
     <main>
       <nav class="links" :aria-label="t.linksLabel">
-        <a class="icon-link" href="https://github.com/CodeLit/snow-seasons" :aria-label="t.githubLabel">
+        <a class="icon-link" href="https://github.com/CodeLit/snow-seasons" target="_blank" rel="noopener noreferrer" :aria-label="t.githubLabel">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="siGithub.path" /></svg>
         </a>
-        <a class="icon-link" href="https://www.npmjs.com/package/snow-seasons" :aria-label="t.npmLabel">
+        <a class="icon-link" href="https://www.npmjs.com/package/snow-seasons" target="_blank" rel="noopener noreferrer" :aria-label="t.npmLabel">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="siNpm.path" /></svg>
         </a>
         <LangSwitch class="lang-slot" :dark="theme === 'dark'" />

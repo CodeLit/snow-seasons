@@ -49,6 +49,15 @@ No build step: import it from a CDN as a module. Outside the season dates it doe
 
 With a bundler it is the same call: `npm install snow-seasons`, then `import { createSeasonFx } from 'snow-seasons'`.
 
+A static site without a bundler or import map can load the self-contained build, with tsParticles inside (the engine stays a lazy chunk beside it, in `dist/bundle/`; serve the whole `dist/` folder):
+
+```html
+<script type="module">
+  import { createSeasonFx } from '/node_modules/snow-seasons/dist/snow-seasons.bundle.js'
+  createSeasonFx()
+</script>
+```
+
 ### React
 
 ```tsx
@@ -151,7 +160,8 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `muted`        | `boolean`                                                     | stored, `false`     | Fades the effect out over 0.8 s and back in at the remembered intensity. Raising `intensity` above 0 while muted unmutes. Bind with `v-model:muted`. |
 | `season`       | `'christmas' \| 'halloween' \| 'valentine' \| 'easter' \| 'carnaval' \| 'off'` | by date | Forces a season, or `'off'`. Without it the local date decides.                      |
 | `seasons`      | `Season[]`                                                    | all five            | The seasons that may start by date. A season left out has no effect on its days (the next matching one starts instead); `season` and the URL override still win. `[]` means none by date. |
-| `urlOverride`  | `boolean`                                                     | `true`              | Honour `?season=<id>` and `?season=off` in the URL; `?snow=1` means Christmas.                      |
+| `zIndex`       | `number`                                                      | `40`                | `z-index` of the flake layer. It never takes the pointer.                                           |
+| `urlOverride`  | `boolean`                                                     | `true`              | Honour `?season=<id>` and `?season=off` in the URL; `?snow=1` means Christmas, `?snow=0` off.       |
 | `storageKey`   | `string`                                                      | `'seasonFx'`        | The `localStorage` key of the saved intensity and mute.                                                    |
 | `tokens`       | `{ snow?, snowRim?, snowEdge?, glow? }`                                 | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
 | `density`      | `number`                                                      | `1`                 | Multiplies the number of particles, on top of `intensity`.                                                                |
@@ -207,7 +217,7 @@ createSeasonFx({ seasons: ['christmas', 'halloween'] }) // nothing at Valentine,
 createSeasonFx({ seasons: { except: ['halloween', 'valentine'] } }) // all the others
 ```
 
-A season you force with `season` or `?snow=1` ignores the list. An unknown name logs a warning and is ignored.
+A season you force with `season` or `?snow=1` ignores the list. An unknown name logs a warning and is ignored. A site that drops the query string before the effect starts (a redirect, a router) passes the season itself: `season: 'christmas'`, or `<SeasonFx season="christmas" />`.
 
 ## Theme tokens
 
@@ -244,9 +254,9 @@ Missing tokens fall back to `#f8fafc` (snow), `rgba(15, 23, 42, 0.35)` (edge) an
 
 ### Where the layer sits
 
-The layer is `position: fixed` at `z-index: -1`, so it paints over the page background and under everything else. That works when
-the background is on `<body>` (it propagates to the canvas). If an opaque background sits on an element between `<body>` and your
-content, the flakes hide behind it; make that element transparent or put the background on `<body>`.
+The layer is `position: fixed` at `z-index: 40` with `pointer-events: none`, so the flakes fall over your content, whatever opaque
+backgrounds it has, and clicks go straight through. Pick another stacking level with `zIndex` (a modal that should stay clear of
+snow gets a higher one than the layer).
 
 ## What it guarantees
 
@@ -277,7 +287,7 @@ Measured with `npm run size` (gzip, minified):
 
 | What                                          | Size         | When it loads                    |
 | --------------------------------------------- | ------------ | -------------------------------- |
-| snow-seasons core (dates, looks, piles, gate)    | 7.7 kB       | with your app                    |
+| snow-seasons core (dates, looks, piles, gate)    | 12.6 kB      | with your app                    |
 | tsParticles engine, slim bundle and roll updater, 13 chunks | 71.5 kB | only inside a season window |
 | Snowflake outlines                            | 6.0 kB       | only for Christmas               |
 | Icons and shapes of the other seasons         | 1.9 kB       | only in those seasons            |
@@ -305,7 +315,7 @@ snow only; in the other seasons the option does nothing.
 npm ci
 npm test                 # vitest, at most two workers
 npm run typecheck
-npm run build            # dist/, with .d.ts
+npm run build            # dist/, with .d.ts and the self-contained bundles
 npm run demo             # the playground at http://localhost:5173
 npm run size             # the gzip numbers above
 ```

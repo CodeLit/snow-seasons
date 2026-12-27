@@ -99,12 +99,13 @@ describe('season windows', () => {
 })
 
 describe('overrides', () => {
-  it('parses ?season=<id>, ?season=off and ?snow=1', () => {
+  it('parses ?season=<id>, ?season=off, ?snow=1 and ?snow=0', () => {
     expect(seasonOverride('?season=halloween')).toBe('halloween')
     expect(seasonOverride('?season=off')).toBe('off')
     expect(seasonOverride('?snow=1')).toBe('christmas')
     expect(seasonOverride('?season=nonsense')).toBeNull()
-    expect(seasonOverride('?snow=0')).toBeNull()
+    expect(seasonOverride('?snow=0')).toBe('off')
+    expect(seasonOverride('?snow=2')).toBeNull()
     expect(seasonOverride('')).toBeNull()
   })
 

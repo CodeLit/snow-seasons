@@ -2,10 +2,11 @@ import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { pageIsLight } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
+import { afterLoad } from './idle.js'
 import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
 import type { KeepMode } from './keep.js'
 import { carryOver, snapshot, type Spot } from './morph.js'
-import { DEFAULT_INTENSITY, WIDE_FROM, buildOptions, countScale, groupCounts, paceScale, type Tokens, type Tuning } from './looks.js'
+import { DEFAULT_INTENSITY, DEFAULT_Z_INDEX, WIDE_FROM, buildOptions, countScale, groupCounts, paceScale, type Tokens, type Tuning } from './looks.js'
 import { activeSeason, allowedSeasons, seasonOverride, type Season, type SeasonList, type SeasonOverride } from './season.js'
 
 /** The slice of the tsParticles engine the controller uses; a test passes a fake one. */
@@ -34,6 +35,8 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   bandHeight?: number
   /** A CSS selector: the band starts at the top of this element instead of the top of the page. */
   bandAnchor?: string
+  /** `z-index` of the flake layer. Default 40: over the page's content, whatever opaque backgrounds it has. It never takes the pointer. */
+  zIndex?: number
   /** Heading piles at Christmas. Default true. Off in a band, which does not cover the headings. */
   piles?: boolean
   /**
@@ -103,16 +106,16 @@ type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; c
 type Stored = { intensity?: number; level?: number; muted?: boolean }
 
 let engine: Promise<Engine> | undefined
-// Loaded once, and only when a season is running: the engine is a separate chunk.
+// Loaded once, and only when a season is running, after the page has loaded and gone idle: the engine is a separate chunk.
 const defaultEngine = (): Promise<Engine> =>
-  (engine ??= Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim'), import('@tsparticles/updater-roll')]).then(async ([{ tsParticles }, { loadSlim }, { loadRollUpdater }]) => {
+  (engine ??= afterLoad().then(() => Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim'), import('@tsparticles/updater-roll')])).then(async ([{ tsParticles }, { loadSlim }, { loadRollUpdater }]) => {
     await loadSlim(tsParticles)
     await loadRollUpdater(tsParticles)
     return tsParticles as unknown as Engine
   }))
 
 export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
-  let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, melt: true, keepPiles: 'session' as false | KeepMode, pileSelector: DEFAULT_SELECTOR, urlOverride: true, ...input }
+  let options = { density: 1, size: 1, speed: 1, cursor: true, piles: true, melt: true, keepPiles: 'session' as false | KeepMode, pileSelector: DEFAULT_SELECTOR, urlOverride: true, zIndex: DEFAULT_Z_INDEX, ...input }
   const storageKey = input.storageKey ?? 'seasonFx'
   const loadEngine = input.loadEngine ?? defaultEngine
 
@@ -189,14 +192,13 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     const host = document.createElement('div')
     host.setAttribute('aria-hidden', 'true')
     host.dataset.seasonFx = season
-    // z -1: over the page background only, so content and sheets draw over the flakes. The transition is always on, so a layer made
-    // without a fade-in (a restart) still fades out when it is switched off.
+    // The transition is always on, so a layer made without a fade-in (a restart) still fades out when it is switched off.
     // shortcut: a band is placed once, so a layout shift above its anchor leaves it behind until the next restart.
     const top = options.bandAnchor ? (document.querySelector(options.bandAnchor)?.getBoundingClientRect().top ?? 0) + window.scrollY : 0
     const place = inBand()
       ? `position:absolute;left:0;right:0;top:${top}px;height:${bandHeight()}px;overflow:hidden;-webkit-mask-image:${BAND_MASK};mask-image:${BAND_MASK}`
       : 'position:fixed;inset:0'
-    host.style.cssText = `${place};z-index:-1;pointer-events:none;opacity:${fade ? 0 : 1};transition:opacity ${FADE_MS}ms ease`
+    host.style.cssText = `${place};z-index:${options.zIndex};pointer-events:none;opacity:${fade ? 0 : 1};transition:opacity ${FADE_MS}ms ease`
     document.body.append(host)
     if (fade) {
       void host.offsetWidth
@@ -401,7 +403,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       options = { ...options, ...next }
       // `tokens: undefined` is a change too: the colours go back to the page's CSS variables.
       if ('tokens' in next) refreshTokens()
-      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'roofs', 'area', 'bandHeight', 'bandAnchor'] as const
+      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'roofs', 'area', 'bandHeight', 'bandAnchor', 'zIndex'] as const
       // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
       // The list is compared by content: a framework hands over a new array on every render.
       if (looks.some((k) => before[k] !== options[k]) || JSON.stringify(before.seasons) !== JSON.stringify(options.seasons)) sync(resolveSeason() !== current?.season)

@@ -12,6 +12,7 @@ const read = (page: import('@playwright/test').Page, selector: string) =>
       text: host.shadowRoot!.textContent!.replace(/\s+/g, ' ').trim().replace(/^.*?(by Codelit).*$/, '$1'),
       href: link.href,
       rel: link.rel,
+      target: link.target,
       family: getComputedStyle(host).fontFamily,
       weight: getComputedStyle(host).fontWeight,
       size: getComputedStyle(host).fontSize,
@@ -34,7 +35,8 @@ for (const scheme of ['light', 'dark'] as const) {
         const seen = await read(page, credit(variant))
         expect(seen.text).toBe('by Codelit')
         expect(seen.href).toBe('https://github.com/CodeLit')
-        expect(seen.rel).toBe('noopener')
+        expect(seen.rel).toBe('noopener noreferrer')
+        expect(seen.target).toBe('_blank')
         expect(seen.family).toContain('Codelit Caveat')
         expect(seen.weight).toBe('600')
         expect(seen.size).toBe(size)

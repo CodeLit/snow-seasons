@@ -81,7 +81,14 @@ export const defineCredit = (tag: string = CREDIT_TAG): void => {
         const tag = (this.closest('[lang]')?.getAttribute('lang') || navigator.language || '').toLowerCase().split('-')[0]!
         const lang = PHRASES.has(tag) ? tag : 'en'
         const [before, after] = PHRASES.get(lang)!
-        this.shadowRoot!.innerHTML = `<style>${STYLE}</style><span${SYSTEM_FONT.has(lang) ? ' class="system"' : ''}>${before}<a href="${CREDIT_URL}" rel="noopener">Codelit</a>${after}</span>`
+        // Built with DOM calls, not innerHTML: a page under `require-trusted-types-for 'script'` rejects a string assigned to it.
+        const style = document.createElement('style')
+        style.textContent = STYLE
+        const span = document.createElement('span')
+        if (SYSTEM_FONT.has(lang)) span.className = 'system'
+        const link = Object.assign(document.createElement('a'), { href: CREDIT_URL, target: '_blank', rel: 'noopener noreferrer', textContent: 'Codelit' })
+        span.append(before, link, after)
+        this.shadowRoot!.replaceChildren(style, span)
       }
     }
   )

@@ -127,14 +127,18 @@ describe('window', () => {
     expect(fx!.season).toBe('easter')
   })
 
-  it('layers sit at z-index -1 and ignore the pointer', async () => {
+  it('layers sit above the content at z-index 40, or the one given, and ignore the pointer', async () => {
     const engine = makeEngine()
     start(engine)
     await flush()
     const host = document.body.querySelector<HTMLElement>('div[aria-hidden="true"]')!
-    expect(host.style.zIndex).toBe('-1')
+    expect(host.style.zIndex).toBe('40')
     expect(host.style.pointerEvents).toBe('none')
     expect(host.style.position).toBe('fixed')
+
+    fx!.setOptions({ zIndex: 5 })
+    await flush()
+    expect([...document.body.querySelectorAll<HTMLElement>('div[aria-hidden="true"]')].some((h) => h.style.zIndex === '5')).toBe(true)
   })
 
   it('a season switch keeps the flakes where they were and cross-fades the layers', async () => {

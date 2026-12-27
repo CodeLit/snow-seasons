@@ -17,13 +17,22 @@ const spots = (page: Page) =>
 // A DOM click: a real mouse resting over the field would repulse flakes in the old and the new layer by different amounts.
 const pick = (page: Page, name: string) => page.getByRole('button', { name }).evaluate((el) => (el as HTMLElement).click())
 
-// The controller has no container while the new field loads, so a gone one is not a switch yet.
+// The controller has no container while the new field loads, so a gone one is not a switch yet. Returns the simulated ms that wait took.
 const switched = async (page: Page) => {
+  let waited = 0
   while (!(await page.evaluate(() => {
     const now = (window as any).__seasonFx.container()
     return now && now !== (window as any).__old
-  }))) await page.clock.runFor(50)
+  }))) {
+    await page.clock.runFor(50)
+    waited += 50
+  }
+  return waited
 }
+
+// The new flakes take the old ones' spots when the switch starts, and the old field keeps falling (about 0.07 px/ms) while the new
+// season's chunk loads, so the drift allowed grows with that wait: a cold load must not fail the check, a respawn at the top still would.
+const FALL_PX_PER_MS = 0.07
 
 test.beforeEach(async ({ page }) => {
   await bootFrozen(page)
@@ -37,7 +46,7 @@ test('a season switch keeps every flake where it is and eases the count', async 
     return w.__old.particles.filter((p: any) => !p.destroyed).length as number
   })
   await pick(page, 'Easter')
-  await switched(page)
+  const waited = await switched(page)
   const { old, next } = await spots(page)
   await page.clock.runFor(100)
 
@@ -50,7 +59,7 @@ test('a season switch keeps every flake where it is and eases the count', async 
 
   // Each new flake sits where the old one it took over is now: no respawn at the top.
   next.forEach((spot: { x: number; y: number }, i: number) => {
-    expect(Math.hypot(spot.x - old[i].x, spot.y - old[i].y)).toBeLessThan(MAX_DRIFT)
+    expect(Math.hypot(spot.x - old[i].x, spot.y - old[i].y)).toBeLessThan(MAX_DRIFT + waited * FALL_PX_PER_MS)
   })
 
   await page.clock.runFor(900)

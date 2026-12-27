@@ -47,12 +47,13 @@ const daysFromEaster = (date: Date): number => {
   return Math.round((today - Date.UTC(date.getFullYear(), month - 1, day)) / DAY_MS)
 }
 
-/** `?season=<id>|off`; `?snow=1` is the short spelling of christmas. */
+/** `?season=<id>|off`; `?snow=1` is the short spelling of christmas, `?snow=0` of off. */
 export const seasonOverride = (search: string): SeasonOverride => {
   const params = new URLSearchParams(search)
   const season = params.get('season')
   if (season === 'off' || SEASONS.includes(season as Season)) return season as SeasonOverride
-  return params.get('snow') === '1' ? 'christmas' : null
+  const snow = params.get('snow')
+  return snow === '1' ? 'christmas' : snow === '0' ? 'off' : null
 }
 
 /**

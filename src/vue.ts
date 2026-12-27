@@ -1,6 +1,6 @@
 import { defineComponent, onBeforeUnmount, onMounted, watch, type PropType } from 'vue'
 import { createSeasonFx, type SeasonFx as Controller, type SeasonFxOptions } from './controller.js'
-import type { Tokens } from './looks.js'
+import { DEFAULT_Z_INDEX, type Tokens } from './looks.js'
 import type { MeltOption } from './melt.js'
 import type { SeasonList, SeasonOverride } from './season.js'
 
@@ -25,6 +25,7 @@ export const SeasonFx = defineComponent({
     area: { type: String as PropType<'page' | 'band'>, default: 'page' },
     bandHeight: { type: Number, default: 240 },
     bandAnchor: { type: String, default: undefined },
+    zIndex: { type: Number, default: DEFAULT_Z_INDEX },
     piles: { type: Boolean, default: true },
     melt: { type: [Boolean, String, Array] as PropType<MeltOption>, default: true },
     keepPiles: { type: [Boolean, String] as PropType<false | 'session' | 'local'>, default: 'session' },
@@ -46,6 +47,7 @@ export const SeasonFx = defineComponent({
       area: props.area,
       bandHeight: props.bandHeight,
       bandAnchor: props.bandAnchor,
+      zIndex: props.zIndex,
       piles: props.piles,
       melt: props.melt,
       keepPiles: props.keepPiles,
