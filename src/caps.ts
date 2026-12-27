@@ -4,7 +4,7 @@ import type { Ground } from './balls.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
 import { isLightBehind, pileFill } from './page.js'
 import { keyOf as keepKey, load, resample, save, type KeepMode } from './keep.js'
-import { COLUMN, PILE_CAP, ROOF_CAP, deposit, landingColumn, outline, surfaceOf, type Run } from './pile.js'
+import { COLUMN, PILE_CAP, ROOF_CAP, deposit, landingColumn, outline, snowColumnAt, surfaceOf, type Run } from './pile.js'
 
 // Snow that settles on the letters of the page headings: each text is painted once on an offscreen canvas, and a flake that
 // reaches a glyph pixel stays there (idea after codump, CC BY 4.0, see pile.ts).
@@ -463,18 +463,13 @@ export const startCaps = (
   document.addEventListener('selectionchange', onSelection, { passive: true })
   frame = requestAnimationFrame(step)
 
-  // The pile whose snow is under a viewport point, and the column there; a finger's width of slack either side.
+  // The pile whose snow is under a viewport point, and the column there; a finger's width of slack around it.
   const snowUnder = (x: number, y: number) => {
     const [px, py] = [x + window.scrollX, y + window.scrollY]
     for (const pile of piles.values()) {
       if (pile.held || rest) continue
-      const column = Math.floor((px - pile.left) / COLUMN)
-      for (let c = column - 1; c <= column + 1; c++) {
-        const [h, s] = [pile.heights[c], pile.surface[c]]
-        if (h === undefined || s === undefined || s < 0 || h < 1 || pile.rate[c]! > 0) continue
-        const ground = pile.top - pile.cap + s
-        if (py >= ground - h - SCOOP_SLACK && py <= ground + SCOOP_SLACK) return { pile, column }
-      }
+      const column = snowColumnAt(pile.surface, pile.heights, pile.rate, pile.jump, px - pile.left, py - pile.top + pile.cap, SCOOP_SLACK)
+      if (column >= 0) return { pile, column }
     }
   }
 

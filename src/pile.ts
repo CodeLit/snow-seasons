@@ -119,3 +119,18 @@ export const outline = (surface: Int16Array, heights: Float32Array, jump = Infin
   }
   return runs
 }
+
+/**
+ * The column whose drawn snow is under a point (x across the pile, y in the surface's own rows), with `slack` px around it and a
+ * column either side; -1 for none. It reads the outline, because the snow is drawn levelled between letters and so stands higher than
+ * its own column's height says. A melting column (`rate`) is not snow to take.
+ */
+export const snowColumnAt = (surface: Int16Array, heights: Float32Array, rate: Float32Array, jump: number, x: number, y: number, slack: number): number => {
+  for (const run of outline(surface, heights, jump)) {
+    for (let i = 0; i < run.x.length; i++) {
+      const column = Math.floor(run.x[i]! / COLUMN)
+      if (Math.abs(run.x[i]! - x) <= COLUMN * 1.5 && rate[column] === 0 && y >= run.top[i]! - slack && y <= run.base[i]! + slack) return column
+    }
+  }
+  return -1
+}

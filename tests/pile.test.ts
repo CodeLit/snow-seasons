@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATCH, COLUMN, PILE_CAP, deposit, landingColumn, outline, smooth, surfaceOf } from '../src/pile'
+import { CATCH, COLUMN, PILE_CAP, deposit, landingColumn, outline, smooth, snowColumnAt, surfaceOf } from '../src/pile'
 
 // A 6x8 mask: a glyph pixel at column 0 from row 3, at column 1 from row 5, nothing in column 2.
 const mask = () => {
@@ -102,5 +102,28 @@ describe('soft pile outline', () => {
     expect(outline(surface, heights)).toHaveLength(1)
     const step = Int16Array.of(10, 10, 10, 10, 10, 10, 16, 16, 16, 16, 16, 16)
     expect(outline(step, heights, 20)).toHaveLength(1)
+  })
+})
+
+describe('snowColumnAt', () => {
+  // Tall letters, then low ones: the snow is drawn levelled across the step, so beside it the snow stands well above its column's own height.
+  const surface = Int16Array.from({ length: 20 }, (_, c) => (c < 10 ? 2 : 40))
+  const heights = new Float32Array(20).fill(4)
+  const rate = new Float32Array(20)
+  const at = (x: number, y: number, r = rate) => snowColumnAt(surface, heights, r, Infinity, x, y, 6)
+
+  it('finds the snow where it is drawn, also above its own column', () => {
+    const [run] = outline(surface, heights)
+    const i = run!.x.findIndex((x) => x > 10 * COLUMN)
+    expect(run!.top[i]).toBeLessThan(40 - 4 - 6)
+    expect(at(run!.x[i]!, run!.top[i]! + 1)).toBe(Math.floor(run!.x[i]! / COLUMN))
+  })
+
+  it('finds nothing in the air above the snow, off the pile, or in a melting column', () => {
+    const [run] = outline(surface, heights)
+    expect(at(15 * COLUMN, -20)).toBe(-1)
+    expect(at(40 * COLUMN, 40)).toBe(-1)
+    const melting = new Float32Array(20).fill(1)
+    expect(at(run!.x[15]!, run!.top[15]! + 1, melting)).toBe(-1)
   })
 })
