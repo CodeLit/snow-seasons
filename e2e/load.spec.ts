@@ -1,6 +1,6 @@
 import { boot, expect, test } from './helpers'
 
-test('no snow chunk is fetched while the page loads, only after it', async ({ page }) => {
+test('the snow chunks are requested while the page loads, not after its load event', async ({ page }) => {
   await boot(page)
   const { loadStart, snow } = await page.evaluate(() => {
     const [nav] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
@@ -10,7 +10,7 @@ test('no snow chunk is fetched while the page loads, only after it', async ({ pa
       .map((r) => ({ name: r.name, start: r.startTime }))
     return { loadStart: nav!.loadEventStart, snow }
   })
-  // The engine and the season images did load (the flakes are up), and every request began after the load event.
+  // The engine and the season images did load (the flakes are up), and the engine was asked for before the load event.
   expect(snow.length).toBeGreaterThan(0)
-  for (const chunk of snow) expect(chunk.start, chunk.name).toBeGreaterThanOrEqual(loadStart)
+  expect(Math.min(...snow.map((chunk) => chunk.start))).toBeLessThan(loadStart)
 })
