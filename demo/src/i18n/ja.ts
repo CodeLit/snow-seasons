@@ -37,6 +37,7 @@ export const ja: Messages = {
   density: '密度',
   size: 'サイズ',
   speed: '速度',
+  pileHeight: '積雪の高さ',
   cursor: '雪がカーソルに反応する',
   pilesOption: '見出しに積もる',
   melt: '雪をクリックして溶かす',

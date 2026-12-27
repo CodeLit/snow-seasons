@@ -37,6 +37,7 @@ export const ru: Messages = {
   density: 'Плотность',
   size: 'Размер',
   speed: 'Скорость',
+  pileHeight: 'Высота сугробов',
   cursor: 'Снежинки реагируют на курсор',
   pilesOption: 'Сугробы на заголовках',
   melt: 'Клик по снежинке растапливает её',

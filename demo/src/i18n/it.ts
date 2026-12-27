@@ -37,6 +37,7 @@ export const it: Messages = {
   density: 'Densità',
   size: 'Dimensione',
   speed: 'Velocità',
+  pileHeight: 'Altezza della neve',
   cursor: 'I fiocchi reagiscono al cursore',
   pilesOption: 'Accumula sui titoli',
   melt: 'Clicca un fiocco per scioglierlo',

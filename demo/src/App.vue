@@ -50,6 +50,10 @@ const BRAND = { snow: ['#2563eb', '#7c3aed', '#ffffff'], snowRim: ['#1e3a8a', '#
 const density = ref(1)
 const size = ref(1)
 const speed = ref(1)
+// Pile height stops, in px; the last one has no limit. The slider holds the index so a stop is always a whole step.
+const PILE_STOPS = [4, 8, 16, 32, 64, 'infinite'] as const
+const pileStop = ref(0)
+const pileMax = computed(() => PILE_STOPS[pileStop.value] ?? PILE_STOPS[0])
 const cursor = ref(true)
 const piles = ref(true)
 const melt = ref(true)
@@ -66,13 +70,22 @@ const keep = ref(true)
 const roofs = ref(true)
 const copied = ref(false)
 const framework = ref<'vue' | 'react' | 'js' | 'ts'>('vue')
+// The panel shows one section at a time; the choice is kept like the other controls.
+const SECTIONS = [
+  { id: 'season', icon: CalendarDays, label: 'seasonHead' },
+  { id: 'page', icon: Monitor, label: 'pageHead' },
+  { id: 'look', icon: SlidersHorizontal, label: 'lookHead' },
+  { id: 'code', icon: Code, label: 'codePanel' }
+] as const
+const section = ref<(typeof SECTIONS)[number]['id']>('season')
 
 // Every panel control survives a reload: the season in the URL, level and mute in the package's own storage, the rest here.
 const PANEL_KEY = 'seasonFxDemoPanel'
-const panel = { onDate, theme, bg, brand, density, size, speed, cursor, piles, melt, meltHover, meltSelect, snowballs, keep, roofs, band, framework }
+const panel = { section, onDate, theme, bg, brand, density, size, speed, pileStop, cursor, piles, melt, meltHover, meltSelect, snowballs, keep, roofs, band, framework }
 try {
   const saved = JSON.parse(localStorage.getItem(PANEL_KEY) ?? '{}')
   for (const [key, state] of Object.entries(panel)) if (typeof saved[key] === typeof state.value) state.value = saved[key]
+  if (!SECTIONS.some((s) => s.id === section.value)) section.value = 'season'
 } catch {
   // Private mode or a broken entry: the defaults.
 }
@@ -123,6 +136,7 @@ const settings = computed(() => {
   if (density.value !== 1) list.push(['density', String(density.value)])
   if (size.value !== 1) list.push(['size', String(size.value)])
   if (speed.value !== 1) list.push(['speed', String(speed.value)])
+  if (pileStop.value) list.push(['pileMax', typeof pileMax.value === 'number' ? String(pileMax.value) : "'infinite'"])
   if (!cursor.value) list.push(['cursor', 'false'])
   if (!piles.value) list.push(['piles', 'false'])
   if (snowballs.value) list.push(['snowballs', 'true'])
@@ -187,7 +201,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :speed="speed" :cursor="cursor" :piles="piles" :snowballs="snowballs" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :speed="speed" :pile-max="pileStop ? pileMax : undefined" :cursor="cursor" :piles="piles" :snowballs="snowballs" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -243,8 +257,13 @@ const copy = async () => {
 
     <div class="panel-slot">
       <aside class="panel" :aria-label="t.playground">
-        <section>
-          <h3><CalendarDays class="ico" aria-hidden="true" />{{ t.seasonHead }}</h3>
+        <div class="sections" role="tablist" :aria-label="t.playground">
+          <button v-for="s in SECTIONS" :key="s.id" class="section-tab" type="button" role="tab" :aria-selected="section === s.id" :data-testid="`tab-${s.id}`" @click="section = s.id">
+            <component :is="s.icon" class="ico" aria-hidden="true" />{{ t[s.label] }}
+          </button>
+        </div>
+
+        <section v-show="section === 'season'" role="tabpanel" :aria-label="t.seasonHead">
           <div class="chips">
             <div v-for="id in SEASONS" :key="id" class="chip season">
               <button class="chip-main" type="button" :aria-pressed="season === id" @click="season = id"><component :is="SEASON_ICON[id]" class="ico" aria-hidden="true" />{{ t[id] }}</button>
@@ -256,14 +275,11 @@ const copy = async () => {
           </div>
         </section>
 
-        <section>
-          <h3>
-            <Monitor class="ico" aria-hidden="true" />{{ t.pageHead }}
-            <div class="custom-bg">
-            <span class="label">{{ t.bgCustom }}</span>
-            <span class="swatch" :data-tip="page"><input type="color" :value="page" :aria-label="t.bgCustom" data-testid="bg-custom" @input="pickBg(($event.target as HTMLInputElement).value)" @change="pickSwatch(($event.target as HTMLInputElement).value, ($event.target as HTMLElement).parentElement!)" /></span>
-          </div>
-          </h3>
+        <section v-show="section === 'page'" role="tabpanel" :aria-label="t.pageHead">
+          <div class="custom-bg">
+          <span class="label">{{ t.bgCustom }}</span>
+          <span class="swatch" :data-tip="page"><input type="color" :value="page" :aria-label="t.bgCustom" data-testid="bg-custom" @input="pickBg(($event.target as HTMLInputElement).value)" @change="pickSwatch(($event.target as HTMLInputElement).value, ($event.target as HTMLElement).parentElement!)" /></span>
+        </div>
           <div class="row">
             <button class="btn" type="button" :aria-pressed="theme === 'light'" @click="theme = 'light'"><Sun class="ico" aria-hidden="true" />{{ t.light }}</button>
             <button class="btn" type="button" :aria-pressed="theme === 'dark'" @click="theme = 'dark'"><Moon class="ico" aria-hidden="true" />{{ t.dark }}</button>
@@ -277,8 +293,7 @@ const copy = async () => {
           </div>
         </section>
 
-        <section class="sliders">
-          <h3><SlidersHorizontal class="ico" aria-hidden="true" />{{ t.lookHead }}</h3>
+        <section v-show="section === 'look'" class="sliders" role="tabpanel" :aria-label="t.lookHead">
           <label class="slider">
             <span class="label"><Gauge class="ico" aria-hidden="true" />{{ t.intensity }}</span>
             <input v-model.number="intensity" type="range" min="0" max="1" step="0.05" data-testid="intensity" />
@@ -289,6 +304,11 @@ const copy = async () => {
             <input v-model.number="s.model.value" type="range" :min="s.min" :max="s.max" :step="s.step" :data-testid="s.key" />
             <output>{{ s.model.value }}×</output>
           </label>
+          <label class="slider">
+            <span class="label"><Mountain class="ico" aria-hidden="true" />{{ t.pileHeight }}</span>
+            <input v-model.number="pileStop" type="range" min="0" :max="PILE_STOPS.length - 1" step="1" data-testid="pile-height" />
+            <output>{{ pileMax === 'infinite' ? '∞' : `${pileMax} px` }}</output>
+          </label>
           <div class="chips">
             <label v-for="o in options" :key="o.id" class="chip" :data-tip="t[o.tip]">
               <input v-model="o.model.value" type="checkbox" :disabled="o.id === 'brand' && season !== 'christmas'" :data-testid="o.id" />
@@ -297,8 +317,7 @@ const copy = async () => {
           </div>
         </section>
 
-        <section>
-          <h3><Code class="ico" aria-hidden="true" />{{ t.codePanel }}</h3>
+        <section v-show="section === 'code'" role="tabpanel" :aria-label="t.codePanel">
           <div class="code-card">
             <div class="code-box">
               <pre data-testid="snippet"><code class="hljs" v-html="highlighted" /></pre>

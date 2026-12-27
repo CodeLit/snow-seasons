@@ -1,4 +1,4 @@
-import { expect, test } from './helpers'
+import { expect, test, show } from './helpers'
 import type { Page } from '@playwright/test'
 
 // The list leaves out the language in use, so a walk through all twelve starts from the one the page opens in and ends on it again.
@@ -46,6 +46,7 @@ test('switching the language changes the copy, the controls, the credit and <htm
   await expect(field(page)).toBeVisible()
   await choose(page, 'ru')
   await expect(page.locator('h1')).toHaveText('Снег, который остаётся')
+  await show(page, 'page')
   await expect(page.getByRole('button', { name: 'Светлая' })).toBeVisible()
   await expect(page.getByRole('complementary')).toHaveAttribute('aria-label', 'Песочница')
   await expect(page.getByRole('group', { name: 'Язык' })).toBeVisible()
@@ -53,6 +54,7 @@ test('switching the language changes the copy, the controls, the credit and <htm
   expect(await credit(page)).toBe('от Codelit')
   expect(await credit(page, 'foot')).toBe('от Codelit')
   // The code sample is code: it stays as it is.
+  await show(page, 'code')
   await expect(page.getByTestId('snippet')).toContainText('<SeasonFx')
 
   // The Cyrillic subset is fetched because the text needs it, and the credit is set in it.

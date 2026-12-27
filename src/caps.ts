@@ -4,7 +4,7 @@ import type { Ground } from './balls.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
 import { behind, pileFill } from './page.js'
 import { keysOf, load, resample, save, type KeepMode } from './keep.js'
-import { COLUMN, PILE_CAP, ROOF_CAP, deposit, landingColumn, outline, snowColumnAt, surfaceOf, type Run } from './pile.js'
+import { COLUMN, PILE_CAP, ROOF_CAP, capFor, deposit, landingColumn, outline, snowColumnAt, surfaceOf, type PileMax, type Run } from './pile.js'
 
 // Snow that settles on the letters of the page headings: each text is painted once on an offscreen canvas, and a flake that
 // reaches a glyph pixel stays there (idea after codump, CC BY 4.0, see pile.ts).
@@ -78,7 +78,7 @@ export interface Caps extends Ground {
 // Letters on the next line are about a line pitch (1 em or more) away; a cap next to a lowercase letter is a quarter of that.
 const LINE_STEP_EM = 0.6
 
-const paintText = (ctx: CanvasRenderingContext2D, el: HTMLElement, box: DOMRect) => {
+const paintText = (ctx: CanvasRenderingContext2D, el: HTMLElement, box: DOMRect, cap: number) => {
   const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   const range = document.createRange()
   for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
@@ -92,7 +92,7 @@ const paintText = (ctx: CanvasRenderingContext2D, el: HTMLElement, box: DOMRect)
       const shown = word[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
       const text = style.textTransform === 'uppercase' ? shown.toUpperCase() : shown
       const ascent = ctx.measureText(text).fontBoundingBoxAscent
-      for (const rect of range.getClientRects()) ctx.fillText(text, rect.left - box.left, rect.top - box.top + ascent + PILE_CAP)
+      for (const rect of range.getClientRects()) ctx.fillText(text, rect.left - box.left, rect.top - box.top + ascent + cap)
     }
   }
 }
@@ -108,34 +108,34 @@ const sizeCanvas = (canvas: HTMLCanvasElement, width: number, height: number, ca
   canvas.getContext('2d')!.setTransform(ratio, 0, 0, ratio, 0, 0)
 }
 
-const maskOf = (el: HTMLElement, box: DOMRect) => {
+const maskOf = (el: HTMLElement, box: DOMRect, cap: number) => {
   const mask = document.createElement('canvas')
   const width = Math.ceil(box.width)
-  const height = Math.ceil(box.height) + PILE_CAP
+  const height = Math.ceil(box.height) + cap
   mask.width = width
   mask.height = height
   const ctx = mask.getContext('2d', { willReadFrequently: true })!
-  paintText(ctx, el, box)
+  paintText(ctx, el, box, cap)
   return surfaceOf(ctx.getImageData(0, 0, width, height).data, width, height)
 }
 
-const inkOf = (surface: Int16Array) => {
+const inkOf = (surface: Int16Array, cap: number) => {
   let first = Infinity
   for (const row of surface) if (row >= 0 && row < first) first = row
-  return Number.isFinite(first) ? first - PILE_CAP : 0
+  return Number.isFinite(first) ? first - cap : 0
 }
 
 const keyOf = (el: HTMLElement, box: DOMRect, roof: boolean) =>
   roof ? `roof|${box.width}x${box.height}|${getComputedStyle(el).borderTopLeftRadius}` : `${el.textContent}|${getComputedStyle(el).font}|${box.width}x${box.height}`
 
 // The top edge of a rounded box, as the surface snow lands on: the corners curve down, the overhang droops past the edge.
-const roofSurface = (width: number, inner: number, radius: number) => {
+const roofSurface = (width: number, inner: number, radius: number, cap: number) => {
   const surface = new Int16Array(Math.ceil(width / COLUMN))
   for (let c = 0; c < surface.length; c++) {
     const x = (c + 0.5) * COLUMN - ROOF_OVERHANG
     const off = x < 0 || x > inner
     const dx = Math.max(radius - x, x - (inner - radius), 0)
-    surface[c] = Math.round(ROOF_CAP + (off ? Math.max(radius, 4) : radius - Math.sqrt(Math.max(0, radius * radius - dx * dx))))
+    surface[c] = Math.round(cap + (off ? Math.max(radius, 4) : radius - Math.sqrt(Math.max(0, radius * radius - dx * dx))))
   }
   return surface
 }
@@ -226,12 +226,12 @@ const onScreen = ({ top, height }: Pile) => {
 }
 
 /** A pile for the element: the canvas is its child, so scrolling moves the pile with the text. */
-const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean, fill: string): Pile => {
+const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean, fill: string, pileMax?: PileMax): Pile => {
   const box = el.getBoundingClientRect()
-  const cap = roof ? ROOF_CAP : PILE_CAP
+  const cap = capFor(pileMax, roof ? ROOF_CAP : PILE_CAP, box.height, Math.min(window.innerHeight, box.top + window.scrollY))
   const overhang = roof ? ROOF_OVERHANG : 0
   const radius = roof ? Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, box.width / 2) : 0
-  const size = roof ? { width: Math.ceil(box.width) + 2 * overhang, height: cap + radius + ICICLE_ROOM } : { width: Math.ceil(box.width), height: Math.ceil(box.height) + PILE_CAP }
+  const size = roof ? { width: Math.ceil(box.width) + 2 * overhang, height: cap + radius + ICICLE_ROOM } : { width: Math.ceil(box.width), height: Math.ceil(box.height) + cap }
   const canvas = existing?.canvas ?? document.createElement('canvas')
   const positioned = existing?.positioned ?? getComputedStyle(el).position === 'static'
   if (!existing) {
@@ -244,13 +244,13 @@ const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean, fill:
   let surface: Int16Array
   try {
     sizeCanvas(canvas, size.width, size.height, cap, overhang)
-    surface = roof ? roofSurface(size.width, box.width, radius) : maskOf(el, box)
+    surface = roof ? roofSurface(size.width, box.width, radius, cap) : maskOf(el, box, cap)
   } catch (error) {
     // Not in a pile yet, so nothing else would ever remove what was just added.
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), held: new Uint8Array(surface.length), fill, dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), cap, overhang, roof, ink: roof ? 0 : inkOf(surface), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
+  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), held: new Uint8Array(surface.length), fill, dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), cap, overhang, roof, ink: roof ? 0 : inkOf(surface, cap), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
 }
 
 const place = (box: DOMRect, overhang = 0, height = box.height) => ({ left: box.left + window.scrollX - overhang, top: box.top + window.scrollY, width: box.width + 2 * overhang, height })
@@ -267,6 +267,7 @@ const release = (pile: Pick<Pile, 'el' | 'canvas' | 'positioned'>) => {
  * `meltMs` is how long a melt takes; 0 clears at once. While `onSelect` says yes, selecting a heading's text melts its pile and keeps it bare until the selection moves on.
  * `keep` stores each pile (about every 2 s and when the page is left) and puts it back when the page opens again.
  * `rest` makes the piles drifts of those images (a season that is not snow) instead of snow.
+ * `pileMax` is how high the snow gets (`PILE_CAP` px by default, or `'infinite'`; a roof holds the same extra).
  * `roofSelector` puts a snow roof on the top edge of those elements, following their rounded corners (snow only).
  * Where the snow is at its cap, a chunk now and then breaks off and falls (snow only).
  */
@@ -280,7 +281,8 @@ export const startCaps = (
   keep?: { mode: KeepMode; season: string },
   rest?: Source[],
   roofSelector?: string,
-  onSelect: () => boolean = () => true
+  onSelect: () => boolean = () => true,
+  pileMax?: PileMax
 ): Caps => {
   const piles = new Map<HTMLElement, Pile>()
   const melting = new Set<Pile>()
@@ -333,7 +335,7 @@ export const startCaps = (
         Object.assign(pile, place(box, pile.overhang, roof ? pile.height : box.height))
         continue
       }
-      const next = build(el, pile, roof, fillFor(el))
+      const next = build(el, pile, roof, fillFor(el), pileMax)
       if (keep) {
         // The snow stays through a resize or a font swap (same text), and comes back from storage when the heading is built under another text or after a reload.
         next.keep = keys!.get(el)
@@ -444,7 +446,7 @@ export const startCaps = (
       if (pile.roof) held.fill(1)
       else {
         for (const rect of range.getClientRects()) {
-          const [top, bottom] = [rect.top - box.top + PILE_CAP, rect.bottom - box.top + PILE_CAP]
+          const [top, bottom] = [rect.top - box.top + pile.cap, rect.bottom - box.top + pile.cap]
           const last = Math.min(held.length - 1, Math.floor((rect.right - box.left) / COLUMN - 0.5))
           for (let c = Math.max(0, Math.ceil((rect.left - box.left) / COLUMN - 0.5)); c <= last; c++) if (pile.surface[c]! >= top && pile.surface[c]! <= bottom) held[c] = 1
         }

@@ -93,6 +93,31 @@ export const pileSnow = async (page: Page, selector = 'main h1, main h2', rounds
   }
 }
 
+// A point on the snow of a heading: the top of its fullest column, in viewport px.
+export const snowSpot = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((heading) => {
+    const canvas = heading.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')!
+    const { width, height } = canvas
+    const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+    let best = { x: 0, y: 0, n: 0 }
+    for (let x = 0; x < width; x++) {
+      let n = 0
+      let top = -1
+      for (let y = 0; y < height; y++) {
+        if (data[(y * width + x) * 4 + 3]! < 128) continue
+        n++
+        if (top < 0) top = y
+      }
+      if (n > best.n) best = { x, y: top, n }
+    }
+    const rect = canvas.getBoundingClientRect()
+    const k = rect.width / width
+    return { x: rect.left + (best.x + 0.5) * k, y: rect.top + (best.y + 2) * k }
+  })
+
+/** The demo's panel shows one section at a time: opens the one a control lives in. */
+export const show = (page: Page, section: 'season' | 'page' | 'look' | 'code') => page.getByTestId(`tab-${section}`).click()
+
 /** The effect layers on the page: one while it runs, none while it is off; a fading one still counts until it is removed. */
 export const layers = (page: Page) => page.locator('body > div[data-season-fx]')
 

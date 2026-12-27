@@ -1,4 +1,4 @@
-import { boot, expect, flakes, layers, loops, setLevel, test } from './helpers'
+import { boot, expect, flakes, layers, loops, setLevel, test, show } from './helpers'
 
 test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' })
 
@@ -8,6 +8,7 @@ const toggle = (page: import('@playwright/test').Page) => page.getByTestId('togg
 test.describe('one engine', () => {
   test('stays one container and one animation loop after toggles, theme flips, resizes and slider moves', async ({ page }) => {
     await boot(page)
+    await show(page, 'page')
     await page.waitForTimeout(500)
     const before = await loops(page)
 
@@ -29,6 +30,7 @@ test.describe('one engine', () => {
 
   test('a single restart leaves no second layer behind', async ({ page }) => {
     await boot(page)
+    await show(page, 'season')
     await page.getByRole('button', { name: 'Halloween', exact: true }).click()
     await page.getByRole('button', { name: 'Christmas', exact: true }).click()
     await page.waitForTimeout(FADE_MS + 1000)
@@ -40,6 +42,7 @@ test.describe('one engine', () => {
 test.describe('switching off and on', () => {
   test('off then on brings the same number of flakes back', async ({ page }) => {
     await boot(page)
+    await show(page, 'page')
     const before = await flakes(page)
     await toggle(page).click()
     await expect(layers(page)).toHaveCount(0, { timeout: FADE_MS + 2000 })
@@ -51,6 +54,7 @@ test.describe('switching off and on', () => {
 
   test('off, reload, on: the choice is remembered and on works after a reload', async ({ page }) => {
     await boot(page)
+    await show(page, 'page')
     await toggle(page).click()
     await expect(layers(page)).toHaveCount(0, { timeout: FADE_MS + 2000 })
     await page.reload()
@@ -64,6 +68,7 @@ test.describe('switching off and on', () => {
 
   test('quick toggling ends in the state of the last click, with one layer or none', async ({ page }) => {
     await boot(page)
+    await show(page, 'page')
     for (let i = 0; i < 7; i++) await toggle(page).click({ delay: 0 })
     await expect(toggle(page)).toHaveText('Effect off')
     await expect(layers(page)).toHaveCount(0, { timeout: FADE_MS + 2000 })
@@ -77,6 +82,7 @@ test.describe('switching off and on', () => {
 
   test('the fade is half done at 0.4 s and the layer is gone after 0.8 s', async ({ page }) => {
     await boot(page)
+    await show(page, 'page')
     await page.waitForTimeout(FADE_MS + 200)
     const opacity = () => layers(page).evaluate((el) => Number(getComputedStyle(el).opacity))
     await toggle(page).click()
@@ -108,6 +114,7 @@ test.describe('intensity', () => {
 
   test('mute then unmute restores the level that was set', async ({ page }) => {
     await boot(page)
+    await show(page, 'page')
     await setLevel(page, 0.8)
     await page.waitForTimeout(300)
     const loud = await flakes(page)
@@ -116,6 +123,7 @@ test.describe('intensity', () => {
     await toggle(page).click()
     await page.waitForFunction(() => (window as any).__seasonFx.container()?.particles.count > 0)
     expect(await flakes(page)).toBe(loud)
+    await show(page, 'look')
     await expect(page.getByTestId('intensity')).toHaveValue('0.8')
   })
 })

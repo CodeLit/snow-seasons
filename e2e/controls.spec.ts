@@ -1,4 +1,4 @@
-import { boot, expect, layers, test } from './helpers'
+import { boot, expect, layers, test, show } from './helpers'
 
 test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -9,6 +9,7 @@ test('the demo shows the controls, in step with the demo\'s own switch', async (
   await expect(button(page)).toBeVisible()
   await expect(button(page)).toHaveAttribute('aria-pressed', 'true')
 
+  await show(page, 'page')
   await page.getByTestId('toggle').click()
   await expect(button(page)).toHaveAttribute('aria-pressed', 'false')
 
@@ -101,7 +102,7 @@ test.describe('on a touch phone', () => {
       await boot(page)
       await page.evaluate(([x, y]) => {
         const controls = document.querySelector('season-controls') as HTMLElement
-        controls.style.cssText = `position:fixed;top:${y}px;left:${x}px`
+        controls.style.cssText = `position:fixed;top:${y}px;left:${x}px;z-index:60`
         document.body.append(controls)
       }, [left, top])
       await button(page).tap()

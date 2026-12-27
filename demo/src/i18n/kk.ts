@@ -37,6 +37,7 @@ export const kk: Messages = {
   density: 'Тығыздық',
   size: 'Өлшем',
   speed: 'Жылдамдық',
+  pileHeight: 'Қар биіктігі',
   cursor: 'Қар ұлпалары курсорға жауап береді',
   pilesOption: 'Тақырыптарда жиналу',
   melt: 'Қар ұлпасын басып, ерітіңіз',

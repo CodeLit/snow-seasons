@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { show } from './helpers'
 
 test.use({ viewport: { width: 1000, height: 700 } })
 
@@ -77,6 +78,7 @@ test('a drag across a flake leaves it alone', async ({ page }) => {
 })
 
 test('with melt off a click leaves the flake alone', async ({ page }) => {
+  await show(page, 'look')
   await page.getByTestId('melt').uncheck()
   const { x, y } = await aim(page)
   const before = await page.evaluate(() => (window as any).__seasonFx.container().particles.filter(() => true).map((p: any) => p.size.value))
@@ -111,6 +113,7 @@ const meltedMark = (page: Page) =>
   })
 
 test('with hover melting on, a pointer passing over a flake melts it without a click', async ({ page }) => {
+  await show(page, 'look')
   await page.getByTestId('melt-hover').check()
   // Ticking the box can scroll the panel, and a scroll holds the reaction off for a moment: aim again until it is on.
   // The flake is picked and the pointer sent inside one evaluate: a flake keeps moving between two calls, and a slow runner makes that gap wide.

@@ -2,6 +2,7 @@ import { defineComponent, onBeforeUnmount, onMounted, watch, type PropType } fro
 import { createSeasonFx, type SeasonFx as Controller, type SeasonFxOptions } from './controller.js'
 import { DEFAULT_Z_INDEX, type Tokens } from './looks.js'
 import type { MeltOption } from './melt.js'
+import type { PileMax } from './pile.js'
 import type { SeasonList, SeasonOverride } from './season.js'
 
 /**
@@ -31,6 +32,7 @@ export const SeasonFx = defineComponent({
     melt: { type: [Boolean, String, Array] as PropType<MeltOption>, default: true },
     keepPiles: { type: [Boolean, String] as PropType<false | 'session' | 'local'>, default: 'session' },
     pileSelector: { type: String, default: 'main h1, main h2' },
+    pileMax: { type: [Number, String] as PropType<PileMax>, default: undefined },
     roofs: { type: String, default: undefined }
   },
   emits: { 'update:intensity': (_value: number) => true, 'update:muted': (_muted: boolean) => true },
@@ -54,6 +56,7 @@ export const SeasonFx = defineComponent({
       melt: props.melt,
       keepPiles: props.keepPiles,
       pileSelector: props.pileSelector,
+      pileMax: props.pileMax,
       roofs: props.roofs
     })
 

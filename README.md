@@ -13,7 +13,7 @@
 Seasonal effects for any site: plain JavaScript, React, Next.js, Vue and Nuxt. Add one line and the page gets falling snow in late December, bats at Halloween,
 hearts on Valentine's Day, petals at Easter and confetti for Carnaval. Outside those dates it does nothing and downloads nothing.
 
-The flakes settle on the tops of your headings and build small drifts, up to 4 px high: snow at Christmas, leaves, hearts, petals or
+The flakes settle on the tops of your headings and build small drifts, up to 4 px high (`pileMax` raises that, up to no limit): snow at Christmas, leaves, hearts, petals or
 confetti in the other seasons. The flakes glide round the mouse
 cursor and hold still the moment you grab the page.
 
@@ -177,6 +177,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `keepPiles`    | `false \| 'session' \| 'local'`                               | `'session'`         | Piled snow survives a reload: kept per tab (`'session'`) or across visits (`'local'`), for 24 hours, only in the same season, at most 50 KB. A heading is found again by its `id`, or its tag and text, on any page of the site, and in a single-page app when its section comes back. Melted snow stays melted. `false` keeps nothing. |
 | `roofs`        | `string`                                                      | none                | Which boxes (cards, panels) get a snow roof on their top edge. Christmas only. See Roofs.          |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
+| `pileMax`      | `number \| 'infinite'`                                        | `4`                 | How high a heading's snow piles, in CSS px. A roof holds the same amount more. `'infinite'` lets it rise as high as its element is tall, never past the top of the viewport. Christmas only. |
 | `date` *core*  | `Date`                                                        | now                 | The date to resolve the season for.                                                                |
 | `onChange` *core* | `(state: { intensity: number; muted: boolean }) => void`   |                     | Called when either changes. The component emits `update:intensity` and `update:muted` instead.     |
 | `loadEngine` *core* | `() => Promise<Engine>`                                  | tsParticles         | Replaces the dynamic import of tsParticles. Meant for tests.                                       |
@@ -192,7 +193,7 @@ createSeasonFx({ melt: ['hover'] })
 through. Raising `intensity` to 1 speeds it up to about 209 px/s as well as doubling the count; below 0.5 only the count drops. The other
 seasons use the same scale and fall slower than snow (about 20 to 35 px/s at the default). `speed` multiplies all of it.
 
-Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `roofs`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place. Changing `tokens`
+Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `pileMax`, `roofs`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place. Changing `tokens`
 recolours it and keeps the flakes where they are.
 
 The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` and `container()` (the live tsParticles container, for diagnostics).
@@ -348,6 +349,12 @@ page is stopped.
 over the sides, grows in about twenty seconds in the open (a heading above catches the flakes over its text, so a card under it takes two to four times longer) and leaves a few short icicles at the ends. Every so often a chunk of a full roof
 breaks off and falls, and a few flakes burst up where it lands. The `melt` and `keepPiles` options apply to roofs too. Roofs are
 snow only; in the other seasons the option does nothing.
+
+## Deeper snow
+
+`pileMax: 24` lets the drifts on headings rise to 24 px, and the roofs 20 px more than their default of 10. `pileMax: 'infinite'` has no number: a pile rises
+as high as its element is tall and never past the top of the viewport, so a page can keep snowing until it is buried. The cost does not grow with the height: a pile
+is drawn as one curve over its columns, a few times a second at most. Kept piles (`keepPiles`) restore up to 10 px, as before.
 
 ## Development
 

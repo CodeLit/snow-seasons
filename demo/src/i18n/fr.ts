@@ -37,6 +37,7 @@ export const fr: Messages = {
   density: 'Densité',
   size: 'Taille',
   speed: 'Vitesse',
+  pileHeight: 'Hauteur de neige',
   cursor: 'Les flocons réagissent au curseur',
   pilesOption: 'S’accumuler sur les titres',
   melt: 'Cliquez sur un flocon pour le faire fondre',

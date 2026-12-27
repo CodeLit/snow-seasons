@@ -37,6 +37,7 @@ export const pt: Messages = {
   density: 'Densidade',
   size: 'Tamanho',
   speed: 'Velocidade',
+  pileHeight: 'Altura da neve',
   cursor: 'Os flocos reagem ao cursor',
   pilesOption: 'Acumular nos títulos',
   melt: 'Clique em um floco para derretê-lo',

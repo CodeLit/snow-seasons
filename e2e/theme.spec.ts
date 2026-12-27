@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { bootFrozen, expect, pileSnow, test } from './helpers'
+import { bootFrozen, expect, pileSnow, test, show } from './helpers'
 
 // What a viewer must be able to see is the ratio against the page behind it. Snow is pure white, so the demo's light page is a light blue (#a9c8e8) that gives it 1.7:1.
 const MIN_CONTRAST = { light: 1.25, dark: 2 }
@@ -84,6 +84,7 @@ test('the brand colours switch off again: flakes go back to the page colours', a
   }
   const before = await fills()
   expect(before).not.toBe('')
+  await show(page, 'look')
   await page.getByTestId('brand').check()
   await expect.poll(settled).toContain('#2563eb')
   await page.getByTestId('brand').uncheck()
@@ -125,6 +126,7 @@ test('a saturated button in the middle of a white page does not turn its snow wh
     await page.clock.runFor(100)
     return page.evaluate(() => /fill="([^"]+)"/.exec(decodeURIComponent((window as any).__seasonFx.container()?.options.particles.shape.options.image[0].src))?.[1])
   }
+  await show(page, 'page')
   await page.getByTestId('bg-custom').fill('#ffffff')
   await expect.poll(flakeFill).toBe('#b0def8')
   await page.evaluate(() => {

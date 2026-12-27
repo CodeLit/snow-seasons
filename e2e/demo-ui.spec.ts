@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { boot, expect, setLevel, test } from './helpers'
+import { boot, expect, setLevel, test, show } from './helpers'
 
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
 
@@ -15,6 +15,7 @@ test('the code card switches framework by its tabs and copies the snippet', asyn
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.clock.install()
   await page.goto('/')
+  await show(page, 'code')
   const snippet = page.getByTestId('snippet')
   for (const [id, source] of [['react', 'snow-seasons/react'], ['js', 'createSeasonFx'], ['ts', 'SeasonFxOptions'], ['vue', 'snow-seasons/vue']] as const) {
     const tab = page.getByTestId(`code-${id}`)
@@ -45,13 +46,18 @@ test('every panel control survives a reload', async ({ page }) => {
     background: await background(page)
   })
   // The boxes first: the brand one is enabled only while Christmas is forced.
+  await show(page, 'look')
   for (const id of boxes) await page.getByTestId(id).click()
-  await page.getByTestId('date-easter').uncheck()
   await setLevel(page, 0.8)
   for (const [id, value] of Object.entries(sliders)) await page.getByTestId(id).fill(value)
+  await show(page, 'season')
+  await page.getByTestId('date-easter').uncheck()
   await page.getByRole('button', { name: 'Halloween', exact: true }).click()
+  await show(page, 'page')
   await page.getByRole('button', { name: 'Dark #172554' }).click()
+  await show(page, 'code')
   await page.getByTestId('code-react').click()
+  await show(page, 'page')
   await page.getByTestId('toggle').click()
   await expect(page.getByTestId('toggle')).toHaveText('Effect off')
   await expect(page).toHaveURL(/\?season=halloween$/)
@@ -62,6 +68,7 @@ test('every panel control survives a reload', async ({ page }) => {
   await expect.poll(state).toEqual(before)
 
   // Back to the calendar, then an explicit ?season= wins over what was last shown.
+  await show(page, 'season')
   await page.getByTestId('date-easter').check()
   await expect(page).toHaveURL(/\?calendar=$/)
   await page.reload()
@@ -73,6 +80,7 @@ test('every panel control survives a reload', async ({ page }) => {
 test('a swatch applies its colour, copies the hex and keeps its tip up long enough to read', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await boot(page)
+  await show(page, 'page')
   const tip = page.locator('.tip')
   const swatch = page.getByRole('button', { name: 'Blue #bcd4ee' })
   await swatch.hover()
@@ -88,6 +96,7 @@ test('a swatch applies its colour, copies the hex and keeps its tip up long enou
 
 test('a season chip previews its season, and its calendar toggle hands the choice back to the date', async ({ page }) => {
   await boot(page)
+  await show(page, 'season')
   const easter = page.getByRole('button', { name: 'Easter', exact: true })
   await easter.click()
   await expect(easter).toHaveAttribute('aria-pressed', 'true')
@@ -98,20 +107,25 @@ test('a season chip previews its season, and its calendar toggle hands the choic
   await expect(date).not.toBeChecked()
   await expect(easter).toHaveAttribute('aria-pressed', 'false')
   await expect(page).toHaveURL(/\?calendar=$/)
+  await show(page, 'code')
   await expect(page.getByTestId('snippet')).toContainText("except: ['easter']")
 })
 
-test('the whole panel fits one 900 px screen at desktop width', async ({ page }) => {
+test('every panel section fits one 900 px screen at desktop width', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await boot(page)
   const panel = page.locator('aside.panel')
-  expect(await panel.evaluate((el) => el.scrollHeight)).toBeLessThanOrEqual(884)
-  const clipped = await panel.locator('.chip, .chip-main, .btn').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent!.trim()))
-  expect(clipped).toEqual([])
+  for (const section of ['season', 'page', 'look', 'code'] as const) {
+    await show(page, section)
+    expect(await panel.evaluate((el) => el.scrollHeight)).toBeLessThanOrEqual(884)
+    const clipped = await panel.locator('.chip, .chip-main, .btn').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent!.trim()))
+    expect(clipped).toEqual([])
+  }
 })
 
 test('the background picker recolours the page, keeps the text readable and the snow follows', async ({ page }) => {
   await boot(page)
+  await show(page, 'page')
   const swatch = page.getByRole('button', { name: 'Blue #bcd4ee' })
   await expect(swatch).toHaveAttribute('data-tip', '#bcd4ee')
   await swatch.click()
@@ -135,6 +149,7 @@ test('the background picker recolours the page, keeps the text readable and the 
     })
 
   for (const [color, theme] of [['#777777', 'light'], ['#5b2333', 'dark'], ['#ffffff', 'light']] as const) {
+    await show(page, 'page')
     await page.getByTestId('bg-custom').fill(color)
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     expect(await worst()).toBeGreaterThanOrEqual(4.5)

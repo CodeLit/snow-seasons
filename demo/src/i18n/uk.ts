@@ -37,6 +37,7 @@ export const uk: Messages = {
   density: 'Щільність',
   size: 'Розмір',
   speed: 'Швидкість',
+  pileHeight: 'Висота заметів',
   cursor: 'Сніжинки реагують на курсор',
   pilesOption: 'Кучугури на заголовках',
   melt: 'Клік по сніжинці розтоплює її',

@@ -37,6 +37,7 @@ export const es: Messages = {
   density: 'Densidad',
   size: 'Tamaño',
   speed: 'Velocidad',
+  pileHeight: 'Altura de la nieve',
   cursor: 'Los copos reaccionan al cursor',
   pilesOption: 'Acumular en los títulos',
   melt: 'Haz clic en un copo para derretirlo',

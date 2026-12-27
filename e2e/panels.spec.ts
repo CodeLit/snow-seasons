@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { boot, bootFrozen, expect, layers, test } from './helpers'
+import { boot, bootFrozen, expect, layers, test, show } from './helpers'
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
 
@@ -22,8 +22,10 @@ test('the What is new section starts with the version in package.json, collapsed
 test('the code panel shows Vue, React, JS and TS for the current settings', async ({ page }) => {
   await boot(page)
   const snippet = page.getByTestId('snippet')
+  await show(page, 'look')
   await page.getByTestId('cursor').uncheck()
   await expect(snippet).toContainText('<SeasonFx')
+  await show(page, 'code')
   await page.getByTestId('code-react').click()
   await expect(snippet).toContainText("from 'snow-seasons/react'")
   await expect(snippet).toContainText('cursor={false}')
@@ -44,6 +46,7 @@ test('the by-date checkboxes stop a season that the date would start, and the sn
   const snippet = page.getByTestId('snippet')
   await expect(snippet).not.toContainText(':seasons')
 
+  await show(page, 'season')
   await page.getByTestId('date-christmas').uncheck()
   await expect(snippet).toContainText(`:seasons="{ except: ['christmas'] }"`)
   await expect

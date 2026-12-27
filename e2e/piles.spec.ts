@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { boot, bootFrozen, expect, pileSnow, untilFlakes, layers, setLevel, test } from './helpers'
+import { boot, bootFrozen, expect, pileSnow, untilFlakes, layers, setLevel, test, show } from './helpers'
 
 // The owner's Mac is a 2x display, where the speck criterion was set; a 1x screen can still show a 3 by 2 px fragment at a run's end.
 test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark', deviceScaleFactor: 2 })
@@ -71,6 +71,7 @@ test.describe('pile growth', () => {
     await bootFast(page)
     // The most snow the demo can make, so the cap is reached inside a minute or two of simulated time.
     await setLevel(page, 1)
+    await show(page, 'look')
     await page.getByTestId('density').evaluate((input: HTMLInputElement) => {
       input.value = '3'
       input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -148,6 +149,7 @@ test.describe('snow on headings', () => {
     const headings = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main h1, main h2')].map((el) => el.style.position))
     expect((await headings()).some((position) => position === 'relative')).toBe(true)
 
+    await show(page, 'page')
     await page.getByTestId('toggle').click()
     await expect(layers(page)).toHaveCount(0, { timeout: FADE_MS + 2000 })
     await page.waitForTimeout(FADE_MS + 300)
@@ -164,6 +166,7 @@ test.describe('snow on headings', () => {
     await page.waitForTimeout(FADE_MS + 800)
     // The snow piles are gone and one canvas per heading was built again, so the count is the same, not doubled.
     expect(await count()).toBe(before)
+    await show(page, 'look')
     await page.getByTestId('piles').uncheck()
     await page.waitForTimeout(FADE_MS + 800)
     expect(await count()).toBe(0)
@@ -262,6 +265,7 @@ test.describe('melting piles', () => {
 
   test('with selection melting off, selecting a heading leaves its pile', async ({ page }) => {
     await pileUp(page)
+    await show(page, 'look')
     await page.getByTestId('melt-select').uncheck()
     const mine = await inkOf(page, FIRST)
     await page.evaluate(() => {
@@ -278,6 +282,7 @@ test.describe('melting piles', () => {
 
   test('with hover melting on, the pointer drawn along a pile takes the snow under it', async ({ page }) => {
     await pileUp(page)
+    await show(page, 'look')
     await page.getByTestId('melt-hover').check()
     // Ticking a box in the side panel can scroll the page: the pointer path below is measured at the top.
     await page.evaluate(() => scrollTo(0, 0))
@@ -409,6 +414,7 @@ test.describe('snow kept over a reload', () => {
 
   test('with the option off nothing is kept', async ({ page }) => {
     await bootFast(page)
+    await show(page, 'look')
     await page.getByTestId('keep').uncheck()
     await pileSnow(page)
     const before = (await ink(page)).tallest

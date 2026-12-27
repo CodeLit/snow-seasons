@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { bootFrozen, expect, pileSnow, setLevel, test } from './helpers'
+import { bootFrozen, expect, pileSnow, setLevel, snowSpot, test, show } from './helpers'
 
 test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' })
 test.setTimeout(4 * 60 * 1000)
@@ -16,34 +16,13 @@ const pileUp = async (page: Page, prepare?: () => Promise<unknown>) => {
   await bootFrozen(page)
   await prepare?.()
   await setLevel(page, 1)
+  await show(page, 'look')
   await page.getByTestId('density').evaluate((input: HTMLInputElement) => {
     input.value = '3'
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
   await pileSnow(page)
 }
-
-// A point on the snow of a heading: the top of its fullest column, in viewport px.
-const snowSpot = (page: Page, selector: string) =>
-  page.locator(selector).first().evaluate((heading) => {
-    const canvas = heading.querySelector<HTMLCanvasElement>('canvas.season-fx-pile')!
-    const { width, height } = canvas
-    const data = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
-    let best = { x: 0, y: 0, n: 0 }
-    for (let x = 0; x < width; x++) {
-      let n = 0
-      let top = -1
-      for (let y = 0; y < height; y++) {
-        if (data[(y * width + x) * 4 + 3]! < 128) continue
-        n++
-        if (top < 0) top = y
-      }
-      if (n > best.n) best = { x, y: top, n }
-    }
-    const rect = canvas.getBoundingClientRect()
-    const k = rect.width / width
-    return { x: rect.left + (best.x + 0.5) * k, y: rect.top + (best.y + 2) * k }
-  })
 
 const inkOf = (page: Page, selector: string) =>
   page.locator(selector).first().evaluate((heading) => {
@@ -191,6 +170,7 @@ const selected = (page: Page) => page.evaluate(() => getSelection()!.toString().
 
 test('with the option off a drag from the snow selects text and no ball appears', async ({ page }) => {
   await pileUp(page)
+  await show(page, 'look')
   await page.getByTestId('snowballs').uncheck()
   await page.evaluate(() => scrollTo(0, 0))
   await run(page, 64)

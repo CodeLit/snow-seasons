@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { show } from './helpers'
 
 test.use({ viewport: { width: 1200, height: 900 } })
 
@@ -25,6 +26,7 @@ const layer = (page: import('@playwright/test').Page) =>
 test('the band is a strip at the top of the page that fades out before its edge, and holds fewer flakes', async ({ page }) => {
   const full = await layer(page)
   expect(full.position).toBe('fixed')
+  await show(page, 'look')
   await page.getByTestId('band').check()
   await page.waitForTimeout(1500)
   const band = await layer(page)
@@ -39,6 +41,7 @@ test('the band is a strip at the top of the page that fades out before its edge,
 
 test('the band scrolls away with the page, and has no piles on the headings', async ({ page }) => {
   expect(await page.locator('canvas.season-fx-pile').count()).toBeGreaterThan(0)
+  await show(page, 'look')
   await page.getByTestId('band').check()
   await page.waitForTimeout(1500)
   expect(await page.locator('canvas.season-fx-pile').count()).toBe(0)
@@ -49,6 +52,7 @@ test('the band scrolls away with the page, and has no piles on the headings', as
 })
 
 test('brand colours give the flakes all the token colours and a thin edge, in a band too', async ({ page }) => {
+  await show(page, 'look')
   await page.getByTestId('brand').check()
   await page.getByTestId('band').check()
   await page.waitForTimeout(1500)
@@ -62,6 +66,7 @@ test('brand colours give the flakes all the token colours and a thin edge, in a 
 })
 
 test('a click melts a flake inside the band', async ({ page }) => {
+  await show(page, 'look')
   await page.getByTestId('band').check()
   await page.waitForTimeout(1500)
   const target = await page.evaluate(() => {

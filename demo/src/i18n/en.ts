@@ -36,6 +36,7 @@ export const en = {
   density: 'Density',
   size: 'Size',
   speed: 'Speed',
+  pileHeight: 'Pile height',
   cursor: 'Flakes react to the cursor',
   pilesOption: 'Piles on headings',
   melt: 'Click a flake to melt it',

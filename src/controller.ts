@@ -6,6 +6,7 @@ import { lightSnow, pageBehind, pileOf } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
 import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
 import type { KeepMode } from './keep.js'
+import type { PileMax } from './pile.js'
 import { carryOver, snapshot, type Spot } from './morph.js'
 import { DEFAULT_INTENSITY, DEFAULT_Z_INDEX, WIDE_FROM, buildOptions, countScale, groupCounts, paceScale, type Tokens, type Tuning } from './looks.js'
 import { activeSeason, allowedSeasons, seasonOverride, type Season, type SeasonList, type SeasonOverride } from './season.js'
@@ -52,6 +53,8 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   keepPiles?: false | KeepMode
   /** Which elements the snow piles on. Default `main h1, main h2`. */
   pileSelector?: string
+  /** How high a heading's pile can get, in CSS px, or `'infinite'` to let it rise as high as its element is tall, up to the top of the viewport. A roof holds the same amount more. Default 4. */
+  pileMax?: PileMax
   /** A CSS selector: each match gets a roof of snow on its top edge, following its rounded corners, with a few icicles; chunks fall from it too. Christmas only. Default: none. */
   roofs?: string
   /** The date to resolve the season for. Default now. */
@@ -272,7 +275,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     repace()
     if (options.piles && (options.pileSelector || options.roofs) && !inBand()) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs, () => melts('select'))
+        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs, () => melts('select'), options.pileMax)
         layer.caps.setLook(tokens.snowEdge, snowLook())
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
@@ -436,7 +439,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       options = { ...options, ...next }
       // `tokens: undefined` is a change too: the colours go back to the page's CSS variables.
       if ('tokens' in next) refreshTokens()
-      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'roofs', 'area', 'bandHeight', 'bandAnchor', 'zIndex'] as const
+      const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'pileMax', 'roofs', 'area', 'bandHeight', 'bandAnchor', 'zIndex'] as const
       // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
       // The list is compared by content: a framework hands over a new array on every render.
       if (looks.some((k) => before[k] !== options[k]) || JSON.stringify(before.seasons) !== JSON.stringify(options.seasons)) sync(resolveSeason() !== current?.season)

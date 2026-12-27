@@ -37,6 +37,7 @@ export const de: Messages = {
   density: 'Dichte',
   size: 'Größe',
   speed: 'Tempo',
+  pileHeight: 'Schneehöhe',
   cursor: 'Flocken reagieren auf den Cursor',
   pilesOption: 'Schnee auf Überschriften',
   melt: 'Flocke anklicken, um sie zu schmelzen',

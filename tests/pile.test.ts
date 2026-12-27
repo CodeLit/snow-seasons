@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATCH, COLUMN, PILE_CAP, deposit, landingColumn, outline, smooth, snowColumnAt, surfaceOf } from '../src/pile'
+import { CATCH, COLUMN, PILE_CAP, ROOF_CAP, capFor, deposit, landingColumn, outline, smooth, snowColumnAt, surfaceOf } from '../src/pile'
 
 // A 6x8 mask: a glyph pixel at column 0 from row 3, at column 1 from row 5, nothing in column 2.
 const mask = () => {
@@ -125,5 +125,40 @@ describe('snowColumnAt', () => {
     expect(at(40 * COLUMN, 40)).toBe(-1)
     const melting = new Float32Array(20).fill(1)
     expect(at(run!.x[15]!, run!.top[15]! + 1, melting)).toBe(-1)
+  })
+})
+
+describe('capFor', () => {
+  const ROOM = 800
+  const BOX = 60
+
+  it('is the default for a missing or unusable value, on a heading and on a roof', () => {
+    for (const bad of [undefined, 0, -3, NaN]) expect(capFor(bad, PILE_CAP, BOX, ROOM)).toBe(PILE_CAP)
+    expect(capFor(undefined, ROOF_CAP, BOX, ROOM)).toBe(ROOF_CAP)
+  })
+
+  it('takes a number as the heading cap and gives a roof the same extra', () => {
+    expect(capFor(30, PILE_CAP, BOX, ROOM)).toBe(30)
+    expect(capFor(30, ROOF_CAP, BOX, ROOM)).toBe(ROOF_CAP + 30 - PILE_CAP)
+  })
+
+  it('lets an infinite pile rise as high as its element is tall', () => {
+    expect(capFor('infinite', PILE_CAP, BOX, ROOM)).toBe(BOX)
+    expect(capFor('infinite', ROOF_CAP, 220, ROOM)).toBe(220)
+  })
+
+  it('stops at the viewport whatever is asked, and never goes under the default', () => {
+    expect(capFor(5000, PILE_CAP, BOX, ROOM)).toBe(ROOM)
+    expect(capFor('infinite', ROOF_CAP, 2000, ROOM)).toBe(ROOM)
+    expect(capFor('infinite', PILE_CAP, BOX, 2)).toBe(PILE_CAP)
+    expect(capFor('infinite', PILE_CAP, 1, ROOM)).toBe(PILE_CAP)
+  })
+
+  it('lets deposit grow a pile to the larger cap and no further', () => {
+    const heights = new Float32Array(9)
+    const cap = capFor('infinite', PILE_CAP, BOX, ROOM)
+    for (let i = 0; i < 5000; i++) deposit(heights, 4, 6, 1, cap)
+    expect(Math.max(...heights)).toBe(BOX)
+    expect(deposit(heights, 4, 6, 1, cap)).toBe(false)
   })
 })

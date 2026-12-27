@@ -37,6 +37,7 @@ export const ko: Messages = {
   density: '밀도',
   size: '크기',
   speed: '속도',
+  pileHeight: '눈 쌓임 높이',
   cursor: '눈송이가 커서에 반응',
   pilesOption: '제목 위에 쌓기',
   melt: '클릭으로 녹이기',

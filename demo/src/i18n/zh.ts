@@ -37,6 +37,7 @@ export const zh: Messages = {
   density: '密度',
   size: '大小',
   speed: '速度',
+  pileHeight: '积雪高度',
   cursor: '响应光标',
   pilesOption: '堆积在标题上',
   melt: '点击雪花使其融化',

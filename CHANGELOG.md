@@ -4,6 +4,19 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `pileMax`: how high snow may pile up, in px (default 4) or `'infinite'` for as high as the element and the screen allow. It reaches roofs too, and is a prop of the Vue component.
+- Demo: a Pile height slider, remembered like the other settings and written into the code only when changed.
+
+### Changed
+
+- Demo panel: split into four sections (Season, Page, Look, Code) with a switcher on top that remembers its choice. The panel is wider on large screens and sits above the snow, so no flake crosses the controls.
+
+### Fixed
+
+- Demo panel: at narrow widths the effect button no longer runs past its row, the code box shows its last line without a stray bar, and slider values such as 100% are not clipped, in all 12 languages.
+
 ## [1.3.3] - 2026-12-27
 
 ### Fixed

@@ -8,6 +8,19 @@ export const COLUMN = 2
 export const PILE_CAP = 4
 /** The deepest snow a roof holds. */
 export const ROOF_CAP = 10
+/** What `pileMax` accepts: a height in CSS px for a heading's pile, or `'infinite'`. */
+export type PileMax = number | 'infinite'
+
+/**
+ * The cap of one pile in CSS px. `base` is its default (a heading's or a roof's); a number asks for that many px on a heading and the same extra on a roof.
+ * `'infinite'` lets the snow rise as high as the element is tall. Either way it stops where the viewport ends (`room`: the viewport height, or less above the page top),
+ * and never drops below `base`. A missing or unusable value gives `base`.
+ */
+export const capFor = (want: PileMax | undefined, base: number, boxHeight: number, room: number): number => {
+  const target = want === 'infinite' ? boxHeight : typeof want === 'number' && want > 0 ? base + want - PILE_CAP : base
+  return Math.max(base, Math.min(target, room))
+}
+
 /** How far above its surface a flake still counts as landing on it, in CSS px. */
 export const CATCH = 6
 
