@@ -377,6 +377,8 @@ test.describe('snow kept over a reload', () => {
     await run(page, 60)
     const before = (await ink(page)).tallest
     expect(before).toBeGreaterThan(8)
+    // The fresh page snows too: at the full level a flake that spawns on a heading can build 5 css px in the first second, depending only on where the layout puts the headings. A light fall leaves what the page restored.
+    await setLevel(page, 0.1)
     expect((await reloaded(page)).tallest).toBeLessThan(before / 2)
   })
 })
