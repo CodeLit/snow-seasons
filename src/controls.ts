@@ -27,7 +27,9 @@ const LABELS = new Map<string, readonly [string, string]>([
 ])
 
 const SVG = 'http://www.w3.org/2000/svg'
-const SNOWFLAKE = 'M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7'
+// One axis with a V branch near both ends; the flake is three of them turned by 60 degrees.
+const SNOWFLAKE = 'M12 2.5v19M9.5 5 12 7.5 14.5 5M9.5 19 12 16.5 14.5 19'
+const SNOWFLAKE_TURNS = [0, 60, 120]
 const SPARKLE = 'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z'
 const SHAPES: Record<Season, readonly string[]> = { christmas: [SNOWFLAKE], halloween: ICONS.bat, valentine: ICONS.heart, easter: ICONS.flower, carnaval: [SPARKLE] }
 
@@ -40,7 +42,7 @@ button { all: unset; box-sizing: border-box; display: flex; align-items: center;
 button:focus-visible, input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 button[aria-pressed='false'] { opacity: 0.6; }
 svg { width: 24px; height: 24px; }
-.stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.stroke { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .fill { fill: currentColor; }
 .strike { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .panel { display: none; position: absolute; top: 100%; left: 0; z-index: 1; box-sizing: border-box; width: 180px; height: 46px; align-items: center; gap: 4px; padding: 0 12px; border-radius: 8px; color: var(--season-controls-panel-color, var(--fg)); background: var(--season-controls-panel-bg, var(--bg)); border: 1px solid var(--season-controls-border, var(--edge)); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18); }
@@ -62,14 +64,17 @@ const icon = (season: Season, struck: boolean) => {
   svg.setAttribute('aria-hidden', 'true')
   const stroked = season === 'christmas'
   for (const d of SHAPES[season]) {
-    const path = document.createElementNS(SVG, 'path')
-    path.setAttribute('d', d)
-    path.setAttribute('class', stroked ? 'stroke' : 'fill')
-    svg.append(path)
+    for (const turn of stroked ? SNOWFLAKE_TURNS : [0]) {
+      const path = document.createElementNS(SVG, 'path')
+      path.setAttribute('d', d)
+      path.setAttribute('class', stroked ? 'stroke' : 'fill')
+      if (turn) path.setAttribute('transform', `rotate(${turn} 12 12)`)
+      svg.append(path)
+    }
   }
   if (struck) {
     const line = document.createElementNS(SVG, 'path')
-    line.setAttribute('d', 'M4 20L20 4')
+    line.setAttribute('d', stroked ? 'M4 4l16 16' : 'M4 20L20 4')
     line.setAttribute('class', 'strike')
     svg.append(line)
   }

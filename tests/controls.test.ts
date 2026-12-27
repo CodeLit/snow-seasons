@@ -53,6 +53,16 @@ describe('<season-controls>', () => {
     expect(mount().hidden).toBe(true)
   })
 
+  it('draws the christmas button as a snowflake of three turned axes, struck through when muted', () => {
+    const { fx } = fakeFx()
+    const el = mount(fx)
+    const paths = () => [...part(el, 'button').querySelectorAll('path')]
+    expect(paths().map((p) => p.getAttribute('transform'))).toEqual([null, 'rotate(60 12 12)', 'rotate(120 12 12)'])
+    fx.setMuted(true)
+    expect(paths().map((p) => p.getAttribute('class'))).toEqual(['stroke', 'stroke', 'stroke', 'strike'])
+    expect(paths()[3]!.getAttribute('d')).toBe('M4 4l16 16')
+  })
+
   it('sets the level from the slider and mutes from the button', () => {
     const { fx, raw } = fakeFx()
     const el = mount(fx)

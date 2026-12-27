@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- `<season-controls>`: the Christmas button is a real snowflake (three axes turned by 60 degrees, each with a V branch near both ends, 1.5 stroke) instead of three bare lines that read as an asterisk. Muted, it is struck from the top left to the bottom right.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
