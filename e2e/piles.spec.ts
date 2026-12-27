@@ -383,6 +383,46 @@ test.describe('snow kept over a reload', () => {
   })
 })
 
+test.describe('snow kept across sections', () => {
+  test.setTimeout(4 * 60 * SECOND)
+
+  test('a page left through a link gives its snow to the same headings on the next page', async ({ page }) => {
+    await bootFast(page)
+    await run(page, 60)
+    const before = (await ink(page)).tallest
+    expect(before).toBeGreaterThan(8)
+    // A light fall, so the new page cannot build the height back by itself; and another path, because the key of a heading must not hold it.
+    await setLevel(page, 0.1)
+    await page.goto('/index.html')
+    await untilFlakes(page)
+    expect(new URL(page.url()).pathname).toBe('/index.html')
+    await run(page, 1)
+    expect((await ink(page)).tallest).toBeGreaterThan(before * 0.7)
+  })
+
+  test('a heading that leaves without a reload and comes back under a new element has its snow back', async ({ page }) => {
+    await bootFast(page)
+    await run(page, 60)
+    const before = (await ink(page)).tallest
+    expect(before).toBeGreaterThan(8)
+    // A single-page route change: the section goes, the page never unloads, and a fresh copy of the section comes back. A light fall keeps the fresh snow small.
+    await setLevel(page, 0.1)
+    await page.evaluate(() => {
+      const main = document.querySelector('main')!
+      const next = main.cloneNode(true) as HTMLElement
+      next.querySelectorAll('canvas.season-fx-pile').forEach((canvas) => canvas.remove())
+      const gap = document.createComment('route')
+      main.replaceWith(gap)
+      Object.assign(window, { route: () => gap.replaceWith(next) })
+    })
+    await run(page, 2)
+    expect((await ink(page)).piles).toBe(0)
+    await page.evaluate(() => (window as unknown as { route(): void }).route())
+    await run(page, 2)
+    expect((await ink(page)).tallest).toBeGreaterThan(before * 0.7)
+  })
+})
+
 test.describe('resting pieces in the other seasons', () => {
   test.setTimeout(6 * 60 * SECOND)
 

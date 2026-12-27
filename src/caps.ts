@@ -3,7 +3,7 @@ import type { Source } from './art.js'
 import type { Ground } from './balls.js'
 import { MELT_MS, MELT_REACH } from './melt.js'
 import { isLightBehind, pileFill } from './page.js'
-import { keyOf as keepKey, load, resample, save, type KeepMode } from './keep.js'
+import { keysOf, load, resample, save, type KeepMode } from './keep.js'
 import { COLUMN, PILE_CAP, ROOF_CAP, deposit, landingColumn, outline, snowColumnAt, surfaceOf, type Run } from './pile.js'
 
 // Snow that settles on the letters of the page headings: each text is painted once on an offscreen canvas, and a flake that
@@ -283,14 +283,14 @@ export const startCaps = (
   const melting = new Set<Pile>()
   let edgeColor = edge
   let selectionMoved = false
-  const kept = keep ? load(keep.mode, keep.season) : new Map<string, Float32Array>()
   let unsaved = false
   // A column that is melting, or under a selection, is kept as melted.
   const bare = (pile: Pile) => pile.heights.map((h, c) => (pile.held || pile.rate[c]! > 0 ? 0 : h))
+  const store = (list: Pile[]) => keep && save(keep.mode, keep.season, new Map(list.filter((pile) => pile.keep).map((pile) => [pile.keep!, bare(pile)])))
   const flush = () => {
     if (!keep || !unsaved) return
     unsaved = false
-    save(keep.mode, keep.season, new Map([...piles.values()].filter((pile) => pile.keep).map((pile) => [pile.keep!, bare(pile)])))
+    store([...piles.values()])
   }
   const pieces = rest?.map(({ src, width, height }): Piece => {
     const image = new Image()
@@ -312,10 +312,15 @@ export const startCaps = (
     const els = new Map<HTMLElement, boolean>([...heads.filter(hasRoom).map((el) => [el, false] as const), ...roofs.filter(hasRoom).map((el) => [el, true] as const)])
     for (const [el, pile] of piles) {
       if (els.has(el)) continue
+      // A single-page app swaps its headings without a reload: the snow is saved as the heading leaves.
+      store([pile])
       release(pile)
       resizes.unobserve(el)
       piles.delete(el)
     }
+    const keys = keep ? keysOf([...heads, ...roofs]) : undefined
+    // Read after the departures above, so a heading that returns under the same key finds its snow.
+    let book: Map<string, Float32Array> | undefined
     for (const [el, roof] of els) {
       const pile = piles.get(el)
       const box = el.getBoundingClientRect()
@@ -325,9 +330,10 @@ export const startCaps = (
       }
       const next = build(el, pile, roof)
       if (keep) {
-        // The snow stays through a resize or a font swap (same text), and comes back from storage the first time the heading is built.
-        next.keep = keepKey(el, (roof ? roofs : heads).indexOf(el))
-        const was = pile && (roof || pile.key.startsWith(`${el.textContent}|`)) ? pile.heights : kept.get(next.keep)
+        // The snow stays through a resize or a font swap (same text), and comes back from storage when the heading is built under another text or after a reload.
+        next.keep = keys!.get(el)
+        if (pile?.keep && pile.keep !== next.keep) store([pile])
+        const was = pile && (roof || pile.key.startsWith(`${el.textContent}|`)) ? pile.heights : (book ??= load(keep.mode, keep.season)).get(next.keep!)
         if (was) {
           next.heights = resample(was, next.heights.length)
           next.dirty = true

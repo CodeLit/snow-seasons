@@ -51,18 +51,26 @@ const read = (mode: KeepMode): Book => {
   }
 }
 
-/** A heading's key: the page, then its id, else its tag, a hash of its text and its place among the matches. */
-export const keyOf = (el: HTMLElement, index: number): string => {
-  let hash = 0
-  for (const ch of el.textContent ?? '') hash = (hash * 31 + ch.charCodeAt(0)) | 0
-  return `${location.pathname}#${el.id || `${el.tagName.toLowerCase()}:${(hash >>> 0).toString(36)}:${index}`}`
+/** Keys for the given elements, none of which carries the page: its id, else its tag and a hash of its text, numbered when several share them. A heading met on every page keeps one pile across them. */
+export const keysOf = (els: HTMLElement[]): Map<HTMLElement, string> => {
+  const seen = new Map<string, number>()
+  return new Map(
+    els.map((el) => {
+      let hash = 0
+      for (const ch of el.textContent ?? '') hash = (hash * 31 + ch.charCodeAt(0)) | 0
+      const base = el.id || `${el.tagName.toLowerCase()}:${(hash >>> 0).toString(36)}`
+      const n = seen.get(base) ?? 0
+      seen.set(base, n + 1)
+      return [el, n ? `${base}:${n}` : base]
+    })
+  )
 }
 
-/** What is kept for this page and season, with anything stale or from another season dropped. */
+/** What is kept for this season, whatever page it was left on, with anything stale dropped. */
 export const load = (mode: KeepMode, season: string, now = Date.now()): Map<string, Float32Array> => {
   const kept = new Map<string, Float32Array>()
   for (const [key, entry] of Object.entries(read(mode))) {
-    if (entry.season === season && now - entry.t <= KEEP_MAX_AGE_MS && key.startsWith(`${location.pathname}#`)) kept.set(key, unpack(entry.h))
+    if (entry.season === season && now - entry.t <= KEEP_MAX_AGE_MS) kept.set(key, unpack(entry.h))
   }
   return kept
 }

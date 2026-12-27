@@ -2,7 +2,7 @@
 import type { Container } from '@tsparticles/engine'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FADE_MS, startCaps } from '../src/caps'
-import { keyOf as keepKey, load, save } from '../src/keep'
+import { keysOf, load, save } from '../src/keep'
 
 let boxed = true
 let getContext: () => unknown
@@ -53,7 +53,7 @@ describe('heading piles', () => {
     sessionStorage.clear()
     const h = heading()
     // The stored pile is 30 columns wide; the heading has 60 (120 px).
-    save('session', 'christmas', new Map([[keepKey(h, 0), new Float32Array(30).fill(2)]]))
+    save('session', 'christmas', new Map([[keysOf([h]).get(h)!, new Float32Array(30).fill(2)]]))
     const container = { retina: { pixelRatio: 1 }, canvas: { size: { width: 120 } }, particles: { filter: () => [] } } as unknown as Container
     getContext = () => ({ ...ctx2d(), beginPath() {}, moveTo() {}, quadraticCurveTo() {}, lineTo() {}, closePath() {}, fill() {} })
     const frames: FrameRequestCallback[] = []
@@ -62,15 +62,35 @@ describe('heading piles', () => {
     frames.splice(0).forEach((cb) => cb(0))
     caps.stop()
     vi.unstubAllGlobals()
-    const again = load('session', 'christmas').get(keepKey(h, 0))!
+    const again = load('session', 'christmas').get(keysOf([h]).get(h)!)!
     expect(again).toHaveLength(60)
     expect(Math.max(...again)).toBeCloseTo(2, 1)
+  })
+
+  it('saves a heading\'s snow as it leaves the page, and gives it to a heading that arrives under the same key', () => {
+    sessionStorage.clear()
+    const h = heading()
+    const key = keysOf([h]).get(h)!
+    save('session', 'christmas', new Map([[key, new Float32Array(60).fill(2)]]))
+    const caps = startCaps(() => undefined as Container | undefined, 'h1', 'rgba(0,0,0,.3)', () => false, () => 1, () => 0, { mode: 'session', season: 'christmas' })
+    // Nothing is stored now, and no pagehide comes: only the heading leaving can put its snow back.
+    sessionStorage.clear()
+    h.remove()
+    vi.advanceTimersByTime(1000)
+    expect(Math.max(...load('session', 'christmas').get(key)!)).toBeCloseTo(2, 1)
+    const back = heading()
+    vi.advanceTimersByTime(1000)
+    sessionStorage.clear()
+    back.remove()
+    vi.advanceTimersByTime(1000)
+    caps.stop()
+    expect(Math.max(...load('session', 'christmas').get(key)!)).toBeCloseTo(2, 1)
   })
 
   it('lays pieces of the season\'s art, not a snow shape, when it is given images', () => {
     sessionStorage.clear()
     const h = heading()
-    save('session', 'halloween', new Map([[keepKey(h, 0), new Float32Array(60).fill(3)]]))
+    save('session', 'halloween', new Map([[keysOf([h]).get(h)!, new Float32Array(60).fill(3)]]))
     const container = { retina: { pixelRatio: 1 }, canvas: { size: { width: 120 } }, particles: { filter: () => [] } } as unknown as Container
     const calls: string[] = []
     const note = (name: string) => () => void calls.push(name)
@@ -92,7 +112,7 @@ describe('heading piles', () => {
     const roof = document.createElement('div')
     roof.className = 'roof'
     document.body.append(roof)
-    save('session', 'christmas', new Map([[keepKey(roof, 0), new Float32Array(63).fill(10)]]))
+    save('session', 'christmas', new Map([[keysOf([roof]).get(roof)!, new Float32Array(63).fill(10)]]))
     const flakes = [1, 2, 3, 4, 5].map(() => ({ destroyed: false, position: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, getRadius: () => 3 }))
     const container = { destroyed: false, retina: { pixelRatio: 1 }, canvas: { size: { width: 120 } }, particles: { filter: (fn: (p: unknown) => boolean) => flakes.filter(fn) } } as unknown as Container
     getContext = () => ({ ...ctx2d(), beginPath() {}, moveTo() {}, quadraticCurveTo() {}, lineTo() {}, closePath() {}, fill() {} })
@@ -123,7 +143,7 @@ describe('heading piles', () => {
     vi.unstubAllGlobals()
     delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate
     // The six columns that came away are kept as bare.
-    expect(load('session', 'christmas').get(keepKey(roof, 0))!.filter((h) => h === 0).length).toBeGreaterThanOrEqual(6)
+    expect(load('session', 'christmas').get(keysOf([roof]).get(roof)!)!.filter((h) => h === 0).length).toBeGreaterThanOrEqual(6)
   })
 
   it('saves nothing when keeping is off', () => {

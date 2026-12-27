@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { KEEP_MAX_AGE_MS, KEEP_MAX_CHARS, keyOf, load, pack, resample, save, unpack } from '../src/keep'
+import { KEEP_MAX_AGE_MS, KEEP_MAX_CHARS, keysOf, load, pack, resample, save, unpack } from '../src/keep'
 import { ROOF_CAP } from '../src/pile'
 
 const HOUR = 60 * 60 * 1000
 const pile = (length: number, height = 2) => new Float32Array(length).fill(height)
-const key = (name: string) => `${location.pathname}#${name}`
+const key = (name: string) => `#${name}`
 
 beforeEach(() => {
   sessionStorage.clear()
@@ -38,15 +38,25 @@ describe('resample', () => {
   })
 })
 
-describe('keyOf', () => {
-  it('uses the id when there is one, else the tag, a hash of the text and the place', () => {
-    const named = Object.assign(document.createElement('h1'), { id: 'top', textContent: 'A' })
-    expect(keyOf(named, 0)).toBe(`${location.pathname}#top`)
-    const a = Object.assign(document.createElement('h2'), { textContent: 'First' })
-    const b = Object.assign(document.createElement('h2'), { textContent: 'Second' })
-    expect(keyOf(a, 1)).toMatch(/#h2:[0-9a-z]+:1$/)
-    expect(keyOf(a, 1)).not.toBe(keyOf(b, 1))
-    expect(keyOf(a, 1)).not.toBe(keyOf(a, 2))
+describe('keysOf', () => {
+  const el = (tag: string, text: string, id = '') => Object.assign(document.createElement(tag), { textContent: text, id })
+
+  it('uses the id when there is one, else the tag and a hash of the text, and never the page', () => {
+    const named = el('h1', 'A', 'top')
+    const a = el('h2', 'First')
+    const b = el('h2', 'Second')
+    const keys = keysOf([named, a, b])
+    expect(keys.get(named)).toBe('top')
+    expect(keys.get(a)).toMatch(/^h2:[0-9a-z]+$/)
+    expect(keys.get(a)).not.toBe(keys.get(b))
+    expect(`${keys.get(a)}${keys.get(b)}`).not.toContain(location.pathname === '/' ? '//' : location.pathname)
+  })
+
+  it('numbers headings that share a key, and gives the same key to the same heading on another page', () => {
+    const [one, two] = [el('h2', 'Same'), el('h2', 'Same')]
+    const keys = keysOf([one, two])
+    expect(keys.get(two)).toBe(`${keys.get(one)}:1`)
+    expect([...keysOf([el('h2', 'Same')]).values()]).toEqual([keys.get(one)])
   })
 })
 
@@ -67,9 +77,9 @@ describe('save and load', () => {
     expect([...load('session', 'christmas', t0 + KEEP_MAX_AGE_MS + 2 * HOUR).keys()]).toEqual([])
   })
 
-  it('leaves out the piles of another page', () => {
+  it('brings a pile back on another page', () => {
     save('session', 'christmas', new Map([['/elsewhere#x', pile(4)]]))
-    expect(load('session', 'christmas').size).toBe(0)
+    expect([...load('session', 'christmas').keys()]).toEqual(['/elsewhere#x'])
   })
 
   it('stays under the size cap by dropping the oldest piles first', () => {
