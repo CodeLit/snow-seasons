@@ -10,6 +10,11 @@ export interface Tokens {
   snowEdge: string
   /** Halloween glow along the bottom edge. */
   glow: string
+  /** Halloween bats, pumpkins, their faces, and the tint falling from the top. */
+  bat: string
+  pumpkin: string
+  pumpkinFace: string
+  dusk: string
 }
 
 export interface Tuning {
@@ -25,8 +30,17 @@ export interface Tuning {
 
 type Range = { min: number; max: number }
 type Variant = { count: number; size: Range }
-// The shapes and colours of a season's pieces are in art.ts, a lazy chunk. `spin` is the rotation speed, `roll` makes a piece tumble end over end.
-type Art = { phone: Variant; wide: Variant; speed: Range; opacity: Range; spin: number; roll: boolean }
+// The shapes and colours of a season's pieces are in art.ts, a lazy chunk. `spin` is the rotation speed, `tilt` keeps a piece upright
+// within that many degrees instead, `roll` makes it tumble end over end.
+type Art = { phone: Variant; wide: Variant; speed: Range; opacity: Range; spin: number; tilt?: number; roll: boolean }
+
+/** Groups drawn by spooky.ts, among the leaves: they never settle on a heading and are not carried into the next season. */
+export const DECOR: ReadonlySet<string | undefined> = new Set(['bat', 'pumpkin'])
+// Few next to the leaves; bats cross the screen in every direction, pumpkins sink slowly.
+const SPOOKY = {
+  bat: { phone: { count: 3, size: { min: 14, max: 18 } }, wide: { count: 5, size: { min: 18, max: 26 } }, speed: { min: 1, max: 2 } },
+  pumpkin: { phone: { count: 2, size: { min: 13, max: 16 } }, wide: { count: 3, size: { min: 18, max: 24 } }, speed: { min: 0.25, max: 0.5 } }
+}
 
 export const WIDE_FROM = 768
 /** The level at which the look is the reference one; 1 doubles the particle count, 0 is off. */
@@ -55,9 +69,9 @@ const art = (look: Omit<Art, 'opacity'> & { opacity?: Range }): Art => ({ opacit
 
 export const ART_LOOKS: Record<Exclude<Season, 'christmas'>, Art> = {
   halloween: art({ phone: { count: 8, size: { min: 9, max: 12 } }, wide: { count: 18, size: { min: 11, max: 15 } }, speed: { min: 0.3, max: 0.8 }, spin: 6, roll: true }),
-  valentine: art({ phone: { count: 8, size: { min: 8, max: 11 } }, wide: { count: 18, size: { min: 10, max: 14 } }, speed: { min: 0.4, max: 1 }, spin: 2, roll: false }),
+  valentine: art({ phone: { count: 8, size: { min: 8, max: 11 } }, wide: { count: 18, size: { min: 10, max: 14 } }, speed: { min: 0.4, max: 1 }, spin: 0, tilt: 20, roll: false }),
   easter: art({ phone: { count: 8, size: { min: 8, max: 11 } }, wide: { count: 18, size: { min: 10, max: 14 } }, speed: { min: 0.4, max: 1 }, spin: 6, roll: true }),
-  carnaval: art({ phone: { count: 16, size: { min: 3, max: 6 } }, wide: { count: 36, size: { min: 4, max: 8 } }, speed: { min: 0.6, max: 1.4 }, spin: 12, roll: true, opacity: { min: 0.7, max: 0.95 } })
+  carnaval: art({ phone: { count: 22, size: { min: 3, max: 6 } }, wide: { count: 48, size: { min: 4, max: 8 } }, speed: { min: 0.6, max: 1.4 }, spin: 12, roll: true, opacity: { min: 0.7, max: 0.95 } })
 }
 
 const scale = (range: Range, factor: number): Range => ({ min: range.min * factor, max: range.max * factor })
@@ -67,10 +81,13 @@ const count = (n: number, factor: number) => Math.max(1, Math.round(n * factor))
 export const countScale = (density: number, intensity: number): number => (density * intensity) / DEFAULT_INTENSITY
 
 /** How many particles a look holds: `near` flakes are a group of their own on top of the `far` ones. */
-export const groupCounts = (season: Season, wide: boolean, factor: number): { far: number; near: number } => {
+export const groupCounts = (season: Season, wide: boolean, factor: number): { far: number; near: number; bat: number; pumpkin: number } => {
   const at = wide ? 'wide' : 'phone'
-  if (season === 'christmas') return { far: count(FAR.count[at], factor), near: count(NEAR.count[at], factor) }
-  return { far: count(ART_LOOKS[season][at].count, factor), near: 0 }
+  const none = { near: 0, bat: 0, pumpkin: 0 }
+  if (season === 'christmas') return { ...none, far: count(FAR.count[at], factor), near: count(NEAR.count[at], factor) }
+  const far = count(ART_LOOKS[season][at].count, factor)
+  if (season !== 'halloween') return { ...none, far }
+  return { ...none, far, bat: count(SPOOKY.bat[at].count, factor), pumpkin: count(SPOOKY.pumpkin[at].count, factor) }
 }
 
 const interactivity = (maxSize: number, on: boolean): ISourceOptions['interactivity'] => ({
@@ -101,6 +118,8 @@ export interface BuildInput extends Omit<Tuning, 'density'> {
   images: { src: string; width: number; height: number }[]
   /** Hover state at build time, so the first frame already respects a held button. */
   hover: boolean
+  /** The colours of the Halloween bats and pumpkins. */
+  spooky?: Pick<Tokens, 'bat' | 'pumpkin' | 'pumpkinFace'>
 }
 
 export const buildOptions = (input: BuildInput): ISourceOptions => {
@@ -141,13 +160,38 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
   }
 
   const look = ART_LOOKS[season]
+  const upright = (tilt: number) => ({ value: { min: -tilt, max: tilt }, animation: { enable: false } })
+  const { bat, pumpkin } = SPOOKY
+  const spooky = season === 'halloween' && {
+    groups: {
+      bat: {
+        number: { value: counts.bat },
+        shape: { type: 'bat', options: { bat: { color: input.spooky?.bat } } },
+        size: { value: scale(bat[at].size, size) },
+        opacity: { value: 0.95 },
+        rotate: upright(0),
+        roll: { enable: false },
+        move: { direction: 'none' as const, speed: scale(bat.speed, speed) }
+      },
+      pumpkin: {
+        number: { value: counts.pumpkin },
+        shape: { type: 'pumpkin', options: { pumpkin: { color: input.spooky?.pumpkin, face: input.spooky?.pumpkinFace } } },
+        size: { value: scale(pumpkin[at].size, size) },
+        opacity: { value: 0.95 },
+        rotate: upright(12),
+        roll: { enable: false },
+        move: { speed: scale(pumpkin.speed, speed) }
+      }
+    }
+  }
   return {
     ...base,
     ...hover,
     particles: {
-      number: { value: counts.far, density: { enable: false } },
+      // The total; the groups take their share first, the rest are the season's own pieces.
+      number: { value: counts.far + counts.bat + counts.pumpkin, density: { enable: false } },
       shape: { type: 'image', options: { image: input.images } },
-      rotate: { value: { min: 0, max: 360 }, direction: 'random', animation: { enable: true, speed: look.spin } },
+      rotate: look.tilt ? upright(look.tilt) : { value: { min: 0, max: 360 }, direction: 'random', animation: { enable: true, speed: look.spin } },
       ...(look.roll && { roll: { enable: true, mode: 'horizontal', speed: { min: 12, max: 22 }, darken: { enable: false, value: 0 }, enlighten: { enable: false, value: 0 } } }),
       opacity: { value: look.opacity },
       size: { value: scale(look[at].size, size) },
@@ -157,7 +201,8 @@ export const buildOptions = (input: BuildInput): ISourceOptions => {
         speed: scale(look.speed, speed),
         straight: false,
         outModes: { default: 'out' }
-      }
+      },
+      ...spooky
     }
   }
 }

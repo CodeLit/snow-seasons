@@ -4,10 +4,10 @@ test.use({ viewport: { width: 1728, height: 1000 }, colorScheme: 'dark' })
 
 const SEASONS = [
   { id: 'christmas', label: 'Christmas', images: 6, roll: false },
-  { id: 'halloween', label: 'Halloween', images: 12, roll: true },
+  { id: 'halloween', label: 'Halloween', images: 8, roll: true },
   { id: 'valentine', label: "Valentine's", images: 3, roll: false },
   { id: 'easter', label: 'Easter', images: 10, roll: true },
-  { id: 'carnaval', label: 'Carnival', images: 8, roll: true }
+  { id: 'carnaval', label: 'Carnival', images: 12, roll: true }
 ]
 
 const sources = () => (window as any).__seasonFx.container()?.particles.filter(() => true).map((p: any) => p.image?.source) ?? []
@@ -29,7 +29,8 @@ const pick = async (page: Page, label: string) => {
 const inspect = (page: Page) =>
   page.evaluate(() => {
     const c = (window as any).__seasonFx.container()
-    const all = c.particles.filter(() => true)
+    // Halloween's bats and pumpkins are drawn shapes, covered in looks.spec.ts.
+    const all = c.particles.filter((p: any) => p.shape === 'image')
     return {
       shape: c.actualOptions.particles.shape.type,
       options: JSON.stringify(c.actualOptions.particles.shape),

@@ -57,6 +57,8 @@ export const ko: Messages = {
   roofsChip: '지붕',
   keepChip: '유지',
   bandChip: '상단 띠',
+  garlandChip: '가랜드',
+  garland: '화면 위쪽의 크리스마스 가랜드',
   brandChip: '브랜드 색',
   copy: '복사',
   copied: '복사됨',

@@ -4,6 +4,18 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- A Christmas garland: a still 10 px string of lights along the top edge, below the safe area, on by default at Christmas. `garland: false` leaves it out and `garland: '.app-header'` hangs it inside that element. It goes with mute, the season and reduced motion, and takes its colours from `--season-garland-wire`, `-red`, `-gold`, `-pine` and `-brand`, with defaults for light and dark pages.
+- Demo: a Garland switch, remembered like the other settings and written into the code only when off.
+
+### Changed
+
+- Halloween looks like Halloween: bats flap and fly across the screen, a few jack-o'-lanterns sink among the leaves, the orange glow reaches higher and a faint dusk tints the top of the page. Colours come from `--season-bat`, `--season-pumpkin`, `--season-pumpkin-face` and `--season-dusk` (also `tokens`), with defaults for light and dark pages.
+- Valentine's hearts stay upright with a slight tilt, so they read as hearts.
+- Easter petals are notched blossom petals instead of ellipses.
+- Carnival confetti has squares, dots and curled streamers, and more of it.
+
 ## [1.3.3] - 2026-12-27
 
 ### Fixed

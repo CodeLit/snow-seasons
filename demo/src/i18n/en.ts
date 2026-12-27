@@ -56,6 +56,8 @@ export const en = {
   roofsChip: 'Roofs',
   keepChip: 'Keep',
   bandChip: 'Top strip',
+  garlandChip: 'Garland',
+  garland: 'Christmas garland along the top',
   brandChip: 'Brand colours',
   copy: 'Copy',
   copied: 'Copied',

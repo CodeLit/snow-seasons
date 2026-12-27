@@ -57,6 +57,8 @@ export const ru: Messages = {
   roofsChip: 'Крыши',
   keepChip: 'Сохранять',
   bandChip: 'Полоса сверху',
+  garlandChip: 'Гирлянда',
+  garland: 'Новогодняя гирлянда по верхнему краю',
   brandChip: 'Фирменные цвета',
   copy: 'Копировать',
   copied: 'Скопировано',

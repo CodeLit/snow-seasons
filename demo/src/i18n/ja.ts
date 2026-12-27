@@ -57,6 +57,8 @@ export const ja: Messages = {
   roofsChip: '屋根',
   keepChip: '保持',
   bandChip: '上部の帯',
+  garlandChip: 'ガーランド',
+  garland: '上端にクリスマスのガーランド',
   brandChip: 'ブランド色',
   copy: 'コピー',
   copied: 'コピーしました',

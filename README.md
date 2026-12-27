@@ -10,7 +10,7 @@
 
 ![Snow piled on the headings, melting under the cursor and under a text selection, then the page turning to Halloween leaves and back](docs/demo.gif)
 
-Seasonal effects for any site: plain JavaScript, React, Next.js, Vue and Nuxt. Add one line and the page gets falling snow in late December, bats at Halloween,
+Seasonal effects for any site: plain JavaScript, React, Next.js, Vue and Nuxt. Add one line and the page gets falling snow and a garland in late December, bats and pumpkins at Halloween,
 hearts on Valentine's Day, petals at Easter and confetti for Carnaval. Outside those dates it does nothing and downloads nothing.
 
 The flakes settle on the tops of your headings and build small drifts, up to 4 px high: snow at Christmas, leaves, hearts, petals or
@@ -163,7 +163,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `zIndex`       | `number`                                                      | `40`                | `z-index` of the flake layer. It never takes the pointer.                                           |
 | `urlOverride`  | `boolean`                                                     | `true`              | Honour `?season=<id>` and `?season=off` in the URL; `?snow=1` means Christmas, `?snow=0` off.       |
 | `storageKey`   | `string`                                                      | `'seasonFx'`        | The `localStorage` key of the saved intensity and mute.                                                    |
-| `tokens`       | `{ snow?, snowRim?, snowEdge?, glow? }`                                 | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
+| `tokens`       | `{ snow?, snowRim?, snowEdge?, glow?, bat?, pumpkin?, pumpkinFace?, dusk? }` | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
 | `density`      | `number`                                                      | `1`                 | Multiplies the number of particles, on top of `intensity`.                                                                |
 | `size`         | `number`                                                      | `1`                 | Multiplies particle size.                                                                          |
 | `speed`        | `number`                                                      | `1`                 | Multiplies fall speed.                                                                             |
@@ -171,7 +171,8 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `area`         | `'page' \| 'band'`                                            | `'page'`            | `'band'` keeps the effect in a strip at the top of the page: flakes fade in at its top and are gone before its bottom edge, so nothing crosses the text below. Piles are off in a band. |
 | `bandHeight`   | `number`                                                      | `240`               | Height of the band in CSS px. The flake count follows the band's share of the viewport.            |
 | `bandAnchor`   | `string`                                                      |                     | A CSS selector: the band starts at the top of that element instead of the top of the page.         |
-| `piles`        | `boolean`                                                     | `true`              | Pieces settle on headings: snow at Christmas, leaves, hearts, petals or confetti in the other seasons (bats do not rest). |
+| `garland`      | `boolean \| string`                                           | `true`              | A string of lights along the top edge at Christmas. A CSS selector hangs it inside that element instead. See [Garland](#garland). |
+| `piles`        | `boolean`                                                     | `true`              | Pieces settle on headings: snow at Christmas, leaves, hearts, petals or confetti in the other seasons (bats and pumpkins do not rest). |
 | `snowballs`    | `boolean`                                                     | `false`             | Press on a heading's or roof's snow and drag to scoop a snowball; let go to throw it. See [Snowballs](#snowballs). Christmas piles only, so it needs `piles`. |
 | `melt`         | `boolean \| 'click' \| 'hover' \| MeltTrigger[]`              | `true`              | What melts snow. `'click'`: a click or tap on a flake melts it (0.4 s) and a new one falls in. `'hover'`: flakes and piled snow under a fine pointer. `'select'`: selecting a heading's text melts the snow on the selected letters, and only those. `true` and `'click'` mean `['click', 'select']`, `'hover'` means all three, `false` none; an array picks exactly those. A drag melts nothing; the click still reaches the page. |
 | `keepPiles`    | `false \| 'session' \| 'local'`                               | `'session'`         | Piled snow survives a reload: kept per tab (`'session'`) or across visits (`'local'`), for 24 hours, only in the same season, at most 50 KB. A heading is found again by its `id`, or its tag and text, on any page of the site, and in a single-page app when its section comes back. Melted snow stays melted. `false` keeps nothing. |
@@ -192,7 +193,7 @@ createSeasonFx({ melt: ['hover'] })
 through. Raising `intensity` to 1 speeds it up to about 209 px/s as well as doubling the count; below 0.5 only the count drops. The other
 seasons use the same scale and fall slower than snow (about 20 to 35 px/s at the default). `speed` multiplies all of it.
 
-Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `roofs`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place. Changing `tokens`
+Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `roofs`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place (`garland` alone only rehangs the garland). Changing `tokens`
 recolours it and keeps the flakes where they are.
 
 The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` and `container()` (the live tsParticles container, for diagnostics).
@@ -201,11 +202,11 @@ The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` 
 
 | Season     | Window (local date)                                   | Look                               |
 | ---------- | ----------------------------------------------------- | ---------------------------------- |
-| Christmas  | 20 Dec to 7 Jan                                       | six snowflake outlines, two depths |
-| Halloween  | 25 Oct to 1 Nov                                       | bats and leaves in rust and amber, tumbling, a glow at the bottom |
-| Valentine  | 10 to 14 Feb                                          | filled hearts in pinks and reds, turning slowly |
-| Easter     | Good Friday to Easter Monday                          | pastel blossoms and petals, tumbling |
-| Carnaval   | Easter minus 50 to minus 46 days                      | confetti rectangles and ribbons, tumbling, in green, yellow, blue and pink |
+| Christmas  | 20 Dec to 7 Jan                                       | six snowflake outlines, two depths, a garland along the top |
+| Halloween  | 25 Oct to 1 Nov                                       | flapping bats and jack-o'-lanterns among tumbling leaves, an orange glow at the bottom and a faint dusk at the top |
+| Valentine  | 10 to 14 Feb                                          | filled hearts in pinks and reds, upright with a slight tilt |
+| Easter     | Good Friday to Easter Monday                          | pastel blossoms and notched petals, tumbling |
+| Carnaval   | Easter minus 50 to minus 46 days                      | confetti squares, dots and curled streamers, tumbling, in green, yellow, blue and pink |
 
 Easter comes from the Meeus/Jones/Butcher computus. Where windows overlap (Carnaval and Valentine in some years) the order is
 Carnaval, Easter, Valentine, Halloween, Christmas. A season is resolved when the effect starts; it does not flip at midnight on a page
@@ -220,9 +221,33 @@ createSeasonFx({ seasons: { except: ['halloween', 'valentine'] } }) // all the o
 
 A season you force with `season` or `?snow=1` ignores the list. An unknown name logs a warning and is ignored. A site that drops the query string before the effect starts (a redirect, a router) passes the season itself: `season: 'christmas'`, or `<SeasonFx season="christmas" />`.
 
+## Garland
+
+At Christmas a 10 px string of lights hangs along the top edge of the screen (below `env(safe-area-inset-top)`): a pine wire with red, gold,
+green and blue bulbs, drawn with CSS backgrounds, still. It takes no clicks, comes and goes with mute and the season, and is left out under
+reduced motion. Its `z-index` is `zIndex`. To hang it under your top bar or inside it, name the element:
+
+```js
+createSeasonFx({ garland: '.app-header' }) // along the top of that element
+createSeasonFx({ garland: false }) // no garland
+```
+
+The element should be positioned; a `static` one is made `position: relative` while the garland hangs in it. It is looked up when the
+garland is hung, so it has to be on the page by then. Colours, each with its own default on light and dark pages:
+
+```css
+:root {
+  --season-garland-wire: #14532d;
+  --season-garland-red: #c62828;
+  --season-garland-gold: #d99a00;
+  --season-garland-pine: #1b7f3b;
+  --season-garland-brand: #2563eb; /* your brand colour */
+}
+```
+
 ## Theme tokens
 
-The effect takes its colours from four CSS custom properties on `<html>` (`--season-snow`, `--season-snow-rim`, `--season-snow-edge` and `--season-glow`). Define them for light and dark and the flakes follow your theme.
+The flakes and the glow take their colours from four CSS custom properties on `<html>` (`--season-snow`, `--season-snow-rim`, `--season-snow-edge` and `--season-glow`). Define them for light and dark and the flakes follow your theme.
 
 ```css
 :root {
@@ -235,6 +260,10 @@ The effect takes its colours from four CSS custom properties on `<html>` (`--sea
   --season-glow: rgba(249, 115, 22, 0.35);
 }
 ```
+
+Halloween's own pieces take `--season-bat`, `--season-pumpkin`, `--season-pumpkin-face` and `--season-dusk` (the tint falling from the top;
+`transparent` turns it off). Left out, each has a default for light and for dark pages: deep purple bats by day and violet ones by night,
+orange pumpkins with a dark face that glows yellow in the dark.
 
 A changed `class`, `style`, `data-theme` or `data-color-mode` attribute on `<html>`, and a change of the system colour scheme, are noticed
 on their own. If your theme switch works another way, call `refreshTokens()`. A theme change recolours the flakes in place: the container
@@ -313,8 +342,9 @@ Measured with `npm run size` (gzip, minified):
 
 | What                                          | Size         | When it loads                    |
 | --------------------------------------------- | ------------ | -------------------------------- |
-| snow-seasons core (dates, looks, piles, gate)    | 15.7 kB      | with your app                    |
+| snow-seasons core (dates, looks, piles, gate)    | 18.0 kB      | with your app                    |
 | tsParticles engine, slim bundle and roll updater, 13 chunks | 71.5 kB | only inside a season window |
+| Bat and pumpkin shapes                        | 0.9 kB       | only inside a season window      |
 | Snowflake outlines                            | 6.0 kB       | only for Christmas               |
 | Icons and shapes of the other seasons         | 1.9 kB       | only in those seasons            |
 
@@ -378,7 +408,7 @@ The very first publish is manual, because the trusted publisher can only be set 
   codump, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): a hidden collision mask of the text, where a flake that
   reaches a glyph pixel stays. The code here is written from scratch, and the algorithm is adapted: columns, a capped height and a
   landing line instead of a pixel-exact mask.
-- The bats, leaves, hearts and blossoms are filled icons from [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT), tinted per piece; the confetti and petals are plain shapes.
+- The hearts and blossoms, and the bat on the header control, are filled icons from [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT); the falling bats, pumpkins, leaves, petals and confetti are drawn here.
 - The handwriting font in the package is [Caveat](https://github.com/googlefonts/caveat) by The Caveat Project Authors, under the
   [SIL Open Font License 1.1](src/caveat-OFL.txt); the licence ships beside the font in the package.
 - The standalone bundles inline tsParticles (MIT); its licence, with the Tabler Icons one, ships in `dist/THIRD-PARTY-LICENSES.txt`.

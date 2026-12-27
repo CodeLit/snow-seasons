@@ -57,6 +57,8 @@ export const zh: Messages = {
   roofsChip: '屋顶',
   keepChip: '保留',
   bandChip: '顶部条带',
+  garlandChip: '彩灯',
+  garland: '顶部的圣诞彩灯串',
   brandChip: '品牌色',
   copy: '复制',
   copied: '已复制',
