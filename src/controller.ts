@@ -3,7 +3,6 @@ import { startBalls } from './balls.js'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { pageIsLight } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
-import { afterLoad } from './idle.js'
 import { MELT_MS, meltTriggers, startMelt, type MeltOption, type MeltTrigger } from './melt.js'
 import type { KeepMode } from './keep.js'
 import { carryOver, snapshot, type Spot } from './morph.js'
@@ -112,9 +111,9 @@ type Layer = { host: HTMLElement; canvasHost: HTMLElement; glow?: HTMLElement; c
 type Stored = { intensity?: number; level?: number; muted?: boolean }
 
 let engine: Promise<Engine> | undefined
-// Loaded once, and only when a season is running, after the page has loaded and gone idle: the engine is a separate chunk.
+// Loaded once, and only when a season is running: the engine is a separate chunk, requested at once so the snow starts with the page.
 const defaultEngine = (): Promise<Engine> =>
-  (engine ??= afterLoad().then(() => Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim'), import('@tsparticles/updater-roll')])).then(async ([{ tsParticles }, { loadSlim }, { loadRollUpdater }]) => {
+  (engine ??= Promise.all([import('@tsparticles/engine'), import('@tsparticles/slim'), import('@tsparticles/updater-roll')]).then(async ([{ tsParticles }, { loadSlim }, { loadRollUpdater }]) => {
     await loadSlim(tsParticles)
     await loadRollUpdater(tsParticles)
     return tsParticles as unknown as Engine

@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- The snow starts with the page: the engine is requested as soon as `createSeasonFx` runs, no longer after the `load` event and an idle moment (that wait was up to 2 s). The season and reduced-motion checks still run first, so out of season nothing is downloaded.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
