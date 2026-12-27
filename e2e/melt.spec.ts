@@ -41,22 +41,26 @@ test('a click on a flake melts it, the page still gets the click, and the field 
 })
 
 test('a click on a flake takes it out of the field while it melts', async ({ page }) => {
-  const { x, y } = await aim(page)
-  const sizes = await page.evaluate(
-    async ({ x, y }) => {
-      const container = (window as any).__seasonFx.container()
-      const ratio = container.retina.pixelRatio
-      const target = container.particles.filter(() => true).find((p: any) => Math.hypot((p.position.x + p.offset.x) / ratio - x, (p.position.y + p.offset.y) / ratio - y) < 2)
-      const start = target.size.value
-      await new Promise<void>((resolve) => {
-        document.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, isPrimary: true }))
-        document.dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, pointerId: 1, isPrimary: true }))
-        setTimeout(resolve, 150)
-      })
-      return { start, mid: target.size.value, gone: target.destroyed }
-    },
-    { x, y }
-  )
+  // The flake is picked and clicked inside one evaluate: a flake keeps moving between two calls, and a slow runner makes that gap wide.
+  const sizes = await page.evaluate(async () => {
+    const container = (window as any).__seasonFx.container()
+    const ratio = container.retina.pixelRatio
+    let target: any
+    let bestGap = Infinity
+    for (const p of container.particles.filter(() => true)) {
+      const gap = Math.hypot((p.position.x + p.offset.x) / ratio - 500, (p.position.y + p.offset.y) / ratio - 350)
+      if (gap < bestGap) [target, bestGap] = [p, gap]
+    }
+    const x = (target.position.x + target.offset.x) / ratio
+    const y = (target.position.y + target.offset.y) / ratio
+    const start = target.size.value
+    await new Promise<void>((resolve) => {
+      document.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, isPrimary: true }))
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, pointerId: 1, isPrimary: true }))
+      setTimeout(resolve, 150)
+    })
+    return { start, mid: target.size.value, gone: target.destroyed }
+  })
   expect(sizes.mid).toBeLessThan(sizes.start)
   expect(sizes.gone).toBe(false)
 })

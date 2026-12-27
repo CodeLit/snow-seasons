@@ -72,7 +72,7 @@ button { font: inherit; }
 .slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .slider input { width: 100%; min-height: 44px; }
 .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.chip { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); font-size: 0.85rem; white-space: nowrap; cursor: pointer; }
+.chip { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); font-size: 0.85rem; line-height: 1.2; overflow-wrap: anywhere; cursor: pointer; }
 .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .chip:has(> input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
 .chip:has(> input:disabled) { opacity: 0.45; cursor: default; }
@@ -80,7 +80,7 @@ button { font: inherit; }
 /* A season is a chip with a calendar toggle at its right edge: the name previews it, the calendar sets whether the date turns it on. */
 .season { padding: 0; }
 .season:has(.chip-main[aria-pressed='true']) { background: var(--accent); border-color: var(--accent); color: #fff; }
-.chip-main { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; align-self: stretch; padding: 0 0 0 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.chip-main { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; align-self: stretch; padding: 4px 0 4px 10px; border: 0; background: none; color: inherit; font: inherit; line-height: 1.2; text-align: left; cursor: pointer; }
 .chip-main:focus-visible { outline: none; }
 .cal { position: relative; display: grid; flex: none; place-items: center; align-self: stretch; width: 44px; cursor: pointer; opacity: 0.55; }
 .cal:has(input:checked) { opacity: 1; }
@@ -101,7 +101,7 @@ pre { margin: 0; padding: 10px 12px; max-height: 8.5rem; overflow: auto; font: 1
 :root[data-theme='dark'] .code-tabs .copy { border-color: #475569; background: #334155; color: #f1f5f9; }
 :root[data-theme='dark'] .code-tabs .copy:hover { border-color: #60a5fa; color: #93c5fd; }
 :root[data-theme='dark'] .copy .done { color: #4ade80; }
-.code-tabs { display: flex; padding: 0 8px; border-top: 1px solid var(--line); background: var(--card); }
+.code-tabs { display: flex; flex-wrap: wrap; padding: 0 8px; border-top: 1px solid var(--line); background: var(--card); }
 .code-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: -1px; padding: 0 10px; border: 0; border-top: 2px solid transparent; background: none; color: var(--muted); font-weight: 500; cursor: pointer; }
 .code-tabs button[aria-pressed='true'] { border-top-color: var(--accent); color: var(--accent); }
 .code-tabs .copy { align-self: center; min-height: 0; margin: 0 4px 0 auto; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-weight: 500; }
@@ -119,7 +119,7 @@ button.swatch::before { content: ''; width: 30px; height: 30px; border-radius: 5
 
 .ico { flex: none; width: 1.1em; height: 1.1em; vertical-align: -0.15em; stroke: currentColor; }
 main h2 .ico { margin-right: 0.35em; color: var(--accent); }
-.panel h3 { display: flex; align-items: center; gap: 6px; }
+.panel h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .label { display: flex; align-items: center; gap: 6px; }
 .check .ico { margin-left: -2px; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
@@ -156,6 +156,8 @@ codelit-credit { color: var(--muted); --codelit-credit-color: var(--page-accent,
   button.swatch::before { width: 20px; height: 20px; }
   .code-tabs button { min-height: 32px; }
   .code-tabs { padding: 0 4px; }
+  .code-tabs button { gap: 4px; padding: 0 5px; font-size: 0.8rem; }
+  .code-tabs .copy { padding: 0 6px; margin-right: 2px; }
   .chip, .btn, .chip-main { min-height: 28px; }
   .chips { gap: 4px; }
   .row { flex-wrap: nowrap; }

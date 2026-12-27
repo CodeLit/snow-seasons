@@ -19,6 +19,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Fixed
 
 - Demo: a click on a colour swatch copies its hex and keeps the tip on screen for a moment ("#bcd4ee · Copied"), so the value can be read; it used to vanish at the click. The tip is one shared bubble that follows the page theme.
+- Demo: the panel no longer overflows a 320 px screen with a wide font: chip labels wrap, and the headings and the code tab row (which cut off the copy button) wrap too.
 - README: the layer sits over the content and lets clicks through, and the colours come from four custom properties, not three.
 
 ## [1.3.1] - 2026-12-27
