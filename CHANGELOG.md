@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- Demo: a page background picker (blue, grey, white and dark swatches, or any colour). The text and the snow follow the colour.
+
+### Changed
+
+- Demo: the install snippet is one card with Vue, React and JavaScript tabs under the code and a copy button in its corner.
+- Demo: the tab and share title is "snow-seasons by Codelit".
+- Demo: every panel control survives a reload; the season is kept in the URL.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

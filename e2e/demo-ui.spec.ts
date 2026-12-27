@@ -1,0 +1,105 @@
+import type { Page } from '@playwright/test'
+import { boot, expect, setLevel, test } from './helpers'
+
+const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+
+test('the title is the same in every language, share cards included', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('seasonFxDemoLang', 'ru'))
+  await page.goto('/')
+  await expect(page.locator('h1')).toHaveText('Снег, который остаётся')
+  await expect(page).toHaveTitle('snow-seasons by Codelit')
+  for (const meta of ['meta[property="og:title"]', 'meta[name="twitter:title"]']) await expect(page.locator(meta)).toHaveAttribute('content', 'snow-seasons by Codelit')
+})
+
+test('the code card switches framework by its tabs and copies the snippet', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.clock.install()
+  await page.goto('/')
+  const snippet = page.getByTestId('snippet')
+  for (const [id, source] of [['react', 'snow-seasons/react'], ['js', 'createSeasonFx'], ['vue', 'snow-seasons/vue']] as const) {
+    const tab = page.getByTestId(`code-${id}`)
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-pressed', 'true')
+    await expect(tab.locator('svg path')).toHaveCount(1)
+    await expect(snippet).toContainText(source)
+    expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  }
+  const copy = page.getByTestId('copy')
+  expect((await copy.boundingBox())!.height).toBe(36)
+  await copy.click()
+  await expect(copy).toHaveText('Copied')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await snippet.textContent())
+  await page.clock.runFor(2100)
+  await expect(copy).toHaveText('Copy')
+})
+
+test('every panel control survives a reload', async ({ page }) => {
+  await page.goto('/')
+  const boxes = ['cursor', 'piles', 'melt', 'melt-hover', 'melt-select', 'snowballs', 'roofs', 'keep', 'band', 'brand']
+  const sliders = { density: '2', size: '1.5', speed: '0.5' }
+  const state = async () => ({
+    boxes: await Promise.all([...boxes, 'date-easter'].map((id) => page.getByTestId(id).isChecked())),
+    sliders: await Promise.all(['intensity', ...Object.keys(sliders)].map((id) => page.getByTestId(id).inputValue())),
+    pressed: await page.locator('.panel [aria-pressed="true"]').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label') ?? el.textContent!.trim())),
+    effect: await page.getByTestId('toggle').textContent(),
+    background: await background(page)
+  })
+  // The boxes first: the brand one is enabled only while Christmas is forced.
+  for (const id of boxes) await page.getByTestId(id).click()
+  await page.getByTestId('date-easter').uncheck()
+  await setLevel(page, 0.8)
+  for (const [id, value] of Object.entries(sliders)) await page.getByTestId(id).fill(value)
+  await page.getByRole('button', { name: 'Halloween', exact: true }).click()
+  await page.getByRole('button', { name: 'Dark #172554' }).click()
+  await page.getByTestId('code-react').click()
+  await page.getByTestId('toggle').click()
+  await expect(page.getByTestId('toggle')).toHaveText('Effect off')
+  await expect(page).toHaveURL(/\?season=halloween$/)
+  const before = await state()
+  expect(before.background).toBe('rgb(23, 37, 84)')
+
+  await page.reload()
+  await expect.poll(state).toEqual(before)
+
+  // Back to the calendar, then an explicit ?season= wins over what was last shown.
+  await page.getByTestId('date-easter').check()
+  await expect(page).toHaveURL(/\?calendar=$/)
+  await page.reload()
+  await expect(page.locator('.panel .row').first().locator('[aria-pressed="true"]')).toHaveCount(0)
+  await page.goto('/?season=easter')
+  await expect(page.getByRole('button', { name: 'Easter', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('the background picker recolours the page, keeps the text readable and the snow follows', async ({ page }) => {
+  await boot(page)
+  const swatch = page.getByRole('button', { name: 'Blue #bcd4ee' })
+  await expect(swatch).toHaveAttribute('data-tip', '#bcd4ee')
+  await swatch.click()
+  expect(await background(page)).toBe('rgb(188, 212, 238)')
+
+  // The lowest WCAG contrast of the text that sits straight on the page.
+  const worst = () =>
+    page.evaluate(() => {
+      const lum = (css: string) => css.match(/\d+/g)!.slice(0, 3).map((v) => +v / 255).reduce((s, v, i) => s + (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]!, 0)
+      const back = lum(getComputedStyle(document.body).backgroundColor)
+      return Math.min(...[...document.querySelectorAll('main h1, main h2, main p')].map((el) => {
+        const front = lum(getComputedStyle(el).color)
+        return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05)
+      }))
+    })
+  // The fill baked into the flake textures.
+  const flakeFill = () =>
+    page.evaluate(() => {
+      const image = (window as any).__seasonFx.container()?.options.particles.shape.options.image?.[0]
+      return image ? /fill="([^"]+)"/.exec(decodeURIComponent(image.src))![1] : ''
+    })
+
+  for (const [color, theme] of [['#777777', 'light'], ['#5b2333', 'dark'], ['#ffffff', 'light']] as const) {
+    await page.getByTestId('bg-custom').fill(color)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    expect(await worst()).toBeGreaterThanOrEqual(4.5)
+    // A mid grey is left out: the package draws its own line between light and dark there.
+    if (color === '#5b2333') await expect.poll(flakeFill).toBe('#f8fafc')
+    if (color === '#ffffff') await expect.poll(flakeFill).not.toBe('#f8fafc')
+  }
+})

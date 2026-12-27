@@ -49,7 +49,12 @@ export const en = {
   brand: 'Use brand colours with a thin edge',
   copy: 'Copy',
   copied: 'Copied',
-  language: 'Language'
+  language: 'Language',
+  bgBlue: 'Blue',
+  bgGray: 'Grey',
+  bgWhite: 'White',
+  bgDark: 'Dark',
+  bgCustom: 'Custom colour'
 }
 
 export type Messages = typeof en

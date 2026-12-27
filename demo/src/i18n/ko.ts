@@ -50,5 +50,10 @@ export const ko: Messages = {
   brand: '얇은 테두리가 있는 브랜드 색 사용',
   copy: '복사',
   copied: '복사됨',
-  language: '언어'
+  language: '언어',
+  bgBlue: '파랑',
+  bgGray: '회색',
+  bgWhite: '흰색',
+  bgDark: '어두운 색',
+  bgCustom: '사용자 지정 색'
 }

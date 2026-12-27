@@ -50,5 +50,10 @@ export const es: Messages = {
   brand: 'Colores de marca con un borde fino',
   copy: 'Copiar',
   copied: 'Copiado',
-  language: 'Idioma'
+  language: 'Idioma',
+  bgBlue: 'Azules',
+  bgGray: 'Grises',
+  bgWhite: 'Blanco',
+  bgDark: 'Oscuros',
+  bgCustom: 'Color propio'
 }

@@ -50,5 +50,10 @@ export const fr: Messages = {
   brand: 'Couleurs de marque avec un fin liseré',
   copy: 'Copier',
   copied: 'Copié',
-  language: 'Langue'
+  language: 'Langue',
+  bgBlue: 'Bleus',
+  bgGray: 'Gris',
+  bgWhite: 'Blanc',
+  bgDark: 'Sombres',
+  bgCustom: 'Couleur libre'
 }

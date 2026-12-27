@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { SEASONS, type MeltOption, type Season, type SeasonList } from 'snow-seasons'
+import { SEASONS, seasonOverride, type MeltOption, type Season, type SeasonList, type SeasonOverride } from 'snow-seasons'
 import { SeasonFx } from 'snow-seasons/vue'
-import { siGithub, siNpm } from 'simple-icons'
+import { siGithub, siJavascript, siNpm, siReact, siVuedotjs } from 'simple-icons'
 import {
   CalendarDays, Check, Circle, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
   LayoutPanelTop, Palette, PartyPopper, SlidersHorizontal, Snowflake, Sparkles, Sun, SunMoon, TextCursorInput, Volume2, VolumeX, Wind, Zap
 } from 'lucide-vue-next'
 import changelog from '../../CHANGELOG.md?raw'
+import { DEFAULT_BG, SWATCHES, paintPage, toneOf, type Tone } from './background'
 import { entryHtml, parseChangelog } from './changelog'
 import { highlight } from './highlight'
 import LangSwitch from './LangSwitch.vue'
@@ -19,8 +20,16 @@ const fx = ref<InstanceType<typeof SeasonFx>>()
 const intensity = ref<number>()
 const muted = ref<boolean>()
 // `?calendar` leaves the choice to the date, the way a site that sets no season runs.
-const season = ref<Season | null>(new URLSearchParams(location.search).has('calendar') ? null : 'christmas')
-const theme = ref<'light' | 'dark'>(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+const season = ref<SeasonOverride>(seasonOverride(location.search) ?? (new URLSearchParams(location.search).has('calendar') ? null : 'christmas'))
+const theme = ref<Tone>(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+// Each theme keeps its own page colour.
+const bg = ref({ ...DEFAULT_BG })
+const page = computed(() => bg.value[theme.value])
+const pickBg = (color: string) => {
+  const tone = toneOf(color)
+  bg.value = { ...bg.value, [tone]: color }
+  theme.value = tone
+}
 const band = ref(false)
 // The seasons allowed by date. A forced season ignores the list, so ticking one hands the choice back to the date.
 const onDate = ref<Season[]>([...SEASONS])
@@ -55,8 +64,32 @@ const meltValue = computed<MeltOption>(() => {
 const keep = ref(true)
 const roofs = ref(true)
 const copied = ref(false)
+const framework = ref<'vue' | 'react' | 'js'>('vue')
 
-watch(theme, (value) => (document.documentElement.dataset.theme = value), { immediate: true })
+// Every panel control survives a reload: the season in the URL, level and mute in the package's own storage, the rest here.
+const PANEL_KEY = 'seasonFxDemoPanel'
+const panel = { onDate, theme, bg, brand, density, size, speed, cursor, piles, melt, meltHover, meltSelect, snowballs, keep, roofs, band, framework }
+try {
+  const saved = JSON.parse(localStorage.getItem(PANEL_KEY) ?? '{}')
+  for (const [key, state] of Object.entries(panel)) if (typeof saved[key] === typeof state.value) state.value = saved[key]
+} catch {
+  // Private mode or a broken entry: the defaults.
+}
+watch(Object.values(panel), () => {
+  try {
+    localStorage.setItem(PANEL_KEY, JSON.stringify(Object.fromEntries(Object.entries(panel).map(([key, state]) => [key, state.value]))))
+  } catch {
+    // Private mode: the choice lasts until reload.
+  }
+})
+watch(season, (value) => {
+  const url = new URL(location.href)
+  for (const key of ['season', 'snow', 'calendar']) url.searchParams.delete(key)
+  url.searchParams.set(value ? 'season' : 'calendar', value ?? '')
+  history.replaceState(history.state, '', url)
+})
+
+watch([theme, page], () => paintPage(theme.value, page.value), { immediate: true })
 // For the headless checks in scripts/evidence.mjs.
 onMounted(() => ((window as unknown as { __seasonFx: unknown }).__seasonFx = fx.value))
 
@@ -91,11 +124,10 @@ const releases = parseChangelog(changelog)
 const CHANGELOG_URL = 'https://github.com/CodeLit/snow-seasons/blob/main/CHANGELOG.md'
 
 const FRAMEWORKS = [
-  { id: 'vue', label: 'Vue', language: 'xml' },
-  { id: 'react', label: 'React', language: 'javascript' },
-  { id: 'js', label: 'JavaScript', language: 'javascript' }
+  { id: 'vue', label: 'Vue', language: 'xml', icon: siVuedotjs },
+  { id: 'react', label: 'React', language: 'javascript', icon: siReact },
+  { id: 'js', label: 'JavaScript', language: 'javascript', icon: siJavascript }
 ] as const
-const framework = ref<(typeof FRAMEWORKS)[number]['id']>('vue')
 
 const snippet = computed(() => {
   const list = settings.value
@@ -119,7 +151,7 @@ const highlighted = computed(() => highlight(snippet.value, FRAMEWORKS.find((f) 
 const copy = async () => {
   await navigator.clipboard.writeText(snippet.value)
   copied.value = true
-  setTimeout(() => (copied.value = false), 1500)
+  setTimeout(() => (copied.value = false), 2000)
 }
 </script>
 
@@ -186,6 +218,16 @@ const copy = async () => {
             <button class="btn" type="button" :aria-pressed="theme === 'dark'" @click="theme = 'dark'"><Moon class="ico" aria-hidden="true" />{{ t.dark }}</button>
             <button class="btn" type="button" :aria-pressed="!muted" data-testid="toggle" @click="muted = !muted"><component :is="muted ? VolumeX : Volume2" class="ico" aria-hidden="true" />{{ muted ? t.effectOff : t.effectOn }}</button>
           </div>
+          <div v-for="g in SWATCHES" :key="g.key" role="group" :aria-label="t[g.key]">
+            <span class="label">{{ t[g.key] }}</span>
+            <div class="swatches">
+              <button v-for="c in g.colors" :key="c" class="swatch" type="button" :style="{ '--swatch': c }" :data-tip="c" :aria-label="`${t[g.key]} ${c}`" :aria-pressed="page === c" @click="pickBg(c)" />
+            </div>
+          </div>
+          <div class="custom-bg">
+            <span class="label">{{ t.bgCustom }}</span>
+            <span class="swatch" :data-tip="page"><input type="color" :value="page" :aria-label="t.bgCustom" data-testid="bg-custom" @input="pickBg(($event.target as HTMLInputElement).value)" /></span>
+          </div>
         </section>
 
         <section class="sliders">
@@ -213,14 +255,23 @@ const copy = async () => {
         </section>
 
         <section>
-          <div class="code-head">
-            <h3><Code class="ico" aria-hidden="true" />{{ t.codePanel }}</h3>
-            <button class="btn" type="button" data-testid="copy" @click="copy"><component :is="copied ? Check : Copy" class="ico" aria-hidden="true" />{{ copied ? t.copied : t.copy }}</button>
+          <h3><Code class="ico" aria-hidden="true" />{{ t.codePanel }}</h3>
+          <div class="code-card">
+            <div class="code-box">
+              <pre data-testid="snippet"><code class="hljs" v-html="highlighted" /></pre>
+              <button class="copy" type="button" data-testid="copy" @click="copy"><component :is="copied ? Check : Copy" class="ico" :class="{ done: copied }" aria-hidden="true" />{{ copied ? t.copied : t.copy }}</button>
+            </div>
+            <div class="code-tabs" role="group" :aria-label="t.codePanel">
+              <button v-for="f in FRAMEWORKS" :key="f.id" type="button" :aria-pressed="framework === f.id" :data-testid="`code-${f.id}`" @click="framework = f.id">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <!-- The JavaScript mark has its letters cut out: a dark tile behind keeps the yellow readable on white. -->
+                  <rect v-if="f.id === 'js'" width="24" height="24" fill="#1f2328" />
+                  <path :d="f.icon.path" :fill="`#${f.icon.hex}`" />
+                </svg>
+                {{ f.label }}
+              </button>
+            </div>
           </div>
-          <div class="code-tabs" role="group" :aria-label="t.codePanel">
-            <button v-for="f in FRAMEWORKS" :key="f.id" class="btn" type="button" :aria-pressed="framework === f.id" :data-testid="`code-${f.id}`" @click="framework = f.id">{{ f.label }}</button>
-          </div>
-          <pre data-testid="snippet"><code class="hljs" v-html="highlighted" /></pre>
         </section>
 
         <section class="news" data-testid="whats-new">

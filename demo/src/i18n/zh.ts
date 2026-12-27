@@ -50,5 +50,10 @@ export const zh: Messages = {
   brand: '使用带细边的品牌色',
   copy: '复制',
   copied: '已复制',
-  language: '语言'
+  language: '语言',
+  bgBlue: '蓝色',
+  bgGray: '灰色',
+  bgWhite: '白色',
+  bgDark: '深色',
+  bgCustom: '自定义颜色'
 }

@@ -50,5 +50,10 @@ export const ru: Messages = {
   brand: 'Фирменные цвета с тонкой кромкой',
   copy: 'Копировать',
   copied: 'Скопировано',
-  language: 'Язык'
+  language: 'Язык',
+  bgBlue: 'Голубые',
+  bgGray: 'Серые',
+  bgWhite: 'Белый',
+  bgDark: 'Тёмные',
+  bgCustom: 'Свой цвет'
 }

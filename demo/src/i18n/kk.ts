@@ -50,5 +50,10 @@ export const kk: Messages = {
   brand: 'Жұқа жиегі бар бренд түстері',
   copy: 'Көшіру',
   copied: 'Көшірілді',
-  language: 'Тіл'
+  language: 'Тіл',
+  bgBlue: 'Көгілдір',
+  bgGray: 'Сұр',
+  bgWhite: 'Ақ',
+  bgDark: 'Қараңғы',
+  bgCustom: 'Өз түсі'
 }

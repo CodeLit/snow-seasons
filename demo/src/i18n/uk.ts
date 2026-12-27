@@ -50,5 +50,10 @@ export const uk: Messages = {
   brand: 'Фірмові кольори з тонкою облямівкою',
   copy: 'Копіювати',
   copied: 'Скопійовано',
-  language: 'Мова'
+  language: 'Мова',
+  bgBlue: 'Блакитні',
+  bgGray: 'Сірі',
+  bgWhite: 'Білий',
+  bgDark: 'Темні',
+  bgCustom: 'Свій колір'
 }
