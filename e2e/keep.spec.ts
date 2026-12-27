@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { bootFrozen, expect, test, untilFlakes } from './helpers'
+import { bootFrozen, expect, pileSnow, test, untilFlakes } from './helpers'
 
 // Piled snow is kept for the session: after a reload it must be back on the heading it was on, in every theme and width.
 test.setTimeout(4 * 60 * 1000)
@@ -31,7 +31,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       test('the piles are on their headings, and back there after a reload', async ({ page }) => {
         await bootFrozen(page)
-        for (let s = 0; s < 60; s++) await page.clock.runFor(1000)
+        await pileSnow(page, 'main h1, main h2, .roof-card')
         const before = await piles(page)
         expect(before.h1).toBeGreaterThan(200)
         expect(before.stray).toBe(0)
