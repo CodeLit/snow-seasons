@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- A button, link or other small element in the middle of the screen no longer sets the tone of the page: the flakes follow the background of the element that covers most of the screen (else the body), so a saturated button on a white page no longer turns the snow white.
+
 ## [1.3.2] - 2026-12-27
 
 ### Changed

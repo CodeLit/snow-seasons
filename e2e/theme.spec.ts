@@ -117,3 +117,23 @@ test.describe('light page', () => {
     expect(await fill('main h2')).toEqual([255, 255, 255])
   })
 })
+
+test('a saturated button in the middle of a white page does not turn its snow white', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await bootFrozen(page)
+  const flakeFill = async () => {
+    await page.clock.runFor(100)
+    return page.evaluate(() => /fill="([^"]+)"/.exec(decodeURIComponent((window as any).__seasonFx.container()?.options.particles.shape.options.image[0].src))?.[1])
+  }
+  await page.getByTestId('bg-custom').fill('#ffffff')
+  await expect.poll(flakeFill).toBe('#b0def8')
+  await page.evaluate(() => {
+    const button = document.createElement('button')
+    button.style.cssText = 'position:fixed;left:calc(50% - 90px);top:calc(50% - 25px);width:180px;height:50px;z-index:9999;background:rgb(29, 78, 216)'
+    document.body.append(button)
+    ;(window as any).__seasonFx.refreshTokens()
+  })
+  // Long enough for a wrongly dark page to have swapped the textures.
+  for (let i = 0; i < 10; i++) await flakeFill()
+  expect(await flakeFill()).toBe('#b0def8')
+})

@@ -28,11 +28,36 @@ describe('isLightBehind', () => {
 })
 
 describe('pageBehind', () => {
+  const FULL = { width: innerWidth, height: innerHeight }
+  const SMALL = { width: 120, height: 40 }
+  const stack = (...els: [Element, { width: number; height: number }][]) => {
+    els.forEach(([el, size]) => (el.getBoundingClientRect = () => size as DOMRect))
+    document.elementsFromPoint = () => els.map(([el]) => el)
+  }
+
   it('ignores data-snow-tone: that is for piles, a marked hero does not flip the flakes', () => {
     const h1 = band('background:rgb(250, 250, 250)', 'data-snow-tone="dark"')
-    document.elementFromPoint = () => h1
+    stack([h1, FULL])
     expect(isLightBehind(h1)).toBe(false)
     expect(pageBehind().light).toBe(true)
+  })
+
+  it('never lets a button or a small element set the tone: the page behind it does', () => {
+    document.body.innerHTML = '<div style="background:rgb(255, 255, 255)"><button style="background:rgb(29, 78, 216)">Soon</button><h1 style="background:rgb(0, 0, 0)">Hi</h1></div>'
+    const [page, button, h1] = ['div', 'button', 'h1'].map((tag) => document.querySelector(tag)!)
+    stack([button!, SMALL], [h1!, SMALL], [page!, FULL])
+    expect(pageBehind()).toEqual({ light: true, back: [255, 255, 255] })
+  })
+
+  it('skips a large control too, and falls back to the body when nothing covers the screen', () => {
+    document.body.innerHTML = '<a href="/" style="background:rgb(0, 0, 0)"><div>Card</div></a>'
+    document.body.style.background = 'rgb(240, 240, 240)'
+    const card = document.querySelector('div')!
+    stack([card, FULL])
+    expect(pageBehind().back).toEqual([240, 240, 240])
+    document.elementsFromPoint = () => []
+    expect(pageBehind().back).toEqual([240, 240, 240])
+    document.body.style.background = ''
   })
 })
 

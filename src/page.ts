@@ -33,8 +33,18 @@ export const behind = (start: Element | null, honourTone = true): Behind => {
 
 export const isLightBehind = (start: Element | null, honourTone = true): boolean => behind(start, honourTone).light
 
-/** The page behind the flakes: what is behind the middle of the screen. `data-snow-tone` is for piles only, so a tall band marked with it does not flip the flakes. */
-export const pageBehind = (): Behind => behind(document.elementFromPoint?.(innerWidth / 2, innerHeight / 2) ?? document.body, false)
+// A control or a small element never sets the page tone: only what covers this much of the screen does (a saturated button must not turn a white page dark).
+const PAGE_MIN_COVER = 0.5
+const CONTROLS = 'button, a, input, select, textarea, label, [role="button"]'
+
+/** The page behind the flakes: the topmost non-control element at the middle of the screen that covers most of it, else the body. `data-snow-tone` is for piles only, so a tall band marked with it does not flip the flakes. */
+export const pageBehind = (): Behind => {
+  const covers = (el: Element) => {
+    const { width, height } = el.getBoundingClientRect()
+    return !el.closest(CONTROLS) && width * height >= innerWidth * innerHeight * PAGE_MIN_COVER
+  }
+  return behind(document.elementsFromPoint?.(innerWidth / 2, innerHeight / 2).find(covers) ?? document.body, false)
+}
 
 // Sky-blue flakes lie as pale ice: a pile of the flake colour itself is a saturated slab on a white page.
 const ICE = { body: '#cfe6f9', edge: '#a9d2ef' }
