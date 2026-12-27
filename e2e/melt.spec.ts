@@ -113,14 +113,26 @@ const meltedMark = (page: Page) =>
 test('with hover melting on, a pointer passing over a flake melts it without a click', async ({ page }) => {
   await page.getByTestId('melt-hover').check()
   // Ticking the box can scroll the panel, and a scroll holds the reaction off for a moment: aim again until it is on.
+  // The flake is picked and the pointer sent inside one evaluate: a flake keeps moving between two calls, and a slow runner makes that gap wide.
   await expect
     .poll(
-      async () => {
-        const { x, y } = await mark(page)
-        await page.mouse.move(x - 30, y)
-        await page.mouse.move(x, y, { steps: 6 })
-        return meltedMark(page)
-      },
+      () =>
+        page.evaluate(async () => {
+          const container = (window as any).__seasonFx.container()
+          const ratio = container.retina.pixelRatio
+          let target: any
+          let bestGap = Infinity
+          for (const p of container.particles.filter(() => true)) {
+            const gap = Math.hypot((p.position.x + p.offset.x) / ratio - 500, (p.position.y + p.offset.y) / ratio - 350)
+            if (gap < bestGap) [target, bestGap] = [p, gap]
+          }
+          const start = target.size.value
+          const clientX = (target.position.x + target.offset.x) / ratio
+          const clientY = (target.position.y + target.offset.y) / ratio
+          document.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY, pointerId: 1, pointerType: 'mouse', isPrimary: true }))
+          await new Promise((resolve) => setTimeout(resolve, 150))
+          return target.destroyed || target.size.value < start * 0.9
+        }),
       { timeout: 5000 }
     )
     .toBe(true)
