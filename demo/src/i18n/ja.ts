@@ -50,5 +50,10 @@ export const ja: Messages = {
   brand: 'ブランドカラーと細い縁を使う',
   copy: 'コピー',
   copied: 'コピーしました',
-  language: '言語'
+  language: '言語',
+  bgBlue: '青',
+  bgGray: 'グレー',
+  bgWhite: '白',
+  bgDark: 'ダーク',
+  bgCustom: 'カスタム色'
 }

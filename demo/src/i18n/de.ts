@@ -50,5 +50,10 @@ export const de: Messages = {
   brand: 'Markenfarben mit dünnem Rand',
   copy: 'Kopieren',
   copied: 'Kopiert',
-  language: 'Sprache'
+  language: 'Sprache',
+  bgBlue: 'Blau',
+  bgGray: 'Grau',
+  bgWhite: 'Weiß',
+  bgDark: 'Dunkel',
+  bgCustom: 'Eigene Farbe'
 }
