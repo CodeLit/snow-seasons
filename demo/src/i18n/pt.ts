@@ -13,7 +13,7 @@ export const pt: Messages = {
   roofsText: 'A opção roofs põe um telhado de neve em qualquer caixa. Ele segue os cantos arredondados, passa um pouco da borda e cresce em uns vinte segundos. Onde a neve é grossa, de vez em quando um pedaço se solta e cai.',
   roofsOption: 'Telhados de neve nos cartões',
   themeHead: 'Claro e escuro',
-  themeText: 'Numa página clara, a neve escolhe a própria cor: branca em fundos cinza ou azuis, azul-claro em fundos quase brancos. Com propriedades CSS você define suas cores. Troque o tema à direita: os flocos mudam de cor na hora, sem ser recriados.',
+  themeText: 'Numa página clara, a neve escolhe a própria cor: branca em fundos cinza ou azuis, azul-céu em fundos quase brancos, azul-gelo mais forte em fundos bem claros. Com propriedades CSS você define suas cores. Troque o tema à direita: os flocos mudam de cor na hora, sem ser recriados.',
   kindHead: 'Gentil com a página',
   kindText: 'A camada fica por cima do conteúdo, mas deixa passar todo clique e toque. Para com movimento reduzido, pausa em aba oculta e, em telas de toque, não reage ao cursor. Fora da temporada nada é baixado.',
   codeHead: 'Seu código',

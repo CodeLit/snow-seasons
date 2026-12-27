@@ -13,7 +13,7 @@ export const it: Messages = {
   roofsText: 'L’opzione roofs mette un tetto di neve su qualsiasi riquadro. Segue gli angoli arrotondati, sporge un po’ dal bordo e cresce in una ventina di secondi. Dove la neve è alta, ogni tanto un blocco si stacca e cade.',
   roofsOption: 'Tetti di neve sulle card',
   themeHead: 'Chiaro e scuro',
-  themeText: 'Su una pagina chiara la neve sceglie da sola il colore: bianca su sfondi grigi o azzurri, azzurro pallido su quelli quasi bianchi. Con le proprietà CSS imposti i tuoi colori. Cambia tema a destra: i fiocchi cambiano colore sul posto, senza essere ricreati.',
+  themeText: 'Su una pagina chiara la neve sceglie da sola il colore: bianca su sfondi grigi o azzurri, azzurro cielo su quelli quasi bianchi, azzurro ghiaccio più deciso su quelli molto chiari. Con le proprietà CSS imposti i tuoi colori. Cambia tema a destra: i fiocchi cambiano colore sul posto, senza essere ricreati.',
   kindHead: 'Rispettoso della pagina',
   kindText: 'Il livello sta sopra i contenuti ma lascia passare ogni clic e ogni tocco. Si ferma con il movimento ridotto, va in pausa in una scheda nascosta e sugli schermi touch non reagisce al cursore. Fuori stagione non viene scaricato nulla.',
   codeHead: 'Il tuo codice',

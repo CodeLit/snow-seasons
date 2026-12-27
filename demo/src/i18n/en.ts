@@ -12,7 +12,7 @@ export const en = {
   roofsText: 'Give any box a roof of snow with the roofs option. It follows rounded corners, hangs over the edge a little and grows in about twenty seconds. Where the snow is thick, a chunk now and then breaks off and falls.',
   roofsOption: 'Snow roofs on cards',
   themeHead: 'Light and dark',
-  themeText: 'On a light page the snow picks its own colour: white on grey or blue backgrounds, pale blue on near-white ones. Set CSS custom properties to use your own. Switch the theme on the right: the flakes are recoloured in place, not respawned.',
+  themeText: 'On a light page the snow picks its own colour: white on grey or blue backgrounds, sky blue on near-white ones, deeper ice blue on very pale ones. Set CSS custom properties to use your own. Switch the theme on the right: the flakes are recoloured in place, not respawned.',
   kindHead: 'Kind to the page',
   kindText: 'The layer lets every click and tap through. It stops under reduced motion, pauses in a hidden tab, and touch screens never get the cursor effect. Outside a season nothing is even downloaded.',
   codeHead: 'Your code',

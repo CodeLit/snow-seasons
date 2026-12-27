@@ -13,7 +13,7 @@ export const fr: Messages = {
   roofsText: 'L’option roofs pose un toit de neige sur n’importe quel bloc. Il suit les coins arrondis, dépasse un peu du bord et pousse en vingt secondes environ. Là où la neige est épaisse, un morceau se détache de temps en temps et tombe.',
   roofsOption: 'Toits de neige sur les cartes',
   themeHead: 'Clair et sombre',
-  themeText: 'Sur une page claire, la neige choisit sa couleur : blanche sur un fond gris ou bleu, bleu pâle sur un fond presque blanc. Des propriétés CSS permettent d’imposer vos couleurs. Changez de thème à droite : les flocons changent de couleur sur place, sans être recréés.',
+  themeText: 'Sur une page claire, la neige choisit sa couleur : blanche sur un fond gris ou bleu, bleu ciel sur un fond presque blanc, bleu glacier plus soutenu sur un fond très pâle. Des propriétés CSS permettent d’imposer vos couleurs. Changez de thème à droite : les flocons changent de couleur sur place, sans être recréés.',
   kindHead: 'Respectueux de la page',
   kindText: 'La couche passe au-dessus du contenu mais laisse passer chaque clic et chaque toucher. Elle s’arrête si les animations sont réduites, se met en pause dans un onglet masqué, et l’effet de curseur ne s’active jamais sur écran tactile. Hors saison, rien n’est même téléchargé.',
   codeHead: 'Votre code',

@@ -13,7 +13,7 @@ export const de: Messages = {
   roofsText: 'Mit der Option roofs bekommt jede Box ein Schneedach. Es folgt den runden Ecken, hängt etwas über den Rand und wächst in etwa zwanzig Sekunden. Wo der Schnee dick liegt, bricht ab und zu ein Brocken ab und fällt.',
   roofsOption: 'Schneedächer auf Karten',
   themeHead: 'Hell und dunkel',
-  themeText: 'Auf hellen Seiten wählt der Schnee seine Farbe selbst: weiß auf grauem oder blauem Grund, hellblau auf fast weißem. Mit CSS-Variablen legst du eigene Farben fest. Wechsle rechts das Design: Die Flocken werden an Ort und Stelle umgefärbt, nicht neu erzeugt.',
+  themeText: 'Auf hellen Seiten wählt der Schnee seine Farbe selbst: weiß auf grauem oder blauem Grund, himmelblau auf fast weißem, kräftigeres Eisblau auf sehr hellem. Mit CSS-Variablen legst du eigene Farben fest. Wechsle rechts das Design: Die Flocken werden an Ort und Stelle umgefärbt, nicht neu erzeugt.',
   kindHead: 'Schont die Seite',
   kindText: 'Die Ebene liegt über dem Inhalt, lässt aber jeden Klick und jedes Tippen durch. Bei reduzierter Bewegung hält sie an, in einem verborgenen Tab pausiert sie, und auf Touchscreens reagiert nichts auf den Cursor. Außerhalb der Saison wird nicht einmal etwas geladen.',
   codeHead: 'Dein Code',
