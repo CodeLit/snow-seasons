@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-27
+
 ### Added
 
 - A Christmas garland: a still 10 px string of lights along the top edge, below the safe area, on by default at Christmas. `garland: false` leaves it out and `garland: '.app-header'` hangs it inside that element. It goes with mute, the season and reduced motion, and takes its colours from `--season-garland-wire`, `-red`, `-gold`, `-pine` and `-brand`, with defaults for light and dark pages.
