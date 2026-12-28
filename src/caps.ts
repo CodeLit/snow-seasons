@@ -47,8 +47,6 @@ type Pile = {
   keep?: string
   /** The fill, from the background behind this heading, so a white heading on a dark band gets a light pile on a light page. */
   fill: string
-  /** The tallest step between neighbouring columns that still belongs to one line of text, in CSS px. */
-  jump: number
   /** Height each melting column loses per millisecond; 0 for a column that is not melting. */
   rate: Float32Array
   /** 1 for a column whose glyphs are selected: no snow settles on it until the selection moves away. */
@@ -76,9 +74,6 @@ export interface Caps extends Ground {
 }
 
 /** Paints each word of the element where the browser laid it out, so the mask follows wraps and fonts. */
-// Letters on the next line are about a line pitch (1 em or more) away; a cap next to a lowercase letter is a quarter of that.
-const LINE_STEP_EM = 0.6
-
 const paintText = (ctx: CanvasRenderingContext2D, el: HTMLElement, box: DOMRect, cap: number) => {
   const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   const range = document.createRange()
@@ -155,7 +150,7 @@ const draw = (pile: Pile, edge: string, pieces?: Piece[]) => {
   ctx.shadowColor = edge
   ctx.shadowBlur = window.devicePixelRatio || 1
   ctx.shadowOffsetY = window.devicePixelRatio || 1
-  outline(pile.surface, pile.heights, pile.jump).forEach((run) => fill(ctx, run))
+  outline(pile.surface, pile.heights).forEach((run) => fill(ctx, run))
   if (pile.roof) icicles(ctx, pile)
   pile.dirty = false
   pile.drawnAt = performance.now()
@@ -175,7 +170,7 @@ const PIECE_STEP = 5
 const lay = (ctx: CanvasRenderingContext2D, pile: Pile, pieces: Piece[]) => {
   const ready = pieces.filter(({ image }) => image.complete && image.naturalWidth > 0)
   if (!ready.length) return
-  for (const { x, top, base } of outline(pile.surface, pile.heights, pile.jump)) {
+  for (const { x, top, base } of outline(pile.surface, pile.heights)) {
     for (let i = 0; i < x.length; i += PIECE_STEP) {
       const luck = noise(x[i]!)
       const { image, ratio } = ready[Math.floor(luck * ready.length)]!
@@ -251,7 +246,7 @@ const build = (el: HTMLElement, existing: Pile | undefined, roof: boolean, fill:
     if (!existing) release({ el, canvas, positioned })
     throw error
   }
-  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), held: new Uint8Array(surface.length), fill, dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, jump: parseFloat(getComputedStyle(el).fontSize) * LINE_STEP_EM, rate: new Float32Array(surface.length), cap, overhang, roof, ink: roof ? 0 : inkOf(surface, cap), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
+  return { el, canvas, key: keyOf(el, box, roof), surface, heights: new Float32Array(surface.length), held: new Uint8Array(surface.length), fill, dirty: false, drawnAt: 0, ...place(box, overhang, roof ? radius + ICICLE_ROOM : box.height), positioned, rate: new Float32Array(surface.length), cap, overhang, roof, ink: roof ? 0 : inkOf(surface, cap), chunkAt: performance.now() + CHUNK_EVERY_MS[0] + Math.random() * (CHUNK_EVERY_MS[1] - CHUNK_EVERY_MS[0]) }
 }
 
 const place = (box: DOMRect, overhang = 0, height = box.height) => ({ left: box.left + window.scrollX - overhang, top: box.top + window.scrollY, width: box.width + 2 * overhang, height })
@@ -362,7 +357,7 @@ export const startCaps = (
     for (const pile of live) {
       const column = landingColumn(pile.surface, pile.heights, x - pile.left, y - pile.top + pile.cap)
       if (column < 0 || pile.held[column]) continue
-      if (deposit(pile.heights, column, particle.getRadius() / ratio, rate() * (pile.roof ? ROOF_GROWTH : 1), pile.cap)) pile.dirty = true
+      if (deposit(pile.heights, column, particle.getRadius() / ratio, rate() * (pile.roof ? ROOF_GROWTH : 1), pile.cap, pile.surface)) pile.dirty = true
       // The flake is spent: it falls again from the top, so the flake count stays constant.
       particle.position.x = Math.random() * container.canvas.size.width
       particle.position.y = 0
@@ -516,7 +511,7 @@ export const startCaps = (
     const [px, py] = [x + window.scrollX, y + window.scrollY]
     for (const pile of piles.values()) {
       if (rest) continue
-      const column = snowColumnAt(pile.surface, pile.heights, pile.rate, pile.jump, px - pile.left, py - pile.top + pile.cap, SCOOP_SLACK)
+      const column = snowColumnAt(pile.surface, pile.heights, pile.rate, px - pile.left, py - pile.top + pile.cap, SCOOP_SLACK)
       if (column >= 0 && !pile.held[column] && reaches(pile, x, y)) return { pile, column }
     }
   }

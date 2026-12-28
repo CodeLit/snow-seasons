@@ -59,11 +59,21 @@ export const landingColumn = (surface: Int16Array, heights: Float32Array, x: num
   return y >= top && y < top + CATCH ? column : -1
 }
 
-/** Settles a flake of this radius on a column and its neighbours, up to `cap` (the heading cap by default). `rate` scales how much a flake adds. Returns whether any column grew. */
-export const deposit = (heights: Float32Array, column: number, radius: number, rate = 1, cap = PILE_CAP): boolean => {
+/** The steepest fall of the glyph tops from one column to the next (CSS px) that snow still rests on: about 63 degrees. */
+const REPOSE = 2 * COLUMN
+
+/** Whether a column lies at the foot of a wall: a neighbouring column stands higher than snow can climb. Snow slides off it, so it holds none. */
+export const onWall = (surface: Int16Array, column: number): boolean => {
+  const here = surface[column]!
+  return here >= 0 && [column - 1, column + 1].some((next) => surface[next]! >= 0 && here - surface[next]! > REPOSE)
+}
+
+/** Settles a flake of this radius on a column and its neighbours, up to `cap` (the heading cap by default). `rate` scales how much a flake adds. Columns of `surface` at the foot of a wall get none. Returns whether any column grew. */
+export const deposit = (heights: Float32Array, column: number, radius: number, rate = 1, cap = PILE_CAP, surface?: Int16Array): boolean => {
   let grew = false
   const reach = Math.max(1, Math.round(radius / COLUMN))
   for (let c = Math.max(0, column - reach); c <= Math.min(heights.length - 1, column + reach); c++) {
+    if (surface && onWall(surface, c)) continue
     const share = 1 - Math.abs(c - column) / (reach + 1)
     const next = Math.min(cap, heights[c]! + radius * 0.8 * share * rate)
     if (next > heights[c]!) grew = true
@@ -104,23 +114,17 @@ const level = (run: Run): Run => {
 const thick = (run: Run) => run.x.length >= MIN_RUN && run.top.some((top, i) => run.base[i]! - SINK - top >= MIN_PEAK)
 
 /**
- * The smoothed pile as continuous runs, each ready to be drawn as one curve. A step between neighbouring columns taller than `jump`
- * (CSS px) is another line of text, not a letter edge: the run ends there instead of bridging it.
+ * The smoothed pile as continuous runs, each ready to be drawn as one curve. A column at the foot of a wall (`onWall`) holds no snow, so a
+ * run ends there instead of bridging a step to another letter or line of text.
  */
-export const outline = (surface: Int16Array, heights: Float32Array, jump = Infinity): Run[] => {
+export const outline = (surface: Int16Array, heights: Float32Array): Run[] => {
   const soft = smooth(heights)
   const runs: Run[] = []
   let run: Run | undefined
-  let before = 0
   for (let column = 0; column <= soft.length; column++) {
     const rest = surface[column]
-    const covered = column < soft.length && rest !== undefined && rest >= 0 && soft[column]! >= MIN_HEIGHT
-    if (covered && run && Math.abs(rest! - before) > jump) {
-      if (thick(run)) runs.push(level(run))
-      run = undefined
-    }
+    const covered = column < soft.length && rest !== undefined && rest >= 0 && soft[column]! >= MIN_HEIGHT && !onWall(surface, column)
     if (covered) {
-      before = rest!
       run ??= { x: [], top: [], base: [] }
       run.x.push((column + 0.5) * COLUMN)
       run.top.push(rest! - soft[column]!)
@@ -138,11 +142,11 @@ export const outline = (surface: Int16Array, heights: Float32Array, jump = Infin
  * column either side; -1 for none. Never a point on the glyphs under the snow: a press there is a text selection, not a scoop. It reads the outline, because the snow is drawn levelled between letters and so stands higher than
  * its own column's height says. A melting column (`rate`) is not snow to take.
  */
-export const snowColumnAt = (surface: Int16Array, heights: Float32Array, rate: Float32Array, jump: number, x: number, y: number, slack: number): number => {
-  for (const run of outline(surface, heights, jump)) {
+export const snowColumnAt = (surface: Int16Array, heights: Float32Array, rate: Float32Array, x: number, y: number, slack: number): number => {
+  for (const run of outline(surface, heights)) {
     for (let i = 0; i < run.x.length; i++) {
       const column = Math.floor(run.x[i]! / COLUMN)
-      if (Math.abs(run.x[i]! - x) <= COLUMN * 1.5 && rate[column] === 0 && y >= run.top[i]! - slack && y <= run.base[i]!) return column
+      if (Math.abs(run.x[i]! - x) <= COLUMN / 2 && rate[column] === 0 && y >= run.top[i]! - slack && y <= run.base[i]!) return column
     }
   }
   return -1

@@ -4,6 +4,11 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- Snow no longer runs down the side of a letter in a thin strip. A column at the foot of a wall (a step steeper than about 63 degrees, like the side of a round letter or the stem of an L) gets no snow and none is drawn there, also after a long fall and with an unlimited pile.
+- A snowball no longer takes the snow of a lower letter when the press is on the taller letter beside it, or on the top of a rounded letter.
+
 ## [1.3.5] - 2026-12-27
 
 ### Fixed

@@ -94,28 +94,27 @@ describe('soft pile outline', () => {
     expect(runs.flatMap((run) => run.x).some((x) => x > 10 && x < 14)).toBe(false)
   })
 
-  it('ends a run at a step taller than a line edge instead of bridging two lines', () => {
-    // Six columns of one line, then six on the line 40 px below: a 40 px step is another line, a 6 px one a letter edge.
+  it('ends a run at a wall instead of bridging two lines, and bridges the step of a letter edge', () => {
+    // Six columns of one line, then six on the line 40 px below: a wall. A 4 px step is a letter edge.
     const surface = Int16Array.of(10, 10, 10, 10, 10, 10, 50, 50, 50, 50, 50, 50)
     const heights = new Float32Array(12).fill(4)
-    expect(outline(surface, heights, 20).map((run) => run.base[0])).toEqual([11, 51])
-    expect(outline(surface, heights)).toHaveLength(1)
-    const step = Int16Array.of(10, 10, 10, 10, 10, 10, 16, 16, 16, 16, 16, 16)
-    expect(outline(step, heights, 20)).toHaveLength(1)
+    expect(outline(surface, heights).map((run) => run.base[0])).toEqual([11, 51])
+    const step = Int16Array.of(10, 10, 10, 10, 10, 10, 14, 14, 14, 14, 14, 14)
+    expect(outline(step, heights)).toHaveLength(1)
   })
 })
 
 describe('snowColumnAt', () => {
-  // Tall letters, then low ones: the snow is drawn levelled across the step, so beside it the snow stands well above its column's own height.
-  const surface = Int16Array.from({ length: 20 }, (_, c) => (c < 10 ? 2 : 40))
+  // Tall letters, then low ones a letter edge lower: the snow is drawn levelled across the step, so beside it the snow stands above its column's own height.
+  const surface = Int16Array.from({ length: 20 }, (_, c) => (c < 10 ? 2 : 6))
   const heights = new Float32Array(20).fill(4)
   const rate = new Float32Array(20)
-  const at = (x: number, y: number, r = rate) => snowColumnAt(surface, heights, r, Infinity, x, y, 6)
+  const at = (x: number, y: number, r = rate) => snowColumnAt(surface, heights, r, x, y, 6)
 
   it('finds the snow where it is drawn, also above its own column', () => {
     const [run] = outline(surface, heights)
     const i = run!.x.findIndex((x) => x > 10 * COLUMN)
-    expect(run!.top[i]).toBeLessThan(40 - 4 - 6)
+    expect(run!.top[i]).toBeLessThan(6 - 4 - 1)
     expect(at(run!.x[i]!, run!.top[i]! + 1)).toBe(Math.floor(run!.x[i]! / COLUMN))
   })
 
@@ -131,6 +130,49 @@ describe('snowColumnAt', () => {
     expect(at(40 * COLUMN, 40)).toBe(-1)
     const melting = new Float32Array(20).fill(1)
     expect(at(run!.x[15]!, run!.top[15]! + 1, melting)).toBe(-1)
+  })
+})
+
+describe('a wall holds no snow', () => {
+  // A stem 8 columns wide whose top is 56 px above the top of a foot 8 columns wide: the step is a wall, not a slope.
+  const STEM_TOP = 20
+  const FOOT_TOP = 76
+  const WALL_FOOT = 8
+  const surface = Int16Array.from([...Array(WALL_FOOT).fill(STEM_TOP), ...Array(WALL_FOOT).fill(FOOT_TOP)])
+  const columnsOf = (runs: ReturnType<typeof outline>) => runs.flatMap((run) => run.x.map((x) => Math.floor(x / COLUMN)))
+
+  it.each([PILE_CAP, 40])('draws no sliver down the step however full the pile is (%d px)', (full) => {
+    const runs = outline(surface, new Float32Array(surface.length).fill(full))
+
+    expect(columnsOf(runs)).not.toContain(WALL_FOOT)
+    expect(columnsOf(runs)).toContain(WALL_FOOT + 1)
+    for (const run of runs) run.x.forEach((_, i) => expect(run.base[i]! - run.top[i]!).toBeLessThanOrEqual(full + 2))
+  })
+
+  it('draws a slope that snow rests on, and none of a steep side', () => {
+    const slope = Int16Array.from([10, 12, 14, 16, 18, 20, 22, 24])
+    const cliff = Int16Array.from([10, 12, 14, 30, 50, 70, 90, 110])
+
+    expect(columnsOf(outline(slope, new Float32Array(8).fill(PILE_CAP)))).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(columnsOf(outline(cliff, new Float32Array(8).fill(PILE_CAP)))).not.toContain(4)
+  })
+
+  it('gives the foot of a wall no deposit, and a flake beside it settles on the columns that can hold it', () => {
+    const heights = new Float32Array(surface.length)
+
+    deposit(heights, WALL_FOOT, 6, 1, PILE_CAP, surface)
+
+    expect(heights[WALL_FOOT]).toBe(0)
+    expect(heights[WALL_FOOT + 1]).toBeGreaterThan(0)
+  })
+
+  it('does not take the snow of a lower letter for a press on the taller one beside it', () => {
+    const heights = new Float32Array(surface.length).fill(PILE_CAP)
+    const lower = outline(surface, heights).find((run) => run.base[0] === FOOT_TOP + 1)!
+    const edge = (WALL_FOOT - 1) * COLUMN + COLUMN / 2
+
+    expect(snowColumnAt(surface, heights, new Float32Array(surface.length), edge, FOOT_TOP - 2, 6)).toBe(-1)
+    expect(snowColumnAt(surface, heights, new Float32Array(surface.length), lower.x[1]!, FOOT_TOP - 2, 6)).toBeGreaterThanOrEqual(0)
   })
 })
 
