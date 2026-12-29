@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FLAKES } from '../src/glyphs'
 import { createSeasonFx, type SeasonFx, type SeasonFxOptions } from '../src/controller'
 
 // The season images are lazy chunks: loaded once up front so the fake-timer flushes below do not wait on module loading.
@@ -650,6 +651,22 @@ describe('look options', () => {
     expect((scaled.move as { speed: number }).speed).toBe((base.move as { speed: number }).speed * 2)
   })
 
+  it('flakes picks the shapes and restarts the look only when the list changes', async () => {
+    const engine = makeEngine()
+    start(engine, { flakes: ['round', 'lace-1'] })
+    await flush()
+    const shapes = () => ((([...engine.live][0]!.options.particles!.shape as unknown) as { options: { image: unknown[] } }).options.image.length)
+    const colours = shapes() / 2
+    expect(colours).toBeGreaterThan(0)
+    const first = [...engine.live][0]!
+    fx!.setOptions({ flakes: ['round', 'lace-1'] })
+    await flush()
+    expect([...engine.live][0]).toBe(first)
+    fx!.setOptions({ flakes: 'round' })
+    await flush()
+    expect(shapes()).toBe(colours)
+  })
+
   it('cursor false builds the effect without the interactivity', async () => {
     const engine = makeEngine()
     start(engine, { cursor: false })
@@ -738,9 +755,9 @@ describe('brand colours', () => {
     start(engine)
     await flush()
     const images = ((engine.all[0]!.options.particles!.shape as unknown as { options: { image: { src: string }[] } }).options.image).map((i) => decodeURIComponent(i.src))
-    expect(images).toHaveLength(12)
-    expect(images.filter((svg) => svg.includes('fill="rgb(1, 2, 3)"'))).toHaveLength(6)
-    expect(images.filter((svg) => svg.includes('fill="#abcdef"'))).toHaveLength(6)
+    expect(images).toHaveLength(FLAKES.length * 2)
+    expect(images.filter((svg) => svg.includes('fill="rgb(1, 2, 3)"'))).toHaveLength(FLAKES.length)
+    expect(images.filter((svg) => svg.includes('fill="#abcdef"'))).toHaveLength(FLAKES.length)
   })
 
   it('adds a rim from the rim token in page mode too', async () => {
@@ -748,7 +765,7 @@ describe('brand colours', () => {
     start(engine, { tokens: { snow: ['#fff', '#08f'], snowRim: ['#ccc', '#04a'] } })
     await flush()
     const images = ((engine.all[0]!.options.particles!.shape as unknown as { options: { image: { src: string }[] } }).options.image).map((i) => decodeURIComponent(i.src))
-    expect(images.filter((svg) => svg.includes('fill="#08f" stroke="#04a"'))).toHaveLength(6)
+    expect(images.filter((svg) => svg.includes('fill="#08f" stroke="#04a"'))).toHaveLength(FLAKES.length)
   })
 })
 

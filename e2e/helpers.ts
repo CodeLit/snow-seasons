@@ -116,7 +116,7 @@ export const snowSpot = (page: Page, selector: string) =>
   })
 
 /** The demo's panel shows one section at a time: opens the one a control lives in. */
-export const show = (page: Page, section: 'season' | 'page' | 'look' | 'code') => page.getByTestId(`tab-${section}`).click()
+export const show = (page: Page, section: 'season' | 'page' | 'look' | 'flakes' | 'code') => page.getByTestId(`tab-${section}`).click()
 
 /** The effect layers on the page: one while it runs, none while it is off; a fading one still counts until it is removed. */
 export const layers = (page: Page) => page.locator('body > div[data-season-fx]')

@@ -176,6 +176,32 @@ describe('a wall holds no snow', () => {
   })
 })
 
+describe('snow stands no steeper than a ledge holds it', () => {
+  const HIGH_CAP = 100
+  const fill = (surface: Int16Array) => {
+    const heights = new Float32Array(surface.length)
+    for (let i = 0; i < 2000; i++) deposit(heights, Math.floor(surface.length / 2), 6, 1, HIGH_CAP, surface)
+    return Math.max(...heights)
+  }
+
+  it('piles a mound as high as half the ledge is wide, not a tower to the cap', () => {
+    const stem = Int16Array.from([-1, -1, ...Array(6).fill(20), -1, -1])
+    const roof = Int16Array.from({ length: 2 * HIGH_CAP + 2 }, () => 20)
+
+    expect(fill(stem)).toBeLessThanOrEqual(3 * COLUMN)
+    expect(fill(roof)).toBe(HIGH_CAP)
+  })
+
+  it('keeps snow that is already higher, as one restored from storage may be', () => {
+    const surface = Int16Array.from([-1, ...Array(4).fill(20), -1])
+    const heights = new Float32Array([0, 30, 30, 30, 30, 0])
+
+    deposit(heights, 3, 6, 1, HIGH_CAP, surface)
+
+    expect(Math.min(...heights.slice(1, 5))).toBeGreaterThanOrEqual(30)
+  })
+})
+
 describe('capFor', () => {
   const ROOM = 800
   const BOX = 60

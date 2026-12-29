@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { SEASONS, seasonOverride, type MeltOption, type Season, type SeasonList, type SeasonOverride } from 'snow-seasons'
+import { SEASONS, seasonOverride, type FlakeKind, type MeltOption, type Season, type SeasonList, type SeasonOverride } from 'snow-seasons'
 import { SeasonFx } from 'snow-seasons/vue'
+import { FLAKES } from '../../src/glyphs'
 import { siGithub, siJavascript, siNpm, siReact, siTypescript, siVuedotjs } from 'simple-icons'
 import {
   CalendarCheck, CalendarDays, CalendarOff, Check, Circle, Code, Copy, Droplets, Egg, Feather, Gauge, Ghost, Grid2x2, Heart, History, Home, Layers, Maximize2, Monitor, Moon, Mountain, MousePointer2,
@@ -50,10 +51,20 @@ const BRAND = { snow: ['#2563eb', '#7c3aed', '#ffffff'], snowRim: ['#1e3a8a', '#
 const density = ref(1)
 const size = ref(1)
 const speed = ref(1)
-// Pile height stops, in px; the last one has no limit. The slider holds the index so a stop is always a whole step.
-const PILE_STOPS = [4, 8, 16, 32, 64, 'infinite'] as const
-const pileStop = ref(0)
-const pileMax = computed(() => PILE_STOPS[pileStop.value] ?? PILE_STOPS[0])
+// Pile height stops, in px: 0 leaves the headings bare, the last one has no limit. The slider holds the index so a stop is always a whole step.
+const PILE_STOPS = [0, 4, 8, 16, 32, 64, 'infinite'] as const
+const DEFAULT_PILE_STEP = 1
+const pileStep = ref(DEFAULT_PILE_STEP)
+const pileMax = computed(() => PILE_STOPS[pileStep.value] ?? PILE_STOPS[DEFAULT_PILE_STEP])
+// The flake shapes on show; all of them is the default, and one always stays.
+const flakes = ref(FLAKES.map((f) => f.id))
+const flakeList = computed(() => (flakes.value.length === FLAKES.length ? undefined : (flakes.value as FlakeKind[])))
+const flakeName = (id: string) => (id.startsWith('lace') ? `${t.flakeLace} ${id.slice(5)}` : t[id === 'round' ? 'flakeRound' : 'flakeSimple'])
+const toggleFlake = (id: string, event: Event) => {
+  const box = event.target as HTMLInputElement
+  if (!box.checked && flakes.value.length === 1) box.checked = true
+  else flakes.value = FLAKES.map((f) => f.id).filter((own) => (own === id ? box.checked : flakes.value.includes(own)))
+}
 const cursor = ref(true)
 const piles = ref(true)
 const garland = ref(true)
@@ -76,17 +87,20 @@ const SECTIONS = [
   { id: 'season', icon: CalendarDays, label: 'seasonHead' },
   { id: 'page', icon: Monitor, label: 'pageHead' },
   { id: 'look', icon: SlidersHorizontal, label: 'lookHead' },
+  { id: 'flakes', icon: Snowflake, label: 'flakesHead' },
   { id: 'code', icon: Code, label: 'codePanel' }
 ] as const
 const section = ref<(typeof SECTIONS)[number]['id']>('season')
 
 // Every panel control survives a reload: the season in the URL, level and mute in the package's own storage, the rest here.
 const PANEL_KEY = 'seasonFxDemoPanel'
-const panel = { section, onDate, theme, bg, brand, density, size, speed, pileStop, cursor, piles, garland, melt, meltHover, meltSelect, snowballs, keep, roofs, band, framework }
+const panel = { section, onDate, theme, bg, brand, density, size, speed, pileStep, flakes, cursor, piles, garland, melt, meltHover, meltSelect, snowballs, keep, roofs, band, framework }
 try {
   const saved = JSON.parse(localStorage.getItem(PANEL_KEY) ?? '{}')
   for (const [key, state] of Object.entries(panel)) if (typeof saved[key] === typeof state.value) state.value = saved[key]
   if (!SECTIONS.some((s) => s.id === section.value)) section.value = 'season'
+  flakes.value = FLAKES.map((f) => f.id).filter((id) => flakes.value.includes(id))
+  if (!flakes.value.length) flakes.value = FLAKES.map((f) => f.id)
 } catch {
   // Private mode or a broken entry: the defaults.
 }
@@ -123,7 +137,6 @@ const options = [
 
 const sliders = [
   { key: 'density', icon: Grid2x2, model: density, min: 0.25, max: 3, step: 0.25 },
-  { key: 'size', icon: Maximize2, model: size, min: 0.5, max: 2, step: 0.25 },
   { key: 'speed', icon: Zap, model: speed, min: 0.25, max: 3, step: 0.25 }
 ] as const
 
@@ -131,13 +144,14 @@ const sliders = [
 const settings = computed(() => {
   const list: [key: string, src: string][] = []
   if (season.value) list.push(['season', `'${season.value}'`])
-  const names = (list: Season[]) => `[${list.map((s) => `'${s}'`).join(', ')}]`
+  const names = (list: string[]) => `[${list.map((s) => `'${s}'`).join(', ')}]`
   if (seasonsValue.value) list.push(['seasons', Array.isArray(seasonsValue.value) ? names(seasonsValue.value) : `{ except: ${names(seasonsValue.value.except)} }`])
   if (intensity.value !== undefined && intensity.value !== 0.5) list.push(['intensity', String(intensity.value)])
   if (density.value !== 1) list.push(['density', String(density.value)])
   if (size.value !== 1) list.push(['size', String(size.value)])
+  if (flakeList.value) list.push(['flakes', names(flakeList.value)])
   if (speed.value !== 1) list.push(['speed', String(speed.value)])
-  if (pileStop.value) list.push(['pileMax', typeof pileMax.value === 'number' ? String(pileMax.value) : "'infinite'"])
+  if (pileStep.value !== DEFAULT_PILE_STEP) list.push(['pileMax', typeof pileMax.value === 'number' ? String(pileMax.value) : "'infinite'"])
   if (!cursor.value) list.push(['cursor', 'false'])
   if (!piles.value) list.push(['piles', 'false'])
   if (!garland.value) list.push(['garland', 'false'])
@@ -203,7 +217,7 @@ const copy = async () => {
 </script>
 
 <template>
-  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :speed="speed" :pile-max="pileStop ? pileMax : undefined" :cursor="cursor" :piles="piles" :garland="garland" :snowballs="snowballs" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
+  <SeasonFx ref="fx" v-model:intensity="intensity" v-model:muted="muted" :season="season" :seasons="seasonsValue" :density="density" :size="size" :flakes="flakeList" :speed="speed" :pile-max="pileStep !== DEFAULT_PILE_STEP ? pileMax : undefined" :cursor="cursor" :piles="piles" :garland="garland" :snowballs="snowballs" :melt="meltValue" :keep-piles="keep && 'session'" :roofs="roofs ? '.roof-card' : undefined" :area="band ? 'band' : 'page'" :tokens="brand ? BRAND : undefined" storage-key="seasonFxDemo" />
 
   <div class="layout">
     <main>
@@ -312,7 +326,7 @@ const copy = async () => {
           </label>
           <label class="slider">
             <span class="label"><Mountain class="ico" aria-hidden="true" />{{ t.pileHeight }}</span>
-            <input v-model.number="pileStop" type="range" min="0" :max="PILE_STOPS.length - 1" step="1" data-testid="pile-height" />
+            <input v-model.number="pileStep" type="range" min="0" :max="PILE_STOPS.length - 1" step="1" data-testid="pile-height" />
             <output>{{ pileMax === 'infinite' ? '∞' : `${pileMax} px` }}</output>
           </label>
           <div class="chips">
@@ -321,6 +335,20 @@ const copy = async () => {
               <component :is="o.icon" class="ico" aria-hidden="true" />{{ t[o.label] }}
             </label>
           </div>
+        </section>
+
+        <section v-show="section === 'flakes'" class="sliders" role="tabpanel" :aria-label="t.flakesHead">
+          <div class="flake-tiles" role="group" :aria-label="t.flakesHead">
+            <label v-for="f in FLAKES" :key="f.id" class="chip" :data-tip="flakeName(f.id)">
+              <input type="checkbox" :checked="flakes.includes(f.id)" :aria-label="flakeName(f.id)" :data-testid="`flake-${f.id}`" @change="toggleFlake(f.id, $event)" />
+              <svg aria-hidden="true" :viewBox="`0 0 ${f.size} ${f.size}`"><path :d="f.path" fill="currentColor" /></svg>
+            </label>
+          </div>
+          <label class="slider">
+            <span class="label"><Maximize2 class="ico" aria-hidden="true" />{{ t.size }}</span>
+            <input v-model.number="size" type="range" min="0.5" max="2" step="0.25" data-testid="size" />
+            <output>{{ size }}×</output>
+          </label>
         </section>
 
         <section v-show="section === 'code'" role="tabpanel" :aria-label="t.codePanel">

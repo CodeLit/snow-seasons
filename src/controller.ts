@@ -2,6 +2,7 @@ import type { Container, ISourceOptions } from '@tsparticles/engine'
 import { startBalls } from './balls.js'
 import { FADE_MS, startCaps, type Caps } from './caps.js'
 import { loadFlip } from './flip.js'
+import type { FlakeKind } from './glyphs.js'
 import { hangGarland, type Garland } from './garland.js'
 import { lightSnow, pageBehind, pileOf } from './page.js'
 import { createHoverGate, setHover, type HoverGate } from './hoverGate.js'
@@ -60,8 +61,10 @@ export interface SeasonFxOptions extends Partial<Tuning> {
   keepPiles?: false | KeepMode
   /** Which elements the snow piles on. Default `main h1, main h2`. */
   pileSelector?: string
-  /** How high a heading's pile can get, in CSS px, or `'infinite'` to let it rise as high as its element is tall, up to the top of the viewport. A roof holds the same amount more. Default 4. */
+  /** How high a heading's pile can get, in CSS px, or `'infinite'` to let it rise as high as its element is tall, up to the top of the viewport. A roof holds the same amount more. `0` leaves the headings bare (the roofs keep their own default). Default 4. */
   pileMax?: PileMax
+  /** The shapes of the Christmas flakes: `'round'`, `'simple'`, `'lace'` (the six hollow outlines, or one of them as `'lace-1'` to `'lace-6'`), or a list of these. Default `'mixed'`, every shape. */
+  flakes?: FlakeKind | FlakeKind[]
   /** A CSS selector: each match gets a roof of snow on its top edge, following its rounded corners, with a few icicles; chunks fall from it too. Christmas only. Default: none. */
   roofs?: string
   /** The date to resolve the season for. Default now. */
@@ -261,7 +264,7 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
 
   // Each season's images are a chunk of their own: a page only downloads the season it is in.
   const imagesFor = async (season: Season) =>
-    season === 'christmas' ? (await import('./glyphs.js')).flakeSources(tokens.snow, tokens.snowRim) : (await import('./art.js')).artSources(season)
+    season === 'christmas' ? (await import('./glyphs.js')).flakeSources(tokens.snow, tokens.snowRim, options.flakes) : (await import('./art.js')).artSources(season)
 
   const optionsFor = async (layer: Layer): Promise<ISourceOptions> => {
     const images = await imagesFor(layer.season)
@@ -304,9 +307,11 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     // The level may have moved while the engine was loading.
     adjust()
     repace()
-    if (options.piles && (options.pileSelector || options.roofs) && !inBand()) {
+    // `pileMax: 0` takes the drifts off the headings only: with no heading selector the roofs go on as before.
+    const headings = options.pileMax === 0 ? '' : options.pileSelector
+    if (options.piles && (headings || options.roofs) && !inBand()) {
       try {
-        layer.caps = startCaps(() => layer.container, options.pileSelector, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs, () => melts('select'), options.pileMax)
+        layer.caps = startCaps(() => layer.container, headings, tokens.snowEdge, () => gate!.busy(), () => intensity / DEFAULT_INTENSITY, meltMs, options.keepPiles ? { mode: options.keepPiles, season } : undefined, rest, options.roofs, () => melts('select'), options.pileMax)
         layer.caps.setLook(tokens.snowEdge, snowLook())
       } catch (error) {
         console.warn('snow-seasons: heading piles failed to start', error)
@@ -475,8 +480,8 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       if ('tokens' in next) refreshTokens()
       const looks = ['season', 'urlOverride', 'date', 'density', 'size', 'speed', 'cursor', 'piles', 'keepPiles', 'pileSelector', 'pileMax', 'roofs', 'area', 'bandHeight', 'bandAnchor', 'zIndex'] as const
       // A new season cross-fades from the old one; any other look change swaps at once. Both keep the flakes where they were.
-      // The list is compared by content: a framework hands over a new array on every render.
-      if (looks.some((k) => before[k] !== options[k]) || JSON.stringify(before.seasons) !== JSON.stringify(options.seasons)) sync(resolveSeason() !== current?.season)
+      // The lists are compared by content: a framework hands over a new array on every render.
+      if (looks.some((k) => before[k] !== options[k]) || JSON.stringify([before.seasons, before.flakes]) !== JSON.stringify([options.seasons, options.flakes])) sync(resolveSeason() !== current?.season)
       if (before.garland !== options.garland) syncGarland(wanted(), !reducedQuery.matches)
       tell()
     },

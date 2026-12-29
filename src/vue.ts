@@ -1,5 +1,6 @@
 import { defineComponent, onBeforeUnmount, onMounted, watch, type PropType } from 'vue'
 import { createSeasonFx, type SeasonFx as Controller, type SeasonFxOptions } from './controller.js'
+import type { FlakeKind } from './glyphs.js'
 import { DEFAULT_Z_INDEX, type Tokens } from './looks.js'
 import type { MeltOption } from './melt.js'
 import type { PileMax } from './pile.js'
@@ -34,6 +35,7 @@ export const SeasonFx = defineComponent({
     keepPiles: { type: [Boolean, String] as PropType<false | 'session' | 'local'>, default: 'session' },
     pileSelector: { type: String, default: 'main h1, main h2' },
     pileMax: { type: [Number, String] as PropType<PileMax>, default: undefined },
+    flakes: { type: [String, Array] as PropType<FlakeKind | FlakeKind[]>, default: undefined },
     roofs: { type: String, default: undefined }
   },
   emits: { 'update:intensity': (_value: number) => true, 'update:muted': (_muted: boolean) => true },
@@ -59,6 +61,7 @@ export const SeasonFx = defineComponent({
       keepPiles: props.keepPiles,
       pileSelector: props.pileSelector,
       pileMax: props.pileMax,
+      flakes: props.flakes,
       roofs: props.roofs
     })
 

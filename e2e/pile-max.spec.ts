@@ -6,7 +6,7 @@ test.setTimeout(4 * 60 * 1000)
 
 const MINUTE = 60_000
 // The pile slider's last stop has no limit.
-const STOPS = 5
+const STOPS = 6
 
 const setStop = (page: Page, stop: number) =>
   page.getByTestId('pile-height').evaluate((input: HTMLInputElement, value) => {
@@ -53,4 +53,13 @@ test('the default pile stays at 4 px; an unlimited one rises to the element heig
   expect(later.height).toBe(endless.height)
   expect(later.top).toBeGreaterThanOrEqual(0)
   expect(await page.evaluate(() => Math.max(0, ...(window as any).__longTasks))).toBeLessThan(200)
+})
+
+test('a pile height of 0 leaves the headings bare and keeps the roofs', async ({ page }) => {
+  await bootFrozen(page)
+  await setStop(page, 0)
+  await snow(page, 14)
+  await expect(page.locator('main h1 canvas.season-fx-pile')).toHaveCount(0)
+  await expect(page.locator('main h2 canvas.season-fx-pile')).toHaveCount(0)
+  expect(await page.locator('.roof-card canvas.season-fx-pile').count()).toBeGreaterThan(0)
 })

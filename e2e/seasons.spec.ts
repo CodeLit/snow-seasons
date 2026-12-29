@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 test.use({ viewport: { width: 1728, height: 1000 }, colorScheme: 'dark' })
 
 const SEASONS = [
-  { id: 'christmas', label: 'Christmas', images: 6, roll: false },
+  { id: 'christmas', label: 'Christmas', images: 8, roll: false },
   { id: 'halloween', label: 'Halloween', images: 8, roll: true },
   { id: 'valentine', label: "Valentine's", images: 3, roll: false },
   { id: 'easter', label: 'Easter', images: 10, roll: true },

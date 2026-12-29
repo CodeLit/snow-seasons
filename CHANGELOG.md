@@ -4,7 +4,15 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `flakes` option: the shapes of the Christmas flakes, `'round'`, `'simple'`, `'lace'` (the six outlines), one of `'lace-1'` to `'lace-6'`, a list of these, or `'mixed'` (the default). Colour, rim and contrast follow every shape. Also a `flakes` prop in the Vue component and the `FlakeKind` type. Changing it restarts the flakes in place. The default now adds a round and a plain flake to the six outlines.
+- `pileMax: 0` leaves the headings bare. Roofs keep their own default.
+- Demo: a Flakes tab with a tick box and a small preview for each shape (at least one stays ticked), holding the size slider that moved from Look. The pile height slider has a 0 stop. The choices are written into the code panel.
+
 ### Fixed
+
+- An unlimited pile no longer rises into towers on the narrow top of a letter: snow stands no steeper than 45 degrees, so a ledge holds a mound as wide as it is.
 
 - Snow no longer runs down the side of a letter in a thin strip. A column at the foot of a wall (a step steeper than about 63 degrees, like the side of a round letter or the stem of an L) gets no snow and none is drawn there, also after a long fall and with an unlimited pile.
 - A snowball no longer takes the snow of a lower letter when the press is on the taller letter beside it, or on the top of a rounded letter.

@@ -68,14 +68,26 @@ export const onWall = (surface: Int16Array, column: number): boolean => {
   return here >= 0 && [column - 1, column + 1].some((next) => surface[next]! >= 0 && here - surface[next]! > REPOSE)
 }
 
-/** Settles a flake of this radius on a column and its neighbours, up to `cap` (the heading cap by default). `rate` scales how much a flake adds. Columns of `surface` at the foot of a wall get none. Returns whether any column grew. */
+/** How many px snow may stand on a column: no steeper than 45 degrees, so as many px as the column is columns from the edge of the ledge it rests on. */
+const ledgeCap = (surface: Int16Array, column: number, cap: number): number => {
+  const held = (c: number) => surface[c]! >= 0 && !onWall(surface, c)
+  let reach = 1
+  while (reach * COLUMN < cap && held(column - reach) && held(column + reach)) reach++
+  return Math.min(cap, reach * COLUMN)
+}
+
+/**
+ * Settles a flake of this radius on a column and its neighbours, up to `cap` (the heading cap by default). `rate` scales how much a flake adds.
+ * With `surface`, a column at the foot of a wall gets none, and snow rises no steeper than it can stand: a narrow ledge holds a low mound, not a tower.
+ * Returns whether any column grew.
+ */
 export const deposit = (heights: Float32Array, column: number, radius: number, rate = 1, cap = PILE_CAP, surface?: Int16Array): boolean => {
   let grew = false
   const reach = Math.max(1, Math.round(radius / COLUMN))
   for (let c = Math.max(0, column - reach); c <= Math.min(heights.length - 1, column + reach); c++) {
     if (surface && onWall(surface, c)) continue
     const share = 1 - Math.abs(c - column) / (reach + 1)
-    const next = Math.min(cap, heights[c]! + radius * 0.8 * share * rate)
+    const next = Math.max(heights[c]!, Math.min(surface ? ledgeCap(surface, c, cap) : cap, heights[c]! + radius * 0.8 * share * rate))
     if (next > heights[c]!) grew = true
     heights[c] = next
   }

@@ -42,6 +42,7 @@ test('every panel control survives a reload', async ({ page }) => {
     boxes: await Promise.all([...boxes, 'date-easter'].map((id) => page.getByTestId(id).isChecked())),
     sliders: await Promise.all(['intensity', ...Object.keys(sliders)].map((id) => page.getByTestId(id).inputValue())),
     pressed: await page.locator('.panel [aria-pressed="true"]').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label') ?? el.textContent!.trim())),
+    flake: await page.getByTestId('flake-round').isChecked(),
     effect: await page.getByTestId('toggle').textContent(),
     background: await background(page)
   })
@@ -49,7 +50,10 @@ test('every panel control survives a reload', async ({ page }) => {
   await show(page, 'look')
   for (const id of boxes) await page.getByTestId(id).click()
   await setLevel(page, 0.8)
-  for (const [id, value] of Object.entries(sliders)) await page.getByTestId(id).fill(value)
+  for (const [id, value] of Object.entries(sliders)) if (id !== 'size') await page.getByTestId(id).fill(value)
+  await show(page, 'flakes')
+  await page.getByTestId('size').fill(sliders.size)
+  await page.getByTestId('flake-round').uncheck()
   await show(page, 'season')
   await page.getByTestId('date-easter').uncheck()
   await page.getByRole('button', { name: 'Halloween', exact: true }).click()
@@ -115,7 +119,7 @@ test('every panel section fits one 900 px screen at desktop width', async ({ pag
   await page.setViewportSize({ width: 1440, height: 900 })
   await boot(page)
   const panel = page.locator('aside.panel')
-  for (const section of ['season', 'page', 'look', 'code'] as const) {
+  for (const section of ['season', 'page', 'look', 'flakes', 'code'] as const) {
     await show(page, section)
     expect(await panel.evaluate((el) => el.scrollHeight)).toBeLessThanOrEqual(884)
     const clipped = await panel.locator('.chip, .chip-main, .btn').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent!.trim()))

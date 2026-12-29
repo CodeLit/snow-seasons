@@ -1,7 +1,7 @@
 import { boot, expect, layers, show, test } from './helpers'
 
 const CODES = ['ru', 'uk', 'es', 'pt', 'de', 'fr', 'it', 'zh', 'ja', 'ko', 'kk', 'en']
-const SECTIONS = ['season', 'page', 'look', 'code'] as const
+const SECTIONS = ['season', 'page', 'look', 'flakes', 'code'] as const
 
 for (const width of [1920, 1440, 390]) {
   test(`at ${width}px no control runs past the panel and the whole snippet shows, in every language`, async ({ page }) => {

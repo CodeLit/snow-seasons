@@ -166,6 +166,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `tokens`       | `{ snow?, snowRim?, snowEdge?, glow?, bat?, pumpkin?, pumpkinFace?, dusk? }` | read from CSS       | Colours. A missing one is read from the CSS custom properties below.                               |
 | `density`      | `number`                                                      | `1`                 | Multiplies the number of particles, on top of `intensity`.                                                                |
 | `size`         | `number`                                                      | `1`                 | Multiplies particle size.                                                                          |
+| `flakes`       | `FlakeKind \| FlakeKind[]`                                    | `'mixed'`           | The Christmas flake shapes: `'round'`, `'simple'`, `'lace'` (six outlines), one of `'lace-1'` to `'lace-6'`, a list of these, or `'mixed'` for all eight. |
 | `speed`        | `number`                                                      | `1`                 | Multiplies fall speed.                                                                             |
 | `cursor`       | `boolean`                                                     | `true`              | Flakes glide round the mouse and lean with it. Mouse and trackpad only.                            |
 | `area`         | `'page' \| 'band'`                                            | `'page'`            | `'band'` keeps the effect in a strip at the top of the page: flakes fade in at its top and are gone before its bottom edge, so nothing crosses the text below. Piles are off in a band. |
@@ -178,7 +179,7 @@ The Vue component takes these as props. `createSeasonFx(options)` takes the same
 | `keepPiles`    | `false \| 'session' \| 'local'`                               | `'session'`         | Piled snow survives a reload: kept per tab (`'session'`) or across visits (`'local'`), for 24 hours, only in the same season, at most 50 KB. A heading is found again by its `id`, or its tag and text, on any page of the site, and in a single-page app when its section comes back. Melted snow stays melted. `false` keeps nothing. |
 | `roofs`        | `string`                                                      | none                | Which boxes (cards, panels) get a snow roof on their top edge. Christmas only. See Roofs.          |
 | `pileSelector` | `string`                                                      | `'main h1, main h2'` | Which elements the snow piles on. An empty string turns piles off.                                |
-| `pileMax`      | `number \| 'infinite'`                                        | `4`                 | How high a heading's snow piles, in CSS px. A roof holds the same amount more. `'infinite'` lets it rise as high as its element is tall, never past the top of the viewport. Christmas only. |
+| `pileMax`      | `number \| 'infinite'`                                        | `4`                 | How high a heading's snow piles, in CSS px. `0` leaves the headings bare (a roof keeps its own default). A roof holds the same amount more. `'infinite'` lets it rise as high as its element is tall, never past the top of the viewport. Christmas only. |
 | `date` *core*  | `Date`                                                        | now                 | The date to resolve the season for.                                                                |
 | `onChange` *core* | `(state: { intensity: number; muted: boolean }) => void`   |                     | Called when either changes. The component emits `update:intensity` and `update:muted` instead.     |
 | `loadEngine` *core* | `() => Promise<Engine>`                                  | tsParticles         | Replaces the dynamic import of tsParticles. Meant for tests.                                       |
@@ -194,7 +195,7 @@ createSeasonFx({ melt: ['hover'] })
 through. Raising `intensity` to 1 speeds it up to about 209 px/s as well as doubling the count; below 0.5 only the count drops. The other
 seasons use the same scale and fall slower than snow (about 20 to 35 px/s at the default). `speed` multiplies all of it.
 
-Changing `density`, `size`, `speed`, `cursor`, `piles`, `pileSelector`, `pileMax`, `roofs`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place (`garland` alone only rehangs the garland). Changing `tokens`
+Changing `density`, `size`, `flakes`, `speed`, `cursor`, `piles`, `pileSelector`, `pileMax`, `roofs`, `area`, `bandHeight`, `bandAnchor` or `season` restarts the effect in place (`garland` alone only rehangs the garland). Changing `tokens`
 recolours it and keeps the flakes where they are.
 
 The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` and `container()` (the live tsParticles container, for diagnostics).
@@ -203,7 +204,7 @@ The component also exposes `setIntensity(v)`, `setMuted(on)`, `refreshTokens()` 
 
 | Season     | Window (local date)                                   | Look                               |
 | ---------- | ----------------------------------------------------- | ---------------------------------- |
-| Christmas  | 20 Dec to 7 Jan                                       | six snowflake outlines, two depths, a garland along the top |
+| Christmas  | 20 Dec to 7 Jan                                       | eight flake shapes, two depths, a garland along the top |
 | Halloween  | 25 Oct to 1 Nov                                       | flapping bats and jack-o'-lanterns among tumbling leaves, an orange glow at the bottom and a faint dusk at the top |
 | Valentine  | 10 to 14 Feb                                          | filled hearts in pinks and reds, upright with a slight tilt |
 | Easter     | Good Friday to Easter Monday                          | pastel blossoms and notched petals, tumbling |
@@ -382,9 +383,9 @@ snow only; in the other seasons the option does nothing.
 
 ## Deeper snow
 
-`pileMax: 24` lets the drifts on headings rise to 24 px, and the roofs 20 px more than their default of 10. `pileMax: 'infinite'` has no number: a pile rises
+`pileMax: 0` leaves the headings bare; roofs keep their own default of 10. `pileMax: 24` lets the drifts on headings rise to 24 px, and the roofs 20 px more than their default of 10. `pileMax: 'infinite'` has no number: a pile rises
 as high as its element is tall and never past the top of the viewport, so a page can keep snowing until it is buried. The cost does not grow with the height: a pile
-is drawn as one curve over its columns, a few times a second at most. Kept piles (`keepPiles`) restore up to 10 px, as before.
+is drawn as one curve over its columns, a few times a second at most. Snow stands no steeper than 45 degrees, so a narrow ledge such as the top of a letter holds a low mound, never a tower. Kept piles (`keepPiles`) restore up to 10 px, as before.
 
 ## Development
 
