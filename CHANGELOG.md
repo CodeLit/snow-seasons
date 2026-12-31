@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-31
+
 ### Added
 
 - `flakes` option: the shapes of the Christmas flakes, `'round'`, `'simple'`, `'lace'` (the six outlines), one of `'lace-1'` to `'lace-6'`, a list of these, or `'mixed'` (the default). Colour, rim and contrast follow every shape. Also a `flakes` prop in the Vue component and the `FlakeKind` type. Changing it restarts the flakes in place. The default now adds a round and a plain flake to the six outlines.
@@ -12,6 +14,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- The snow layer keeps the full width of the window when a script clears its `left`, as an editor overlay in a dev server does for every fixed element. The layer used to collapse to nothing wide, and the snow sat frozen or never showed.
 - An unlimited pile no longer rises into towers on the narrow top of a letter: snow stands no steeper than 45 degrees, so a ledge holds a mound as wide as it is.
 
 - Snow no longer runs down the side of a letter in a thin strip. A column at the foot of a wall (a step steeper than about 63 degrees, like the side of a round letter or the stem of an L) gets no snow and none is drawn there, also after a long fall and with an unlimited pile.
