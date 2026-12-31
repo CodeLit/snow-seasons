@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-31
+
 ### Added
 
 - `flakes` option: the shapes of the Christmas flakes, `'round'`, `'simple'`, `'lace'` (the six outlines), one of `'lace-1'` to `'lace-6'`, a list of these, or `'mixed'` (the default). Colour, rim and contrast follow every shape. Also a `flakes` prop in the Vue component and the `FlakeKind` type. Changing it restarts the flakes in place. The default now adds a round and a plain flake to the six outlines.
