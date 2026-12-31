@@ -121,9 +121,6 @@ type Resolved = { snow: string[]; snowRim: string[]; snowEdge: string; pile: str
 const colours = (value: string | string[] | undefined): string[] =>
   (Array.isArray(value) ? value : (value ?? '').split(/,(?![^(]*\))/)).map((c) => c.trim()).filter(Boolean)
 const DEFAULT_SELECTOR = 'main h1, main h2'
-// How often a visible layer is checked for flakes that stopped moving, and how many it compares.
-const STALL_CHECK_MS = 2000
-const STALL_SAMPLE = 5
 const THEME_ATTRS = ['class', 'style', 'data-theme', 'data-color-mode']
 
 type Layer = { host: HTMLElement; canvasHost: HTMLElement; sky?: HTMLElement; container?: Container; caps?: Caps; season: Season; wide: boolean; pace?: number; stopMorph?: () => void }
@@ -201,16 +198,6 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
 
   const applyHover = () => setHover(current?.container, options.cursor && Boolean(gate?.allowed()))
   const syncPause = () => (document.hidden ? current?.container?.pause() : current?.container?.play())
-
-  // A loop that stopped drawing while the page is visible (seen in a real browser, not reproduced here) is started again; the engine's own visibility handler does the same with `play(true)`.
-  let stallSeen: string | undefined
-  const checkStall = () => {
-    const container = current?.container
-    if (!container || document.hidden) return (stallSeen = undefined)
-    const now = container.particles.filter((p) => !p.destroyed).slice(0, STALL_SAMPLE).map((p) => `${p.position.x},${p.position.y}`).join(';')
-    if (now && now === stallSeen) container.play(true)
-    stallSeen = now
-  }
 
   const destroyLayer = (layer: Layer) => {
     fading.delete(layer)
@@ -417,7 +404,6 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
   reducedQuery.addEventListener('change', onReduced)
   darkQuery.addEventListener('change', refreshTokens)
   document.addEventListener('visibilitychange', syncPause)
-  const stallTimer = setInterval(checkStall, STALL_CHECK_MS)
   const meltMs = () => (reducedQuery.matches ? 0 : MELT_MS)
   const melts = (trigger: MeltTrigger) => meltTriggers(options.melt).includes(trigger)
   const stopMelt = startMelt(() => current?.container, () => melts('click'), meltMs, adjust, {
@@ -513,7 +499,6 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
       reducedQuery.removeEventListener('change', onReduced)
       darkQuery.removeEventListener('change', refreshTokens)
       document.removeEventListener('visibilitychange', syncPause)
-      clearInterval(stallTimer)
       stopMelt()
       stopBalls()
     }
