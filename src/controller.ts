@@ -225,11 +225,12 @@ export const createSeasonFx = (input: SeasonFxOptions = {}): SeasonFx => {
     host.setAttribute('aria-hidden', 'true')
     host.dataset.seasonFx = season
     // The transition is always on, so a layer made without a fade-in (a restart) still fades out when it is switched off.
+    // The explicit size keeps the layer full-width when a script or extension clears `left` on fixed elements: a fixed box with `right` alone collapses to 0 wide, and the engine then sizes its canvas 300x150.
     // shortcut: a band is placed once, so a layout shift above its anchor leaves it behind until the next restart.
     const top = options.bandAnchor ? (document.querySelector(options.bandAnchor)?.getBoundingClientRect().top ?? 0) + window.scrollY : 0
     const place = inBand()
       ? `position:absolute;left:0;right:0;top:${top}px;height:${bandHeight()}px;overflow:hidden;-webkit-mask-image:${BAND_MASK};mask-image:${BAND_MASK}`
-      : 'position:fixed;inset:0'
+      : 'position:fixed;inset:0;width:100%;height:100%'
     host.style.cssText = `${place};z-index:${options.zIndex};pointer-events:none;opacity:${fade ? 0 : 1};transition:opacity ${FADE_MS}ms ease`
     document.body.append(host)
     if (fade) {
