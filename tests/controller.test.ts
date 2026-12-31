@@ -14,7 +14,7 @@ const REFERENCE = 100
 const CHRISTMAS = new Date(2026, 11, 24)
 const JUNE = new Date(2026, 5, 15)
 
-type Fake = Container & { options: ISourceOptions; destroyed: boolean; paused: boolean }
+type Fake = Container & { options: ISourceOptions; destroyed: boolean; paused: boolean; forced: number }
 
 // A tsParticles stand-in: every load makes a container whose particle manager keeps groups like the real one, destroy() takes it off the live set.
 const makeEngine = (delay = 0) => {
@@ -38,6 +38,7 @@ const makeEngine = (delay = 0) => {
         options,
         destroyed: false,
         paused: false,
+        forced: 0,
         canvas: { size: { width: 1000, height: 800 } },
         actualOptions: { interactivity: (options.interactivity as object) ?? undefined, particles: { move: { speed: 1 as number | { min: number; max: number } }, groups: { near: { move: { speed: 2.5 } } } } },
         particles: {
@@ -53,8 +54,9 @@ const makeEngine = (delay = 0) => {
         pause() {
           container.paused = true
         },
-        play() {
+        play(force?: boolean) {
           container.paused = false
+          if (force) container.forced++
         },
         destroy() {
           container.destroyed = true
@@ -492,6 +494,35 @@ describe('intensity', () => {
     fx!.setOptions({ density: 2 })
     await flush()
     expect(flakesIn(engine.live)).toBe(REFERENCE * 2)
+  })
+})
+
+describe('a loop that stopped drawing', () => {
+  const STALL_CHECK_MS = 2000
+
+  it('is started again while the page is visible, and left alone while the flakes move or the tab is hidden', async () => {
+    const engine = makeEngine()
+    start(engine)
+    await flush()
+    const container = [...engine.live][0]!
+    const flake = container.particles.filter(() => true)[0]!
+
+    // Two checks with the flakes where they were: the second one sees the stall.
+    await vi.advanceTimersByTimeAsync(STALL_CHECK_MS * 2)
+    expect(container.forced).toBe(1)
+
+    // Moving flakes are a running loop.
+    for (let i = 0; i < 3; i++) {
+      flake.position.y += 5
+      await vi.advanceTimersByTimeAsync(STALL_CHECK_MS)
+    }
+    expect(container.forced).toBe(1)
+
+    // A hidden tab draws nothing by design.
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    await vi.advanceTimersByTimeAsync(STALL_CHECK_MS * 3)
+    delete (document as { hidden?: boolean }).hidden
+    expect(container.forced).toBe(1)
   })
 })
 

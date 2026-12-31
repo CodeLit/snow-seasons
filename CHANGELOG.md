@@ -12,6 +12,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- A snow layer whose flakes stopped moving while the page is visible (a frozen canvas reported in one browser) is started again within about 4 s; a hidden tab is left paused as before.
 - An unlimited pile no longer rises into towers on the narrow top of a letter: snow stands no steeper than 45 degrees, so a ledge holds a mound as wide as it is.
 
 - Snow no longer runs down the side of a letter in a thin strip. A column at the foot of a wall (a step steeper than about 63 degrees, like the side of a round letter or the stem of an L) gets no snow and none is drawn there, also after a long fall and with an unlimited pile.
